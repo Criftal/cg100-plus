@@ -1,0 +1,134 @@
+icon-*.png:
+  custom-type: skip
+
+home_cells.png:
+  custom-type: skip
+
+statusbar_home.png:
+  custom-type: skip
+
+calc_status.png:
+  custom-type: skip
+
+calc_tabs.png:
+  custom-type: skip
+
+mod_shift.png:
+  custom-type: skip
+
+mod_alpha.png:
+  custom-type: skip
+
+mod_alock.png:
+  custom-type: skip
+
+calc_status_deg.png:
+  custom-type: skip
+
+calc_status_gra.png:
+  custom-type: skip
+
+tabs_vec.png:
+  custom-type: skip
+
+tabs_mat.png:
+  custom-type: skip
+
+status_list.png:
+  custom-type: skip
+
+gt_header.png:
+  custom-type: skip
+
+gt_tabs_func.png:
+  custom-type: skip
+
+gt_tabs_graph.png:
+  custom-type: skip
+
+gt_buttons.png:
+  custom-type: skip
+
+gt_style_blue.png:
+  custom-type: skip
+
+gt_style_red.png:
+  custom-type: skip
+
+gt_style_green.png:
+  custom-type: skip
+
+gt_status_trace.png:
+  custom-type: skip
+
+gt_status_select.png:
+  custom-type: skip
+
+gt_tabs_table.png:
+  custom-type: skip
+
+gt_buttons_draw.png:
+  custom-type: skip
+
+gt_buttons_table.png:
+  custom-type: skip
+
+gt_header_sel.png:
+  custom-type: skip
+
+sys_status.png:
+  custom-type: skip
+
+dist_status.png:
+  custom-type: skip
+
+dist_status_res.png:
+  custom-type: skip
+
+dist_status_full.png:
+  custom-type: skip
+
+dist_tabs_select.png:
+  custom-type: skip
+
+dist_tabs_setup.png:
+  custom-type: skip
+
+dist_tabs_results.png:
+  custom-type: skip
+
+dist_corner.png:
+  custom-type: skip
+
+dist_icons.png:
+  custom-type: skip
+
+dist_tail.png:
+  custom-type: skip
+
+dist_poptail.png:
+  custom-type: skip
+
+dist_execute.png:
+  custom-type: skip
+
+home_u0.png:
+  custom-type: skip
+
+home_u1.png:
+  custom-type: skip
+
+home_u2.png:
+  custom-type: skip
+
+home_sel.png:
+  custom-type: skip
+
+stat_status.png:
+  custom-type: skip
+
+stat_tabs.png:
+  custom-type: skip
+
+gt_lin_*.png:
+  custom-type: skip

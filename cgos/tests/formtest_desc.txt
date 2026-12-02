@@ -1,0 +1,522 @@
+### TOOLS 1 1
+s: displacement from the start;
+  take one direction as +
+
+u: velocity at the start
+
+v: velocity at the end
+
+a: acceleration, constant; - if it
+  slows down
+
+t: time taken
+### TOOLS 1 2
+U: speed it is projected at
+
+\xe6G: angle of projection above the
+  horizontal
+
+h: height it starts above the
+  ground
+
+g: 9.8 unless the question gives
+  another value
+
+t: time in the air, until it lands
+
+R: range: horizontal distance to
+  where it lands
+
+H: greatest height above the
+  ground
+
+V: speed as it lands
+### TOOLS 1 3
+\xe6G: angle of the slope; 0 on level
+  ground
+
+m: mass; or give Weight instead
+
+g: 9.8 unless the question gives
+  another value
+
+\xe6K: coefficient of friction
+
+P: pulling force, up the slope
+  (forwards on level ground)
+
+a: acceleration up the slope; - if
+  down
+
+R: normal reaction from the
+  surface
+
+F: friction, down the slope: it
+  moves up the slope, or is about to
+
+\xe6@: angle of P above the slope; 0:
+  along the slope
+
+Weight: weight mg, when it is given
+  instead of m
+### TOOLS 1 4
+\xe6G: angle of the slope; 0 on level
+  ground
+
+m: mass; or give Weight instead
+
+g: 9.8 unless the question gives
+  another value
+
+\xe6K: coefficient of friction
+
+P: pulling force, up the slope; - if
+  it pulls down the slope
+
+a: acceleration up the slope; - if
+  down
+
+R: normal reaction from the
+  surface
+
+F: friction, up the slope: it moves
+  down the slope, or is about to
+
+\xe6@: angle of P above the slope; 0:
+  along the slope
+
+Weight: weight mg, when it is given
+  instead of m
+### TOOLS 1 5
+L: length of the beam PQ
+
+W: weight of the beam, at its
+  middle
+
+p: distance of support X from end
+  P
+
+q: distance of support Y from end
+  Q
+
+W\xe5\xd1: a load on the beam
+
+d\xe5\xd1: distance of W\xe5\xd1 from end P
+
+W\xe5\xd2: a second load; 0 if there is
+  none
+
+d\xe5\xd2: distance of W\xe5\xd2 from end P
+
+R\xe5\xd1: reaction at support X, upwards
+
+R\xe5\xd2: reaction at support Y, upwards
+### TOOLS 1 6
+m\xe5\xd1: mass of A
+
+m\xe5\xd2: mass of B
+
+u\xe5\xd1: velocity of A before; + is
+  towards B
+
+u\xe5\xd2: velocity of B before; + is the
+  same way as for A
+
+v\xe5\xd1: velocity of A after
+
+v\xe5\xd2: velocity of B after
+
+e: coefficient of restitution, 0 to
+  1
+
+I: impulse on B, + in the +
+  direction
+
+Loss: kinetic energy lost
+
+Loss %: kinetic energy lost, as a %
+  of the kinetic energy before
+
+v\xe5\xd2-v\xe5\xd1: speed of separation after
+### TOOLS 1 7
+m: mass; or give Weight instead
+
+g: 9.8 unless the question gives
+  another value
+
+u: speed at the start
+
+v: speed at the end
+
+h: height gained; - if it goes down
+
+W: work done by a driving force,
+  such as an engine
+
+R: constant resistance or
+  friction, against the motion
+
+d: distance moved
+
+P: pulling force
+
+\xe6@: angle of P above the direction
+  of motion; 0: along it
+
+Weight: weight mg, when it is given
+  instead of m
+### TOOLS 1 8
+P: power of the engine
+
+F: driving force of the engine
+
+v: speed
+
+R: resistance to the motion
+
+m: mass; or give Weight instead
+
+g: 9.8 unless the question gives
+  another value
+
+\xe6G: angle of the slope it goes up; 0
+  on a level road
+
+a: acceleration; 0 at its greatest
+  speed
+
+Weight: weight mg, when it is given
+  instead of m
+### TOOLS 1 9
+m: mass
+
+r: radius of the circle
+
+v: speed
+
+\xe6X: angular speed
+
+a: acceleration, towards the
+  centre
+
+F: resultant force, towards the
+  centre
+
+T: time for one revolution
+### TOOLS 1 0
+\xe6J: modulus of elasticity
+
+l: natural length
+
+x: extension beyond the natural
+  length
+
+T: tension
+
+EPE: elastic potential energy
+  stored
+
+k: stiffness \xe6J/l
+### TOOLS 1 ALPHA XTT
+\xe6X: acceleration = -\xe6X\xe5\xc2x
+
+T: period: time for one oscillation
+
+a: amplitude
+
+x: displacement from the centre
+
+v: speed at x
+
+vmax: greatest speed, at the
+  centre
+
+amax: greatest acceleration, at
+  the ends
+### TOOLS 2 1
+x: a value of X
+
+P(X<x): probability that X is less
+  than x
+
+z: standardised value of x,
+  (x-\xe6K)/\xe6Q
+
+\xe6K: mean
+
+\xe6Q: standard deviation
+### TOOLS 2 2
+x\xe5\xd1: first value of X
+
+P(X<x\xe5\xd1): probability that X is less
+  than x\xe5\xd1 (for more than, 1 minus
+  it)
+
+z\xe5\xd1: standardised value of x\xe5\xd1
+
+x\xe5\xd2: second value of X
+
+P(X<x\xe5\xd2): probability that X is less
+  than x\xe5\xd2
+
+z\xe5\xd2: standardised value of x\xe5\xd2
+
+\xe6K: mean
+
+\xe6Q: standard deviation
+### TOOLS 3 1
+a: first term
+
+d: common difference
+
+n: number of terms
+
+Term n: the nth term
+
+Sum n: sum of the first n terms
+### TOOLS 3 2
+a: first term
+
+r: common ratio
+
+n: number of terms
+
+Term n: the nth term
+
+Sum n: sum of the first n terms
+
+S\x7fS: sum to infinity; only when r is
+  between -1 and 1
+### TOOLS 3 3
+a: side opposite angle A
+
+b: side opposite angle B
+
+c: side opposite angle C
+
+A: angle A, in degrees
+
+B: angle B, in degrees
+
+C: angle C, in degrees
+
+Area: area of the triangle
+### TOOLS 3 4
+r: radius
+
+\xe6G: angle at the centre, in radians
+
+Arc: arc length
+
+Sector: area of the sector
+
+Segment: area of the segment,
+  between the chord and the arc
+
+Chord: length of the chord
+
+Perimeter: perimeter of the
+  sector
+### TOOLS 4 1
+m\xe5\xd1: mass of A
+
+m\xe5\xd2: mass of B
+
+e: coefficient of restitution, 0 to
+  1
+
+u\xe5\xd1: speed of A before
+
+\xe6@\xe5\xd1: angle of A's path to the line of
+  centres (A to B)
+
+u\xe5\xd2: speed of B before
+
+\xe6@\xe5\xd2: angle of B's path to the line of
+  centres
+
+w\xe5\xd1: velocity of A along the line of
+  centres after
+
+w\xe5\xd2: velocity of B along the line of
+  centres after
+
+v\xe5\xd1: speed of A after
+
+\xe6A\xe5\xd1: angle of A's path after, to the
+  line of centres
+
+v\xe5\xd2: speed of B after
+
+\xe6A\xe5\xd2: angle of B's path after, to the
+  line of centres
+
+I: impulse on B, along the line of
+  centres
+
+Loss: kinetic energy lost
+### TOOLS 4 2
+m: mass
+
+ux: velocity along the wall: it does
+  not change
+
+uy: velocity into the wall, before
+
+u: speed before
+
+\xe6@: angle between the path and the
+  wall, before
+
+e: coefficient of restitution, 0 to
+  1
+
+v: speed after
+
+\xe6A: angle between the path and the
+  wall, after
+
+Turn: angle the direction of
+  motion turns through
+
+I: impulse from the wall
+
+Loss: kinetic energy lost
+
+Loss %: kinetic energy lost, as a %
+  of the kinetic energy before
+### TOOLS 4 3
+m: mass; or give Weight instead
+
+g: 9.8 unless the question gives
+  another value
+
+u: speed at the start
+
+v: speed after moving d up the
+  slope
+
+\xe6G: angle of the slope
+
+d: distance moved up the slope
+
+\xe6K: coefficient of friction; 0:
+  smooth
+
+R: any other constant resistance
+
+P: pulling force; 0 if there is none
+
+h: height gained
+
+F: friction, down the slope
+
+\xe6@: angle of P above the slope; 0:
+  along the slope
+
+Weight: weight mg, when it is given
+  instead of m
+### TOOLS 4 4
+m: mass; or give Weight instead
+
+g: 9.8 unless the question gives
+  another value
+
+u: speed at the start
+
+v: speed after moving d down the
+  slope
+
+\xe6G: angle of the slope
+
+d: distance moved down the slope
+
+\xe6K: coefficient of friction; 0:
+  smooth
+
+R: any other constant resistance
+
+P: pulling force, down the slope; 0
+  if there is none
+
+h: height lost
+
+F: friction, up the slope
+
+\xe6@: angle of P above the slope; 0:
+  along the slope
+
+Weight: weight mg, when it is given
+  instead of m
+### TOOLS 4 5
+m: mass
+
+r: radius: the length of the string
+
+g: 9.8 unless the question gives
+  another value
+
+u: speed at the lowest point
+
+\xe6G: angle turned from the lowest
+  point (from the downward
+  vertical)
+
+h: height above the lowest point
+
+v: speed at that point
+
+T: tension in the string (or the
+  reaction inside a bowl)
+
+u min: least speed at the bottom
+  for complete circles
+
+Weight: weight mg, when it is given
+  instead of m
+### TOOLS 4 6
+m: mass
+
+r: radius of the sphere
+
+g: 9.8 unless the question gives
+  another value
+
+u: speed at the top
+
+\xe6G: angle from the upward vertical
+
+h: height below the top
+
+v: speed at that point
+
+R: reaction of the surface; 0 as it
+  leaves
+
+Weight: weight mg, when it is given
+  instead of m
+### TOOLS 4 7
+m\xe5\xd1: mass (or area) of part 1
+
+x\xe5\xd1: x of part 1's centre of mass
+
+y\xe5\xd1: y of part 1's centre of mass
+
+m\xe5\xd2: mass (or area) of part 2
+
+x\xe5\xd2: x of part 2's centre of mass
+
+y\xe5\xd2: y of part 2's centre of mass
+
+m\xe5\xd3: mass of part 3; 0 if none, - if
+  it is cut out
+
+x\xe5\xd3: x of part 3's centre of mass
+
+y\xe5\xd3: y of part 3's centre of mass
+
+\xc2: x of the whole shape's centre of
+  mass
+
+\xc3: y of the whole shape's centre of
+  mass

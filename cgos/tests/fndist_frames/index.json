@@ -1,0 +1,379 @@
+[
+ {
+  "name": "warn-07",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "5",
+   "0",
+   "DOT",
+   "7",
+   "RIGHT",
+   "1",
+   "0",
+   "RIGHT",
+   "0",
+   "DOT",
+   "5",
+   "EXE"
+  ],
+  "box": [
+   32,
+   38,
+   352,
+   188
+  ]
+ },
+ {
+  "name": "warn-e9",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "5",
+   "0",
+   "DOT",
+   "3",
+   "7",
+   "6",
+   "9",
+   "5",
+   "3",
+   "1",
+   "2",
+   "6",
+   "RIGHT",
+   "1",
+   "0",
+   "RIGHT",
+   "0",
+   "DOT",
+   "5",
+   "EXE"
+  ],
+  "box": [
+   32,
+   38,
+   352,
+   188
+  ]
+ },
+ {
+  "name": "warn-p1",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "5",
+   "1",
+   "RIGHT",
+   "1",
+   "0",
+   "RIGHT",
+   "0",
+   "DOT",
+   "5",
+   "EXE"
+  ],
+  "box": [
+   32,
+   38,
+   352,
+   188
+  ]
+ },
+ {
+  "name": "warn-inf",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "8",
+   "1",
+   "RIGHT",
+   "2",
+   "EXE"
+  ],
+  "box": [
+   32,
+   38,
+   352,
+   188
+  ]
+ },
+ {
+  "name": "err-domain",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "3",
+   "3",
+   "RIGHT",
+   "5",
+   "COMMA",
+   "2",
+   "EXE"
+  ],
+  "box": [
+   32,
+   74,
+   352,
+   152
+  ]
+ },
+ {
+  "name": "err-integer",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "3",
+   "2",
+   "DOT",
+   "5",
+   "RIGHT",
+   "5",
+   "COMMA",
+   "0",
+   "DOT",
+   "5",
+   "EXE"
+  ],
+  "box": [
+   32,
+   74,
+   352,
+   152
+  ]
+ },
+ {
+  "name": "err-relation",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "SIN",
+   "1",
+   "RIGHT",
+   "5",
+   "RIGHT",
+   "3",
+   "0",
+   "RIGHT",
+   "2",
+   "0",
+   "EXE"
+  ],
+  "box": [
+   32,
+   74,
+   352,
+   152
+  ]
+ },
+ {
+  "name": "err-lower-upper",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "1",
+   "1",
+   "RIGHT",
+   "0",
+   "EXE"
+  ],
+  "box": [
+   32,
+   74,
+   352,
+   152
+  ]
+ },
+ {
+  "name": "err-nodata",
+  "keys": [
+   "CATALOG",
+   "SQUARE",
+   "DIV",
+   "DOWN",
+   "OK",
+   "1",
+   "EXE"
+  ],
+  "box": [
+   32,
+   74,
+   352,
+   152
+  ]
+ },
+ {
+  "name": "err-syntax",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "1",
+   "1",
+   "RIGHT",
+   "DEL",
+   "EXE"
+  ],
+  "box": [
+   32,
+   74,
+   352,
+   152
+  ]
+ },
+ {
+  "name": "std-PR",
+  "keys": [
+   "CATALOG",
+   "SQUARE",
+   "4",
+   "PGDOWN",
+   "DOWN",
+   "OK",
+   "1",
+   "EXE",
+   "CATALOG",
+   "SQUARE",
+   "6",
+   "DOWN",
+   "DOWN",
+   "DOWN",
+   "DOWN",
+   "OK",
+   "1",
+   "EXE"
+  ],
+  "box": [
+   0,
+   24,
+   376,
+   192
+  ]
+ },
+ {
+  "name": "std-Q",
+  "keys": [
+   "CATALOG",
+   "SQUARE",
+   "4",
+   "PGDOWN",
+   "DOWN",
+   "OK",
+   "1",
+   "EXE",
+   "CATALOG",
+   "SQUARE",
+   "6",
+   "DOWN",
+   "DOWN",
+   "DOWN",
+   "DOWN",
+   "OK",
+   "1",
+   "EXE",
+   "CATALOG",
+   "SQUARE",
+   "5",
+   "OK",
+   "1",
+   "EXE"
+  ],
+  "box": [
+   0,
+   24,
+   376,
+   192
+  ]
+ },
+ {
+  "name": "range-inf",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "2",
+   "0",
+   "EXE",
+   "CATALOG",
+   "FRAC",
+   "XTT",
+   "0",
+   "RIGHT",
+   "3",
+   "EXE"
+  ],
+  "box": [
+   0,
+   24,
+   376,
+   192
+  ]
+ },
+ {
+  "name": "warn-back",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "8",
+   "1",
+   "RIGHT",
+   "2",
+   "EXE",
+   "BACK"
+  ],
+  "box": [
+   0,
+   24,
+   376,
+   192
+  ]
+ },
+ {
+  "name": "var-p",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "9",
+   "0",
+   "RIGHT",
+   "1",
+   "EXE",
+   "CATALOG",
+   "9",
+   "2",
+   "OK",
+   "EXE"
+  ],
+  "box": [
+   0,
+   24,
+   376,
+   192
+  ]
+ },
+ {
+  "name": "var-xinv",
+  "keys": [
+   "CATALOG",
+   "FRAC",
+   "XTT",
+   "0",
+   "DOT",
+   "2",
+   "5",
+   "RIGHT",
+   "1",
+   "EXE",
+   "CATALOG",
+   "9",
+   "2",
+   "DOWN",
+   "OK",
+   "EXE"
+  ],
+  "box": [
+   0,
+   24,
+   376,
+   192
+  ]
+ }
+]

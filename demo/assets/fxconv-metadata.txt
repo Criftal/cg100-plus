@@ -1,0 +1,7 @@
+icon-*.png:
+  custom-type: skip
+
+*.png:
+  type: bopti-image
+  profile: p8_rgb565a
+  name_regex: (.*)\.png img_\1

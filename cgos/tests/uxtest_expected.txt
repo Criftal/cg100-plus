@@ -1,0 +1,84 @@
+circle3({6,2},{~1,1},{0,~6})	XÂ¬-6X+4Y+YÂ¬-12=0
+circle3((6,2),(~1,1),(0,~6))	XÂ¬-6X+4Y+YÂ¬-12=0
+circle3((6,2)(~1,1)(0,~6))	XÂ¬-6X+4Y+YÂ¬-12=0
+circle3([6,2][~1,1][0,~6])	XÂ¬-6X+4Y+YÂ¬-12=0
+circle3((6,2)(~1,1)(0,~6	XÂ¬-6X+4Y+YÂ¬-12=0
+circle3({6,2}{~1,1}{0,~6})	XÂ¬-6X+4Y+YÂ¬-12=0
+circle3((6,2),{~1,1}[0,~6])	XÂ¬-6X+4Y+YÂ¬-12=0
+dtable({1,2,3,4},{K,2K,3K,4K})	{K=(1)π(10),E(X)=3,Var(X)=1}
+dtable((1,2,3,4),(K,2K,3K,4K))	{K=(1)π(10),E(X)=3,Var(X)=1}
+dtable((1,2,3,4)(K,2K,3K,4K))	{K=(1)π(10),E(X)=3,Var(X)=1}
+dtable([1,2,3,4],[K,2K,3K,4K])	{K=(1)π(10),E(X)=3,Var(X)=1}
+mdet({{K,2},{3,K+1}})	KÂ¬+K-6
+mdet(((K,2),(3,K+1)))	KÂ¬+K-6
+mdet(((K,2)(3,K+1)))	KÂ¬+K-6
+mdet([[K,2][3,K+1]])	KÂ¬+K-6
+minv({{1,2,0},{0,1,1},{1,0,2}})	{{(1)π(2),á1,(1)π(2)},{(1)π(4),(1)π(2),á(1)π(4)},{á(1)π(4),(1)π(2),(1)π(4)}}
+minv(((1,2,0),(0,1,1),(1,0,2)))	{{(1)π(2),á1,(1)π(2)},{(1)π(4),(1)π(2),á(1)π(4)},{á(1)π(4),(1)π(2),(1)π(4)}}
+minv([[1,2,0][0,1,1][1,0,2]])	{{(1)π(2),á1,(1)π(2)},{(1)π(4),(1)π(2),á(1)π(4)},{á(1)π(4),(1)π(2),(1)π(4)}}
+vangle({1,2,2},{2,1,~2})	90
+vangle((1,2,2),(2,1,~2))	90
+vangle((1,2,2)(2,1,~2))	90
+vmeet({1,2,3},{1,0,1},{2,1,5},{0,1,~1})	{2,2,4}
+vmeet((1,2,3),(1,0,1),(2,1,5),(0,1,~1))	{2,2,4}
+vmeet((1,2,3)(1,0,1)(2,1,5)(0,1,~1))	{2,2,4}
+vplane({1,0,0},{0,1,0},{0,0,1})	x+y+z=1
+vplane((1,0,0)(0,1,0)(0,0,1))	x+y+z=1
+vdist({1,1,1},{0,0,0},{1,0,0})	Ü(2)
+vdist((1,1,1),(0,0,0),(1,0,0))	Ü(2)
+vtri({0,0,0},{3,0,0},{0,4,0})	6
+vtri((0,0,0)(3,0,0)(0,4,0))	6
+linmodel(1,{1,3},{2,12})	Y=3XÂ¬
+linmodel(1,(1,3),(2,12))	Y=3XÂ¬
+linmodel(1,(1,3)(2,12))	Y=3XÂ¬
+rootpat(x^(3)-7x^(2)+14x-8,{A,AR,AR^(2)})	{{4,2,1}}
+rootpat(x^(3)-7x^(2)+14x-8,(A,AR,AR^(2)))	{{4,2,1}}
+integrate(x^(2),x,0,1)	(1)π(3)
+integrate(x^(2),0,1)	(1)π(3)
+series(sin(x),x,5)	ê-(êÂ√)π(6)+(êÂ≈)π(120)
+series(sin(x),5)	ê-(êÂ√)π(6)+(êÂ≈)π(120)
+integrate(sin(x),x,0,pi)	2
+integrate(sin(x),0,pi)	2
+rform(3sin(x)+4cos(x),x,4)	5cos(ê-tanÂ ((3)π(4)))
+rform(3sin(x)+4cos(x),4)	5cos(ê-tanÂ ((3)π(4)))
+expand((x+1)(x+2))	êÂ¬+3ê+2
+logcombine(logb(2,8)+ln(x)+ln(3))	ln(3ê)+3
+solve((x-1)(x+3)=0)	{á3,1}
+diff((x+1)^(2),x)	2ê+2
+factor(2(x+1)+x(x+1))	(ê+1)(ê+2)
+simult(x+Y=3,x-Y=1)	{ê=2,Y=1}
+integrate((x+1)(x-1),x,0,3)	6
+circle3(1,2,3)	Argument ERROR | circle3: P must be | a point, typed (x,y)
+circle3((1,2),(3,4))	Argument ERROR | circle3 needs 3 values: | circle3(P,Q,R)
+circle3((1,2),(3,4),(5,6),(7,8))	Argument ERROR | circle3 needs 3 values: | circle3(P,Q,R)
+circle3((1,2,3),(3,4),(5,6))	Argument ERROR | circle3: P must be | a point, typed (x,y)
+circle3((1,2),5,(3,4))	Argument ERROR | circle3: Q must be | a point, typed (x,y)
+circle3()	Argument ERROR | circle3 needs 3 values: | circle3(P,Q,R)
+circle3((1,2),,(3,4))	Argument ERROR | circle3: Q is missing | (a point, typed (x,y))
+dtable(1,2)	Argument ERROR | dtable: x must be | a list, typed (a,b,c,...)
+dtable((1,2,3))	Argument ERROR | dtable needs 2 values: | dtable(x,P)
+mdet((1,2))	Argument ERROR | mdet: matrix must be | a matrix, typed ((a,b),(c,d))
+mdet(5)	Argument ERROR | mdet: matrix must be | a matrix, typed ((a,b),(c,d))
+minv((1,2),(3,4))	Argument ERROR | minv needs 1 value: | minv(matrix)
+vangle((1,2,3))	Argument ERROR | vangle needs 2 values: | vangle(u,v)
+vangle(1,2)	Argument ERROR | vangle: u must be | a vector, typed (a,b,c)
+vmeet((1,2,3),(1,0,1))	Argument ERROR | vmeet needs 4 values: | vmeet(A,D,B,E)
+vplane((1,0,0),(0,1,0))	Argument ERROR | vplane needs 3 values: | vplane(P,Q,R)
+vtri((0,0),(1,1))	Argument ERROR | vtri needs 3 values: | vtri(A,B,C)
+linmodel(1,2,3)	Argument ERROR | linmodel: P must be | a point, typed (x,y)
+expand((1,2))	Argument ERROR | expand: expression is an expression, | not a list in brackets
+expand(x,2)	Argument ERROR | expand needs 1 value: | expand(expression)
+diff()	Argument ERROR | diff needs 1 or 2 values: | diff(function,variable)
+integrate(x,x,0,1,2)	Argument ERROR | integrate needs 1 to 4 values: | integrate(function,variable,from,to)
+solve()	Argument ERROR | solve needs 1 or 2 values: | solve(equation,variable)
+trap(x^(2),0,1)	Argument ERROR | trap needs 4 values: | trap(function,from,to,strips)
+showthat(x)	Argument ERROR | showthat needs 2 values: | showthat(start,target)
+statpts((1,2))	Argument ERROR | statpts: function is an expression, | not a list in brackets
+induct(R)	Argument ERROR | induct needs 2 values: | induct(r-th term,sum)
+compose(x)	Argument ERROR | compose needs 2 values: | compose(outer,inner)
+signchange(x^(2)-2,1)	Argument ERROR | signchange needs 3 values: | signchange(function,a,b)
+binomtest(3,20)	Argument ERROR | binomtest needs 4 or 5 values: | binomtest(x,n,p,level,H1)
+factorthm(x^(2)-1)	Argument ERROR | factorthm needs 2 values: | factorthm(polynomial,a)
+leastn(0.2)	Argument ERROR | leastn needs 2 values: | leastn(p,target)
+expand(2+)	Syntax ERROR | Check the brackets and commas: | expand(expression)
+solve(x^(2)=)	Syntax ERROR | Check the brackets and commas: | solve(equation,variable)

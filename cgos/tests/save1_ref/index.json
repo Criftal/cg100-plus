@@ -1,0 +1,82 @@
+[
+ {
+  "path": "Equation: left to HOME from the Editor, opened again",
+  "before": "eq_before.png",
+  "after": "eq_after.png",
+  "keys": [
+   "HOME",
+   "4",
+   "NEXTTAB",
+   "NEXTTAB",
+   "9",
+   "EXE",
+   "shot",
+   "HOME",
+   "4",
+   "shot"
+  ],
+  "note": "US region (Equation is 4); 2 Dec 2026"
+ },
+ {
+  "path": "Distribution: Binomial x typed, left, opened again",
+  "before": "dist_before.png",
+  "after": "dist_after.png",
+  "keys": [
+   "HOME",
+   "7",
+   "OK",
+   "DOWN",
+   "DOWN",
+   "3",
+   "EXE",
+   "shot",
+   "HOME",
+   "7",
+   "shot"
+  ]
+ },
+ {
+  "path": "Statistics: List Editor cell moved, left, opened again",
+  "before": "stat_before.png",
+  "after": "stat_after.png",
+  "keys": [
+   "HOME",
+   "3",
+   "RIGHT",
+   "DOWN",
+   "DOWN",
+   "shot",
+   "HOME",
+   "3",
+   "shot"
+  ]
+ },
+ {
+  "path": "Num Ineq: a2 = 4 typed, left, opened again",
+  "after": "numineq_after.png",
+  "keys": [
+   "HOME",
+   "8",
+   "OK",
+   "OK",
+   "4",
+   "EXE",
+   "HOME",
+   "8",
+   "shot"
+  ]
+ },
+ {
+  "path": "Recursion: u(n+1) = 2 typed, left, opened again",
+  "after": "recur_after.png",
+  "keys": [
+   "HOME",
+   "5",
+   "2",
+   "EXE",
+   "HOME",
+   "5",
+   "shot"
+  ]
+ }
+]

@@ -1,0 +1,404 @@
+simplify 0	simplify(expression) | expression: like (x\xe5\xc2-9)/(x+3)
+simplify 1	simplify(expression) | Too many values: it takes 1
+expand 0	expand(expression) | expression: like (x+2)(x-3)\xe5\xc2
+expand 1	expand(expression) | Too many values: it takes 1
+factor 0	factor(expression) | expression: like x\xe5\xc3-7x+6
+factor 1	factor(expression) | Too many values: it takes 1
+solve 0	solve(equation, then, if you like: variable) | equation: like 2ln x=ln(x+6) or x\xe5\xc2<3x
+solve 1	solve(equation, then, if you like: variable) | variable: like t when there is no x (can leave out)
+solve 2	solve(equation, then, if you like: variable) | Too many values: it takes 2
+trigsolve 0	trigsolve(equation, if you like: variable, from, to) | equation: like 2cos\xe5\xc2x=sin x+1
+trigsolve 1	trigsolve(equation, if you like: variable, from, to) | variable: x or \xe6G (can leave out)
+trigsolve 2	trigsolve(equation, if you like: variable, from, to) | from: 0 (in degrees now) (can leave out)
+trigsolve 3	trigsolve(equation, if you like: variable, from, to) | to: 360 (in degrees now) (can leave out)
+trigsolve 4	trigsolve(equation, if you like: variable, from, to) | Too many values: it takes 4
+simult 0	simult(equation 1, equation 2, if you like: equation 3) | equation 1: like y=x\xe5\xc2-3x
+simult 1	simult(equation 1, equation 2, if you like: equation 3) | equation 2: like x+y=1
+simult 2	simult(equation 1, equation 2, if you like: equation 3) | equation 3: only for three unknowns (can leave out)
+simult 3	simult(equation 1, equation 2, if you like: equation 3) | Too many values: it takes 3
+partfrac 0	partfrac(fraction, then, if you like: variable) | fraction: like (5x+1)/((x+1)(x-2))
+partfrac 1	partfrac(fraction, then, if you like: variable) | variable: like t when there is no x (can leave out)
+partfrac 2	partfrac(fraction, then, if you like: variable) | Too many values: it takes 2
+compsq 0	compsq(quadratic, then, if you like: variable) | quadratic: like 2x\xe5\xc2-12x+5
+compsq 1	compsq(quadratic, then, if you like: variable) | variable: like t when there is no x (can leave out)
+compsq 2	compsq(quadratic, then, if you like: variable) | Too many values: it takes 2
+polydiv 0	polydiv(polynomial, divisor) | polynomial: like x\xe5\xc3+2x-5
+polydiv 1	polydiv(polynomial, divisor) | divisor: like x-2 or x\xe5\xc2+1
+polydiv 2	polydiv(polynomial, divisor) | Too many values: it takes 2
+rform 0	rform(expression, then, if you like: variable, form) | expression: like 3sin x+4cos x
+rform 1	rform(expression, then, if you like: variable, form) | variable: like t when there is no x (can leave out)
+rform 2	rform(expression, then, if you like: variable, form) | form: 1 Rsin(x+a) 2 Rsin(x-a) 3 Rcos(x+a) 4 Rcos(x-a)
+rform 3	rform(expression, then, if you like: variable, form) | Too many values: it takes 3
+verify 0	verify(left side, right side) | left side: an expression
+verify 1	verify(left side, right side) | right side: an expression
+verify 2	verify(left side, right side) | Too many values: it takes 2
+binomtest 0	binomtest(x, n, p, level, then, if you like: H1) | x: successes seen: like 21
+binomtest 1	binomtest(x, n, p, level, then, if you like: H1) | n: trials: like 25
+binomtest 2	binomtest(x, n, p, level, then, if you like: H1) | p: p if H0 is true: like 0.7
+binomtest 3	binomtest(x, n, p, level, then, if you like: H1) | level: like 0.05 for 5%
+binomtest 4	binomtest(x, n, p, level, then, if you like: H1) | H1: 1 p\x11 2 p< 3 p> (none: from x)
+binomtest 5	binomtest(x, n, p, level, then, if you like: H1) | Too many values: it takes 5
+inverse 0	inverse(function, then, if you like: variable) | function: like (2x+1)/(x-3)
+inverse 1	inverse(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
+inverse 2	inverse(function, then, if you like: variable) | Too many values: it takes 2
+compose 0	compose(outer, inner) | outer: g (done second): like \x86x
+compose 1	compose(outer, inner) | inner: f (done first): like x\xe5\xc2+5
+compose 2	compose(outer, inner) | Too many values: it takes 2
+texpand 0	texpand(expression) | expression: like sin(x+30) or tan 2x
+texpand 1	texpand(expression) | Too many values: it takes 1
+rationalise 0	rationalise(expression) | expression: like 2/(3-\x865)
+rationalise 1	rationalise(expression) | Too many values: it takes 1
+logcombine 0	logcombine(expression) | expression: like 2ln x-ln(x+1)
+logcombine 1	logcombine(expression) | Too many values: it takes 1
+showthat 0	showthat(start, target) | start: the side you start from
+showthat 1	showthat(start, target) | target: the printed result
+showthat 2	showthat(start, target) | Too many values: it takes 2
+factorthm 0	factorthm(polynomial, a) | polynomial: like x\xe5\xc3-7x+6
+factorthm 1	factorthm(polynomial, a) | a: tests the factor (x-a): like 1
+factorthm 2	factorthm(polynomial, a) | Too many values: it takes 2
+induct 0	induct(r-th term, sum) | r-th term: in R: like R(R+1)
+induct 1	induct(r-th term, sum) | sum: the formula in N
+induct 2	induct(r-th term, sum) | Too many values: it takes 2
+dtable 0	dtable(x, P) | x: the x values, typed (a,b,c,...)
+dtable 1	dtable(x, P) | P: their probabilities, typed (a,b,c,...)
+dtable 2	dtable(x, P) | Too many values: it takes 2
+cpdf 0	cpdf(pdf, from, to) | pdf: f(x) (k allowed): like kx(4-x)
+cpdf 1	cpdf(pdf, from, to) | from: like 0
+cpdf 2	cpdf(pdf, from, to) | to: like 4
+cpdf 3	cpdf(pdf, from, to) | Too many values: it takes 3
+mdet 0	mdet(matrix) | matrix: a matrix, typed ((a,b),(c,d))
+mdet 1	mdet(matrix) | Too many values: it takes 1
+minv 0	minv(matrix) | matrix: a matrix, typed ((a,b),(c,d))
+minv 1	minv(matrix) | Too many values: it takes 1
+vangle 0	vangle(u, v) | u: a vector, typed (a,b,c)
+vangle 1	vangle(u, v) | v: a vector, typed (a,b,c)
+vangle 2	vangle(u, v) | Too many values: it takes 2
+vmeet 0	vmeet(A, D, B, E) | A: a point on line 1, typed (a,b,c)
+vmeet 1	vmeet(A, D, B, E) | D: the direction of line 1, typed (a,b,c)
+vmeet 2	vmeet(A, D, B, E) | B: a point on line 2, typed (a,b,c)
+vmeet 3	vmeet(A, D, B, E) | E: the direction of line 2, typed (a,b,c)
+vmeet 4	vmeet(A, D, B, E) | Too many values: it takes 4
+vplane 0	vplane(P, Q, R) | P: a point on the plane, typed (a,b,c)
+vplane 1	vplane(P, Q, R) | Q: a point on the plane, typed (a,b,c)
+vplane 2	vplane(P, Q, R) | R: a point on the plane, typed (a,b,c)
+vplane 3	vplane(P, Q, R) | Too many values: it takes 3
+vdist 0	vdist(P, A, D) | P: the point, typed (a,b,c)
+vdist 1	vdist(P, A, D) | A: a point on the line, typed (a,b,c)
+vdist 2	vdist(P, A, D) | D: the direction of the line, typed (a,b,c)
+vdist 3	vdist(P, A, D) | Too many values: it takes 3
+zsolve 0	zsolve(equation) | equation: in Z; W stands for z*
+zsolve 1	zsolve(equation) | Too many values: it takes 1
+pcart 0	pcart(x, y, then, if you like: T from, T to) | x: x in terms of T
+pcart 1	pcart(x, y, then, if you like: T from, T to) | y: y in terms of T
+pcart 2	pcart(x, y, then, if you like: T from, T to) | T from: the range of T: it decides a root
+pcart 3	pcart(x, y, then, if you like: T from, T to) | T to: like 0 (can leave out)
+pcart 4	pcart(x, y, then, if you like: T from, T to) | Too many values: it takes 4
+transf 0	transf(before, after) | before: the curve before
+transf 1	transf(before, after) | after: the curve after
+transf 2	transf(before, after) | Too many values: it takes 2
+circle 0	circle(equation) | equation: in X and Y
+circle 1	circle(equation) | Too many values: it takes 1
+circle3 0	circle3(P, Q, R) | P: a point, typed (x,y)
+circle3 1	circle3(P, Q, R) | Q: a point, typed (x,y)
+circle3 2	circle3(P, Q, R) | R: a point, typed (x,y)
+circle3 3	circle3(P, Q, R) | Too many values: it takes 3
+rth 0	rth(r, n, p) | r: successes
+rth 1	rth(r, n, p) | n: the trial of the r-th
+rth 2	rth(r, n, p) | p: a number
+rth 3	rth(r, n, p) | Too many values: it takes 3
+vtri 0	vtri(A, B, C) | A: a corner, typed (a,b,c)
+vtri 1	vtri(A, B, C) | B: a corner, typed (a,b,c)
+vtri 2	vtri(A, B, C) | C: a corner, typed (a,b,c)
+vtri 3	vtri(A, B, C) | Too many values: it takes 3
+linmodel 0	linmodel(model, P, Q) | model: 1 a power law  2 exponential
+linmodel 1	linmodel(model, P, Q) | P: on the straight-line graph, typed (x,y)
+linmodel 2	linmodel(model, P, Q) | Q: on the straight-line graph, typed (x,y)
+linmodel 3	linmodel(model, P, Q) | Too many values: it takes 3
+leastn 0	leastn(p, target) | p: chance of success each time
+leastn 1	leastn(p, target) | target: P(at least one) must pass this
+leastn 2	leastn(p, target) | Too many values: it takes 2
+rootpat 0	rootpat(polynomial, roots, ...) | polynomial: a cubic or quartic
+rootpat 1	rootpat(polynomial, roots, ...) | roots: like A then 1/A then B
+rootpat 2	rootpat(polynomial, roots, ...) | Root Pattern (Vieta)
+diff 0	diff(function, then, if you like: variable) | function: like x\xe5\xc2sin x
+diff 1	diff(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
+diff 2	diff(function, then, if you like: variable) | Too many values: it takes 2
+integrate 0	integrate(function, if you like: variable, from, to) | function: like x ln x
+integrate 1	integrate(function, if you like: variable, from, to) | variable: like t when there is no x (can leave out)
+integrate 2	integrate(function, if you like: variable, from, to) | from: the lower limit: like 1 (can leave out)
+integrate 3	integrate(function, if you like: variable, from, to) | to: the upper limit: like 2 (can leave out)
+integrate 4	integrate(function, if you like: variable, from, to) | Too many values: it takes 4
+binomial 0	binomial(bracket, then, if you like: variable, up to) | bracket: like (1+2x)\xe5\xc5
+binomial 1	binomial(bracket, then, if you like: variable, up to) | variable: like t when there is no x (can leave out)
+binomial 2	binomial(bracket, then, if you like: variable, up to) | up to: the highest power wanted: like 3 (can leave out)
+binomial 3	binomial(bracket, then, if you like: variable, up to) | Too many values: it takes 3
+series 0	series(function, then, if you like: variable, up to) | function: like ln(1+2x)
+series 1	series(function, then, if you like: variable, up to) | variable: like t when there is no x (can leave out)
+series 2	series(function, then, if you like: variable, up to) | up to: the highest power: like 3 (1 to 12)
+series 3	series(function, then, if you like: variable, up to) | Too many values: it takes 3
+sumseries 0	sumseries(r-th term, counting letter, from, to) | r-th term: like 3r+2
+sumseries 1	sumseries(r-th term, counting letter, from, to) | counting letter: like r
+sumseries 2	sumseries(r-th term, counting letter, from, to) | from: like 1
+sumseries 3	sumseries(r-th term, counting letter, from, to) | to: like 20 or N
+sumseries 4	sumseries(r-th term, counting letter, from, to) | Too many values: it takes 4
+dsolve 0	dsolve(dy/dx, then, if you like: start x, start y) | dy/dx: typed with Y: like xY/(4-x\xe5\xc2)
+dsolve 1	dsolve(dy/dx, then, if you like: start x, start y) | start x: y(0)=1 gives 0 (can leave out)
+dsolve 2	dsolve(dy/dx, then, if you like: start x, start y) | start y: y(0)=1 gives 1 (can leave out)
+dsolve 3	dsolve(dy/dx, then, if you like: start x, start y) | Too many values: it takes 3
+dsolve2 0	dsolve2(a, b, c, if you like: right side, y(0), y'(0)) | a: the number in front of y''
+dsolve2 1	dsolve2(a, b, c, if you like: right side, y(0), y'(0)) | b: the number in front of y'
+dsolve2 2	dsolve2(a, b, c, if you like: right side, y(0), y'(0)) | c: the number in front of y
+dsolve2 3	dsolve2(a, b, c, if you like: right side, y(0), y'(0)) | right side: what ay''+by'+cy equals: like 3x+2
+dsolve2 4	dsolve2(a, b, c, if you like: right side, y(0), y'(0)) | y(0): y when x=0 (can leave out)
+dsolve2 5	dsolve2(a, b, c, if you like: right side, y(0), y'(0)) | y'(0): y' when x=0 (can leave out)
+dsolve2 6	dsolve2(a, b, c, if you like: right side, y(0), y'(0)) | Too many values: it takes 6
+dsolvec 0	dsolvec(a, b, c, ...) | a: the number in front of y''
+dsolvec 1	dsolvec(a, b, c, ...) | b: the number in front of y'
+dsolvec 2	dsolvec(a, b, c, ...) | c: the number in front of y
+dsolvec 3	dsolvec(a, b, c, ...) | 2nd-Order DE: Any Conditions
+dsolvesys 0	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | p: dx/dt=px+qy
+dsolvesys 1	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | q: dx/dt=px+qy
+dsolvesys 2	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | r: dy/dt=rx+sy
+dsolvesys 3	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | s: dy/dt=rx+sy
+dsolvesys 4	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | x(0): x when T=0 (can leave out)
+dsolvesys 5	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | y(0): y when T=0 (can leave out)
+dsolvesys 6	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | Too many values: it takes 6
+statpts 0	statpts(function, then, if you like: variable) | function: like x\xe5\xc3-6x\xe5\xc2+9x
+statpts 1	statpts(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
+statpts 2	statpts(function, then, if you like: variable) | Too many values: it takes 2
+fnrange 0	fnrange(function, then, if you like: from, to) | function: like x\xe5\xc2-4x
+fnrange 1	fnrange(function, then, if you like: from, to) | from: like 0 (can leave out)
+fnrange 2	fnrange(function, then, if you like: from, to) | to: like 5 (can leave out)
+fnrange 3	fnrange(function, then, if you like: from, to) | Too many values: it takes 3
+firstp 0	firstp(function, then, if you like: variable) | function: like x\xe5\xc2+3x
+firstp 1	firstp(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
+firstp 2	firstp(function, then, if you like: variable) | Too many values: it takes 2
+parea 0	parea(x, y, from, to) | x: x in terms of T
+parea 1	parea(x, y, from, to) | y: y in terms of T
+parea 2	parea(x, y, from, to) | from: T at the start
+parea 3	parea(x, y, from, to) | to: T at the end
+parea 4	parea(x, y, from, to) | Too many values: it takes 4
+implicit 0	implicit(equation) | equation: typed with Y: like x\xe5\xc2+xY+Y\xe5\xc2=7
+implicit 1	implicit(equation) | Too many values: it takes 1
+paramdiff 0	paramdiff(x, y) | x: x in terms of T
+paramdiff 1	paramdiff(x, y) | y: y in terms of T
+paramdiff 2	paramdiff(x, y) | Too many values: it takes 2
+limit 0	limit(function, value, ...) | function: like (x\xe5\xc2-4)/(x-2)
+limit 1	limit(function, value, ...) | value: what x tends to: like 2
+limit 2	limit(function, value, ...) | Limit
+newton 0	newton(function, start, then, if you like: steps) | function: f(x) when solving f(x)=0
+newton 1	newton(function, start, then, if you like: steps) | start: the first x: like 2
+newton 2	newton(function, start, then, if you like: steps) | steps: how many (up to 20) (can leave out)
+newton 3	newton(function, start, then, if you like: steps) | Too many values: it takes 3
+fixedpt 0	fixedpt(g(x), start, then, if you like: steps) | g(x): from x=g(x)
+fixedpt 1	fixedpt(g(x), start, then, if you like: steps) | start: the first x: like 1.5
+fixedpt 2	fixedpt(g(x), start, then, if you like: steps) | steps: how many (up to 30) (can leave out)
+fixedpt 3	fixedpt(g(x), start, then, if you like: steps) | Too many values: it takes 3
+trap 0	trap(function, from, to, strips) | function: like 1/(1+x\xe5\xc2)
+trap 1	trap(function, from, to, strips) | from: like 0
+trap 2	trap(function, from, to, strips) | to: like 1
+trap 3	trap(function, from, to, strips) | strips: like 4
+trap 4	trap(function, from, to, strips) | Too many values: it takes 4
+signchange 0	signchange(function, a, b) | function: like x\xe5\xc3-x-1
+signchange 1	signchange(function, a, b) | a: the left end: like 1
+signchange 2	signchange(function, a, b) | b: the right end: like 2
+signchange 3	signchange(function, a, b) | Too many values: it takes 3
+cis 0	cis(r-th term, counting letter, from, if you like: to) | r-th term: an expression
+cis 1	cis(r-th term, counting letter, from, if you like: to) | counting letter: a letter
+cis 2	cis(r-th term, counting letter, from, if you like: to) | from: a number
+cis 3	cis(r-th term, counting letter, from, if you like: to) | to: a number (can leave out)
+cis 4	cis(r-th term, counting letter, from, if you like: to) | Too many values: it takes 4
+cisbin 0	cisbin(r-th term, counting letter, n) | r-th term: an expression
+cisbin 1	cisbin(r-th term, counting letter, n) | counting letter: a letter
+cisbin 2	cisbin(r-th term, counting letter, n) | n: a number
+cisbin 3	cisbin(r-th term, counting letter, n) | Too many values: it takes 3
+seriesx 0	seriesx(function, then, if you like: up to, x value) | function: an expression
+seriesx 1	seriesx(function, then, if you like: up to, x value) | up to: highest power (1 to 8) (can leave out)
+seriesx 2	seriesx(function, then, if you like: up to, x value) | x value: a value to put in (can leave out)
+seriesx 3	seriesx(function, then, if you like: up to, x value) | Too many values: it takes 3
+binterm 0	binterm(bracket, power) | bracket: like (2x+3/x)\xe5\xc6
+binterm 1	binterm(bracket, power) | power: the power of x wanted
+binterm 2	binterm(bracket, power) | Too many values: it takes 2
+intsub 0	intsub(function, substitution, ...) | function: an expression
+intsub 1	intsub(function, substitution, ...) | substitution: like U=1+x\xe5\xc2 or x=sin U
+intsub 2	intsub(function, substitution, ...) | Integral: Substitution
+intparts 0	intparts(function, ...) | function: an expression
+intparts 1	intparts(function, ...) | Integral: By Parts
+intform 0	intform(function, ...) | function: what to integrate
+intform 1	intform(function, ...) | Integral: Match Form
+meanval 0	meanval(function, from, to, if you like: printed value) | function: an expression
+meanval 1	meanval(function, from, to, if you like: printed value) | from: a number
+meanval 2	meanval(function, from, to, if you like: printed value) | to: a number
+meanval 3	meanval(function, from, to, if you like: printed value) | printed value: to check (can leave out)
+meanval 4	meanval(function, from, to, if you like: printed value) | Too many values: it takes 4
+rmsval 0	rmsval(function, from, to, if you like: printed value) | function: an expression
+rmsval 1	rmsval(function, from, to, if you like: printed value) | from: a number
+rmsval 2	rmsval(function, from, to, if you like: printed value) | to: a number
+rmsval 3	rmsval(function, from, to, if you like: printed value) | printed value: to check (can leave out)
+rmsval 4	rmsval(function, from, to, if you like: printed value) | Too many values: it takes 4
+deprop 0	deprop(quantity, rate, sign, ...) | quantity: its letter
+deprop 1	deprop(quantity, rate, sign, ...) | rate: its rate is proportional to this
+deprop 2	deprop(quantity, rate, sign, ...) | sign: 1 or 2; with - if it falls
+deprop 3	deprop(quantity, rate, sign, ...) | Form DE: Proportional
+detank 0	detank(volume, in, out, solute, if you like: printed) | volume: a letter or a number
+detank 1	detank(volume, in, out, solute, if you like: printed) | in: flow in
+detank 2	detank(volume, in, out, solute, if you like: printed) | out: flow out
+detank 3	detank(volume, in, out, solute, if you like: printed) | solute: solute coming in
+detank 4	detank(volume, in, out, solute, if you like: printed) | printed: the printed equation (can leave out)
+detank 5	detank(volume, in, out, solute, if you like: printed) | Too many values: it takes 5
+deforce 0	deforce(mass, forces, form, if you like: printed) | mass: like 2 or m
+deforce 1	deforce(mass, forces, form, if you like: printed) | forces: their sum: like 10-2V
+deforce 2	deforce(mass, forces, form, if you like: printed) | form: 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx
+deforce 3	deforce(mass, forces, form, if you like: printed) | printed: the printed equation (can leave out)
+deforce 4	deforce(mass, forces, form, if you like: printed) | Too many values: it takes 4
+derates 0	derates(relation, known, rate, if you like: more) | relation: like V=g(H)
+derates 1	derates(relation, known, rate, if you like: more) | known: V or H: the one whose rate is given
+derates 2	derates(relation, known, rate, if you like: more) | rate: the rate given: like 5
+derates 3	derates(relation, known, rate, if you like: more) | more: H=value or the printed form (can leave out)
+derates 4	derates(relation, known, rate, if you like: more) | Too many values: it takes 4
+smallangle 0	smallangle(function, then, if you like: variable) | function: with sin cos tan of kx
+smallangle 1	smallangle(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
+smallangle 2	smallangle(function, then, if you like: variable) | Too many values: it takes 2
+GCD(,) 0	GCD(a, b) | a: a whole number
+GCD(,) 1	GCD(a, b) | b: a whole number
+GCD(,) 2	GCD(a, b) | Too many values: it takes 2
+LCM(,) 0	LCM(a, b) | a: a whole number
+LCM(,) 1	LCM(a, b) | b: a whole number
+LCM(,) 2	LCM(a, b) | Too many values: it takes 2
+RanInt#(,) 0	RanInt#(from, to, then, if you like: count) | from: a whole number
+RanInt#(,) 1	RanInt#(from, to, then, if you like: count) | to: a whole number
+RanInt#(,) 2	RanInt#(from, to, then, if you like: count) | count: a whole number (can leave out)
+RanInt#(,) 3	RanInt#(from, to, then, if you like: count) | Too many values: it takes 3
+RanNorm#(,) 0	RanNorm#(\xe6Q, \xe6K, then, if you like: count) | \xe6Q: a number
+RanNorm#(,) 1	RanNorm#(\xe6Q, \xe6K, then, if you like: count) | \xe6K: a number
+RanNorm#(,) 2	RanNorm#(\xe6Q, \xe6K, then, if you like: count) | count: a whole number (can leave out)
+RanNorm#(,) 3	RanNorm#(\xe6Q, \xe6K, then, if you like: count) | Too many values: it takes 3
+RanBin#(,) 0	RanBin#(n, p, then, if you like: count) | n: a whole number
+RanBin#(,) 1	RanBin#(n, p, then, if you like: count) | p: a number
+RanBin#(,) 2	RanBin#(n, p, then, if you like: count) | count: a whole number (can leave out)
+RanBin#(,) 3	RanBin#(n, p, then, if you like: count) | Too many values: it takes 3
+RanList#() 0	RanList#(count) | count: a whole number
+RanList#() 1	RanList#(count) | Too many values: it takes 1
+RanSamp#(,) 0	RanSamp#(list, count) | list: like List 1
+RanSamp#(,) 1	RanSamp#(list, count) | count: a whole number
+RanSamp#(,) 2	RanSamp#(list, count) | Too many values: it takes 2
+FMin(,,) 0	FMin(function, from, to) | function: an expression
+FMin(,,) 1	FMin(function, from, to) | from: a number
+FMin(,,) 2	FMin(function, from, to) | to: a number
+FMin(,,) 3	FMin(function, from, to) | Too many values: it takes 3
+FMax(,,) 0	FMax(function, from, to) | function: an expression
+FMax(,,) 1	FMax(function, from, to) | from: a number
+FMax(,,) 2	FMax(function, from, to) | to: a number
+FMax(,,) 3	FMax(function, from, to) | Too many values: it takes 3
+SolveN() 0	SolveN(equation) | equation: like x\xe5\xc3=2x+1
+SolveN() 1	SolveN(equation) | Too many values: it takes 1
+NormPD() 0	NormPD(x, then, if you like: \xe6Q, \xe6K) | x: a number
+NormPD() 1	NormPD(x, then, if you like: \xe6Q, \xe6K) | \xe6Q: a number (can leave out)
+NormPD() 2	NormPD(x, then, if you like: \xe6Q, \xe6K) | \xe6K: a number (can leave out)
+NormPD() 3	NormPD(x, then, if you like: \xe6Q, \xe6K) | Too many values: it takes 3
+NormCD(,) 0	NormCD(lower, upper, then, if you like: \xe6Q, \xe6K) | lower: a number
+NormCD(,) 1	NormCD(lower, upper, then, if you like: \xe6Q, \xe6K) | upper: a number
+NormCD(,) 2	NormCD(lower, upper, then, if you like: \xe6Q, \xe6K) | \xe6Q: a number (can leave out)
+NormCD(,) 3	NormCD(lower, upper, then, if you like: \xe6Q, \xe6K) | \xe6K: a number (can leave out)
+NormCD(,) 4	NormCD(lower, upper, then, if you like: \xe6Q, \xe6K) | Too many values: it takes 4
+InvNormCD() 0	InvNormCD(area, then, if you like: \xe6Q, \xe6K) | area: the area to the left
+InvNormCD() 1	InvNormCD(area, then, if you like: \xe6Q, \xe6K) | \xe6Q: a number (can leave out)
+InvNormCD() 2	InvNormCD(area, then, if you like: \xe6Q, \xe6K) | \xe6K: a number (can leave out)
+InvNormCD() 3	InvNormCD(area, then, if you like: \xe6Q, \xe6K) | Too many values: it takes 3
+tPD(,) 0	tPD(x, df) | x: a number
+tPD(,) 1	tPD(x, df) | df: a number
+tPD(,) 2	tPD(x, df) | Too many values: it takes 2
+tCD(,,) 0	tCD(lower, upper, df) | lower: a number
+tCD(,,) 1	tCD(lower, upper, df) | upper: a number
+tCD(,,) 2	tCD(lower, upper, df) | df: a number
+tCD(,,) 3	tCD(lower, upper, df) | Too many values: it takes 3
+InvTCD(,) 0	InvTCD(area, df) | area: a number
+InvTCD(,) 1	InvTCD(area, df) | df: a number
+InvTCD(,) 2	InvTCD(area, df) | Too many values: it takes 2
+ChiPD(,) 0	ChiPD(x, df) | x: a number
+ChiPD(,) 1	ChiPD(x, df) | df: a number
+ChiPD(,) 2	ChiPD(x, df) | Too many values: it takes 2
+ChiCD(,,) 0	ChiCD(lower, upper, df) | lower: a number
+ChiCD(,,) 1	ChiCD(lower, upper, df) | upper: a number
+ChiCD(,,) 2	ChiCD(lower, upper, df) | df: a number
+ChiCD(,,) 3	ChiCD(lower, upper, df) | Too many values: it takes 3
+InvChiCD(,) 0	InvChiCD(area, df) | area: a number
+InvChiCD(,) 1	InvChiCD(area, df) | df: a number
+InvChiCD(,) 2	InvChiCD(area, df) | Too many values: it takes 2
+FPD(,,) 0	FPD(x, ndf, ddf) | x: a number
+FPD(,,) 1	FPD(x, ndf, ddf) | ndf: a number
+FPD(,,) 2	FPD(x, ndf, ddf) | ddf: a number
+FPD(,,) 3	FPD(x, ndf, ddf) | Too many values: it takes 3
+FCD(,,,) 0	FCD(lower, upper, ndf, ddf) | lower: a number
+FCD(,,,) 1	FCD(lower, upper, ndf, ddf) | upper: a number
+FCD(,,,) 2	FCD(lower, upper, ndf, ddf) | ndf: a number
+FCD(,,,) 3	FCD(lower, upper, ndf, ddf) | ddf: a number
+FCD(,,,) 4	FCD(lower, upper, ndf, ddf) | Too many values: it takes 4
+InvFCD(,,) 0	InvFCD(area, ndf, ddf) | area: a number
+InvFCD(,,) 1	InvFCD(area, ndf, ddf) | ndf: a number
+InvFCD(,,) 2	InvFCD(area, ndf, ddf) | ddf: a number
+InvFCD(,,) 3	InvFCD(area, ndf, ddf) | Too many values: it takes 3
+BinomialPD(,) 0	BinomialPD(x, n, p) | x: P(X=x)
+BinomialPD(,) 1	BinomialPD(x, n, p) | n: a whole number
+BinomialPD(,) 2	BinomialPD(x, n, p) | p: a number
+BinomialPD(,) 3	BinomialPD(x, n, p) | Too many values: it takes 3
+BinomialCD(,) 0	BinomialCD(x, n, p) | x: P(X\x10x); or lower then upper
+BinomialCD(,) 1	BinomialCD(x, n, p) | n: a whole number
+BinomialCD(,) 2	BinomialCD(x, n, p) | p: a number
+BinomialCD(,) 3	BinomialCD(x, n, p) | Too many values: it takes 3
+InvBinomialCD(,,) 0	InvBinomialCD(area, n, p) | area: a number
+InvBinomialCD(,,) 1	InvBinomialCD(area, n, p) | n: a whole number
+InvBinomialCD(,,) 2	InvBinomialCD(area, n, p) | p: a number
+InvBinomialCD(,,) 3	InvBinomialCD(area, n, p) | Too many values: it takes 3
+PoissonPD(,) 0	PoissonPD(x, \xe6J) | x: P(X=x)
+PoissonPD(,) 1	PoissonPD(x, \xe6J) | \xe6J: a number
+PoissonPD(,) 2	PoissonPD(x, \xe6J) | Too many values: it takes 2
+PoissonCD(,) 0	PoissonCD(x, \xe6J) | x: P(X\x10x); or lower then upper
+PoissonCD(,) 1	PoissonCD(x, \xe6J) | \xe6J: a number
+PoissonCD(,) 2	PoissonCD(x, \xe6J) | Too many values: it takes 2
+InvPoissonCD(,) 0	InvPoissonCD(area, \xe6J) | area: a number
+InvPoissonCD(,) 1	InvPoissonCD(area, \xe6J) | \xe6J: a number
+InvPoissonCD(,) 2	InvPoissonCD(area, \xe6J) | Too many values: it takes 2
+GeoPD(,) 0	GeoPD(x, p) | x: P(X=x)
+GeoPD(,) 1	GeoPD(x, p) | p: a number
+GeoPD(,) 2	GeoPD(x, p) | Too many values: it takes 2
+GeoCD(,) 0	GeoCD(x, p) | x: P(X\x10x); or lower then upper
+GeoCD(,) 1	GeoCD(x, p) | p: a number
+GeoCD(,) 2	GeoCD(x, p) | Too many values: it takes 2
+InvGeoCD(,) 0	InvGeoCD(area, p) | area: a number
+InvGeoCD(,) 1	InvGeoCD(area, p) | p: a number
+InvGeoCD(,) 2	InvGeoCD(area, p) | Too many values: it takes 2
+HypergeoPD(,,,) 0	HypergeoPD(x, n, M, N) | x: a whole number
+HypergeoPD(,,,) 1	HypergeoPD(x, n, M, N) | n: a whole number
+HypergeoPD(,,,) 2	HypergeoPD(x, n, M, N) | M: a whole number
+HypergeoPD(,,,) 3	HypergeoPD(x, n, M, N) | N: a whole number
+HypergeoPD(,,,) 4	HypergeoPD(x, n, M, N) | Too many values: it takes 4
+InvHypergeoCD(,,,) 0	InvHypergeoCD(area, n, M, N) | area: a number
+InvHypergeoCD(,,,) 1	InvHypergeoCD(area, n, M, N) | n: a whole number
+InvHypergeoCD(,,,) 2	InvHypergeoCD(area, n, M, N) | M: a whole number
+InvHypergeoCD(,,,) 3	InvHypergeoCD(area, n, M, N) | N: a whole number
+InvHypergeoCD(,,,) 4	InvHypergeoCD(area, n, M, N) | Too many values: it takes 4
+Pol(,) 0	polydiv(polynomial, divisor) | polynomial: like x\xe5\xc3+2x-5
+Pol(,) 1	polydiv(polynomial, divisor) | divisor: like x-2 or x\xe5\xc2+1
+Pol(,) 2	polydiv(polynomial, divisor) | Too many values: it takes 2
+Rec(,) 0	Rec(r, \xe6G) | r: a number
+Rec(,) 1	Rec(r, \xe6G) | \xe6G: a number
+Rec(,) 2	Rec(r, \xe6G) | Too many values: it takes 2
+RndFix() 0	RndFix(value, places) | value: a number
+RndFix() 1	RndFix(value, places) | places: a whole number
+RndFix() 2	RndFix(value, places) | Too many values: it takes 2
+DotP(,) 0	DotP(u, v) | u: a vector
+DotP(,) 1	DotP(u, v) | v: a vector
+DotP(,) 2	DotP(u, v) | Too many values: it takes 2
+CrossP(,) 0	CrossP(u, v) | u: a vector
+CrossP(,) 1	CrossP(u, v) | v: a vector
+CrossP(,) 2	CrossP(u, v) | Too many values: it takes 2
+Angle(,) 0	Angle(u, v) | u: a vector
+Angle(,) 1	Angle(u, v) | v: a vector
+Angle(,) 2	Angle(u, v) | Too many values: it takes 2
+Augment(,) 0	Augment(A, B) | A: a matrix
+Augment(,) 1	Augment(A, B) | B: a matrix
+Augment(,) 2	Augment(A, B) | Too many values: it takes 2
+Fill(,) 0	Fill(value, matrix) | value: a number
+Fill(,) 1	Fill(value, matrix) | matrix: like Mat A
+Fill(,) 2	Fill(value, matrix) | Too many values: it takes 2

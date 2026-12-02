@@ -1,0 +1,30 @@
+int deg e21f249bdad61e14
+int deg vanilla 466f63c60c71d511
+int rad d0f44c808f0026c7
+ddx deg 1787bfa5382dac12
+ddx deg vanilla 0d62a8d256e13c94
+sin30 deg 612d448891b4617b
+rform default setup dce66390aa272be1
+rform default result b2fef56ef07c811b
+rform default result rad 2ebed9be4e1e0014
+rform R sin(x+a) result 44c3f09ef1e06ad7
+rform R sin(x+a) result rad 4b5a6b1e39329fc4
+transf default setup 1e3d63ce9feedd07
+transf default result 0a577b3828438cf2
+transf default result end e52c9053170f1b5b
+transf default result end rad 4e997fe13123573d
+transf tools swap b64d3ff63c9cab1d
+transf swapped: the other way 0e5610ac75d54c31
+param cartesian result ec6a69f239d39aa9
+param cartesian working 10faf6e4c97375b7
+param dydx setup eb9d161c9a47a5fe
+param dydx at T=-2 10c74e53add3bde4
+param dydx at T=-2 point 842e698d29275c6a
+param dydx no T 29d2d404be647bae
+de first order deg (OCR Y420 Jun22 Q12) 349d5d0f7943ad70
+de first order rad f08e7435ab811a7b
+trace dy/dx deg 0197daf644e2ad23
+trace dy/dx deg vanilla 9d9310d98b783e79
+graph solve integral deg d9372af4bc3c4f85
+graph solve integral deg vanilla ae8a946c92828b11
+graph solve integral rad c9205fdd4d792a7d

@@ -1,0 +1,10 @@
+trig first page a5d1abee09f7
+trig down 3 355ffb8fd7a2
+trig page 2 6572995268b6
+trig end a598cad630c3
+geometric series 27cb09b016b3
+energy (rows carried on) 461549239793
+moments in g dffa0a55ef90
+statpts d8a314f577b3
+sumseries e36d30c4ca8b
+rform in decimals: the number first 3f8a7e98ad7c

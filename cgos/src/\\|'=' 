@@ -1,0 +1,286 @@
+eval.c:4:   pi^k with s square-free and k 0 or 1. Integers, fraction templates, roots,
+eval.c:9:   - results with a root or pi are shown exactly: 2√2, 5√3/6, (6+√2)/2,
+eval.c:11:   - a rational result is a fraction only if the line used a fraction
+eval.c:15:   - √ of a negative number: Non-Real ERROR; overflow, ÷0: Math ERROR.
+eval.c:18:   (E6FC E6FD/E6FE, then E5C0-E5C9). */
+eval.c:45:static bool frac_flip;       /* FORMAT a b/c <-> d/c: not the Fraction Result setting's form */
+eval.c:49://--- Exact arithmetic ------------------------------------------------------------
+eval.c:53:    if(a < 0) a = -a;
+eval.c:54:    if(b < 0) b = -b;
+eval.c:59:static bool small(int64_t v) { return v > -LIM && v < LIM; }
+eval.c:61:/* Checked 64-bit products and sums: an overflow sets ovf, and the next
+eval.c:82:    if(qq < 0) { pp = -pp; qq = -qq; }
+eval.c:119:    return (double)t->p / (double)t->q * sqrt((double)t->s) * (t->pi ? M_PI : 1);
+eval.c:126:    for(int i = 0; i < v->n; i++) {
+eval.c:127:        if(v->t[i].s == t.s && v->t[i].pi == t.pi) {
+eval.c:128:            int64_t pp = A(M(v->t[i].p, t.q), M(t.p, v->t[i].q));
+eval.c:129:            int64_t qq = M(v->t[i].q, t.q);
+eval.c:130:            if(!norm(pp, qq, &v->t[i].p, &v->t[i].q)) return false;
+eval.c:131:            if(v->t[i].p == 0) {
+eval.c:132:                memmove(&v->t[i], &v->t[i + 1], (v->n - i - 1) * sizeof *v->t);
+eval.c:133:                v->n--;
+eval.c:138:    if(v->n == EV_TERMS) return false;
+eval.c:139:    v->t[v->n++] = t;
+eval.c:166:    a.d = -a.d;
+eval.c:167:    a.im = -a.im;
+eval.c:168:    for(int i = 0; i < a.n; i++) a.t[i].p = -a.t[i].p;
+eval.c:174:/* s1 * s2 = k^2 * s, s square-free */
+eval.c:190:    if(a.im || b.im) return cplx(a.d * b.d - a.im * b.im, a.d * b.im + a.im * b.d);
+eval.c:223:        /* 1/(u + v) = (u - v)/(u^2 - v^2), with u^2 and v^2 rational */
+eval.c:225:        conj.t[1].p = -conj.t[1].p;
+eval.c:244:        return cplx((a.d * b.d + a.im * b.im) / den, (a.im * b.d - a.d * b.im) / den);
+eval.c:261:/* Exact integer k-th root of n >= 0, or -1 */
+eval.c:264:    if(n < 0) return -1;
+eval.c:266:    for(int64_t c = r - 1; c <= r + 1; c++) {
+eval.c:275:    return -1;
+eval.c:284:        double r = sqrt(a.d * a.d + a.im * a.im), re = sqrt((r + a.d) / 2), im = sqrt((r - a.d) / 2);
+eval.c:285:        return cplx(re, a.im < 0 ? -im : im);
+eval.c:288:        if(ev_complex) return cplx(0, sqrt(-a.d));
+eval.c:315:    if(a.im && is_rational(b, &en, &ed) && ed == 1 && en >= -64 && en <= 64) {
+eval.c:317:        if(en < 0) { base = v_div(cplx(1, 0), a); en = -en; }
+eval.c:325:        if(ed == 1 && en >= -64 && en <= 64) {
+eval.c:327:            for(int64_t i = 0; i < (en < 0 ? -en : en) && r.exact; i++) r = v_mul(r, base);
+eval.c:343:        /* (-8)^(1/3): an odd root of a negative number is real */
+eval.c:345:        if(fabs(rr - round(rr)) < 1e-9 && fmod(fabs(round(rr)), 2) == 1) return inexact(-pow(-a.d, b.d));
+eval.c:352://--- Trigonometry ------------------------------------------------------------------
+eval.c:384:    case 1: return v_sub(surd(1, 4, 6), surd(1, 4, 2));      /* (√6-√2)/4 */
+eval.c:402:        int a = ks % 12, sign = ks < 12 ? 1 : -1;
+eval.c:403:        s = sin12(a <= 6 ? a : 12 - a);
+eval.c:405:        a = kc % 12; sign = kc < 12 ? 1 : -1;
+eval.c:406:        c = sin12(a <= 6 ? a : 12 - a);
+eval.c:415:    if(fn == 2 && fabs(cos(r)) < 1e-15) { err = EV_MATH, ev_reason = "tan is undefined here (90\x9c + 180\x9cn)"; return inexact(0); }
+eval.c:422:    if(fn < 2 && (x.d < -1 || x.d > 1)) { err = EV_MATH, ev_reason = "sin\xe5\xca/cos\xe5\xca need a value from -1 to 1"; return inexact(0); }
+eval.c:426:    if(x.exact && fabs(k - round(k)) < 1e-9) {
+eval.c:439://--- Extensions ------------------------------------------------------------------
+eval.c:459:/* The longest registered name of this kind (and level) that the text at p starts with, or -1 */
+eval.c:462:    int best = -1;
+eval.c:472:    if(!((first[(uint8_t)*p >> 3] >> (*p & 7)) & 1)) return -1;
+eval.c:492://--- Parser ------------------------------------------------------------------------
+eval.c:498:    if(*s >= 'A' && *s <= 'Z') { *len = 1; return *s - 'A'; }
+eval.c:502:    return -1;
+eval.c:515:        else if(dot) { scale /= 10; v += (*p - '0') * scale; }
+eval.c:516:        else { v = v * 10 + (*p - '0'); if(digits++ < 15) ip = ip * 10 + (*p - '0'); }
+eval.c:557:    double left = (m - a) / 6 * (fa + 4 * flm + fm), right = (b - m) / 6 * (fm + 4 * frm + fb);
+eval.c:558:    if(depth <= 0 || fabs(left + right - whole) <= 15 * eps)
+eval.c:559:        return left + right + (left + right - whole) / 15;
+eval.c:560:    return simpson(f, a, m, fa, flm, fm, left, eps / 2, depth - 1)
+eval.c:561:         + simpson(f, m, b, fm, frm, fb, right, eps / 2, depth - 1);
+eval.c:574:        if(fabs(v - h / k) < 1e-9 * (fabs(v) > 1 ? fabs(v) : 1)) {
+eval.c:579:        if(x - a < 1e-12) break;
+eval.c:580:        x = 1 / (x - a);
+eval.c:590:    double scale = pow(10, sig - 1 - e);
+eval.c:615:        if(lo.d != floor(lo.d) || hi.d != floor(hi.d) || hi.d - lo.d > 100000) { err = EV_MATH, ev_reason = "\xe5Q needs whole-number limits (at most 100000 terms)"; return inexact(0); }
+eval.c:636:        /* Richardson-extrapolated central differences */
+eval.c:637:        double a = at.d, h = 1e-3 * (fabs(a) > 1 ? fabs(a) : 1);
+eval.c:638:        double d1 = (eval_at(f, a + h) - eval_at(f, a - h)) / (2 * h);
+eval.c:639:        double d2 = (eval_at(f, a + h / 2) - eval_at(f, a - h / 2)) / h;
+eval.c:640:        double d = (4 * d2 - d1) / 3;
+eval.c:658:        double r = simpson(f, a, b, fa, fm, fb, (b - a) / 6 * (fa + 4 * fm + fb), 1e-12, 18);
+eval.c:687:        case 1: case 2: case 3: return atrig(fns[i].fn - 1, a[0]);
+eval.c:688:        case 4: case 5: case 6: return trig(fns[i].fn - 4, a[0]);
+eval.c:694:            if(a[0].exact && fabs(l - round(l)) < 1e-12) return rational(llround(l), 1);
+eval.c:709:            if(a[0].exact && a[0].n <= 1) { value_t r = a[0]; if(r.n) r.t[0].p = r.t[0].p < 0 ? -r.t[0].p : r.t[0].p; r.d = fabs(r.d); return r; }
+eval.c:717:            return rational((x1 < 0 ? -x1 : x1) / g * (x2 < 0 ? -x2 : x2), 1); }
+eval.c:726:        case 24: if(a[0].d <= -1 || a[0].d >= 1) { err = EV_MATH, ev_reason = "tanh\xe5\xca needs a value between -1 and 1"; return inexact(0); } return inexact(atanh(a[0].d));
+eval.c:810:    if(*p == '-' || *p == '~') { p++; return v_neg(unary()); }
+eval.c:828:           the OS (so is 2(-)3: the negative sign does not start a factor) */
+eval.c:871:    while(!err && (*p == '+' || *p == '-')) {
+eval.c:883://--- Display -------------------------------------------------------------------------
+eval.c:905:    if(n < 0) n = -n;
+eval.c:913:    for(int i = 0; i < v->n; i++) {
+eval.c:915:        if(k < 0) m2_insert_string(c, (i == 0 && first_sign) ? "\x87" : "-");
+eval.c:917:        if(k < 0) k = -k;
+eval.c:918:        if(v->t[i].s == 1 || k != 1) put_int(c, k);
+eval.c:919:        if(v->t[i].s != 1) {
+eval.c:921:            put_int(c, v->t[i].s);
+eval.c:946:        if(pp < 0) { m2_insert_string(c, "\x87"); pp = -pp; }
+eval.c:982:        int64_t a = n[0] < 0 ? -n[0] : n[0], whole = a / D, rem = a % D;
+eval.c:996:    /* a fraction: all negative -> sign in front */
+eval.c:1001:        for(int i = 0; i < v.n; i++) n[i] = -n[i];
+eval.c:1011://--- Entry ---------------------------------------------------------------------------
+eval.c:1017:    case EV_NONREAL: return "Non-Real ERROR";
+eval.c:1071:        if(fabs(m) < 1e9 && fabs(x * d - m) < 1e-11 * (fabs(x * d) + 1)) { *p = (int64_t)m; *q = d; return true; }
+eval.c:1113:    if(fabs(v.im) < 1e-12 * mag) v.im = 0;
+eval.c:1114:    if(v.im && fabs(v.d) < 1e-12 * fabs(v.im)) v.d = 0;
+eval.c:1120:        if(b < 0) m2_insert_string(&c, re ? "-" : "\x87");
+eval.c:1128:        value_t r = rationalise(v.d);         /* 0.1+0.2 -> 3/10, 1÷7.0 -> 1/7 */
+eval.c:1146:    if(v < 0) { buf[n++] = (char)0x87; v = -v; }
+eval.c:1148:    int e3 = (e >= 0 ? e / 3 : -((-e + 2) / 3)) * 3;
+eval.c:1153:    int frac = (rev ? 10 - id - (ip == 0 ? 0 : 0) : 10 - id);
+eval.c:1154:    if(rev && ip == 0) { frac = 10 - 1; }
+eval.c:1156:    double mm = rev ? floor(m * scale + 1e-6) / scale : floor(m * scale + 0.5) / scale;
+eval.c:1158:    long long f = llround((mm - whole) * scale);
+eval.c:1159:    n += snprintf(buf + n, sizeof buf - n, "%lld", whole);
+eval.c:1163:        int rl = snprintf(raw, sizeof raw, "%lld", f), z = frac > rl ? frac - rl : 0;
+eval.c:1164:        if(z > (int)sizeof fd - 1 - rl) z = 0;
+eval.c:1168:        while(l > 0 && fd[l - 1] == '0') fd[--l] = 0;
+eval.c:1169:        n += snprintf(buf + n, sizeof buf - n, ".%s", fd);
+eval.c:1174:    int k = snprintf(ed, sizeof ed, "%02d", e3 < 0 ? -e3 : e3);
+eval.c:1175:    for(int i = 0; i < k; i++) { buf[n++] = (char)0xE5; buf[n++] = (char)(0xC0 + ed[i] - '0'); }
+eval.c:1186:    if(v < 0) { buf[n++] = (char)0x87; v = -v; }
+eval.c:1189:    n += snprintf(buf + n, sizeof buf - n, "%lld\x9c%02lld'%02lld", d, m, s);
+eval.c:1190:    if(h) n += snprintf(buf + n, sizeof buf - n, h % 10 ? ".%02lld" : ".%lld", h % 10 ? h : h / 10);
+eval.c:1191:    snprintf(buf + n, sizeof buf - n, "\"");
+eval.c:1246:    if(v < 0) { buf[n++] = neg; v = -v; }
+eval.c:1248:    double scaled = v / pow(10, e - (sig - 1));
+eval.c:1253:    for(int i = sig - 1; i >= 0; i--) { d[i] = '0' + m % 10; m /= 10; }
+eval.c:1254:    int last = sig - 1;
+eval.c:1255:    while(last > 0 && d[last] == '0') last--;
+eval.c:1256:    if(e >= sig || e < -4) {
+eval.c:1259:        n += snprintf(buf + n, sizeof buf - n, "E%d", e);
+eval.c:1267:        for(int i = 0; i < -e - 1; i++) buf[n++] = '0';
+cas_cmd.c:36:    if(!v) return -1;
+cas_cmd.c:46:    if(v->kind) { cas_error = CAS_MATH; return c_int(0); }
+cas_cmd.c:48:    if(v->exact && v->n > 0) {
+cas_cmd.c:50:        for(int i = 0; i < v->n; i++) {
+cas_cmd.c:51:            ev_term_t const *e = &v->t[i];
+cas_cmd.c:52:            t[i] = c_rat(e->p, e->q);
+cas_cmd.c:53:            if(e->s != 1) t[i] = c_mul(t[i], c_sqrt(c_int(e->s)));
+cas_cmd.c:54:            if(e->pi) t[i] = c_mul(t[i], c_powi(c_sym(S_PI), e->pi));
+cas_cmd.c:56:        r = c_sum(t, v->n);
+cas_cmd.c:58:    else r = v->d == 0 ? c_int(0) : c_flt(v->d);
+cas_cmd.c:59:    if(v->im != 0) r = c_add(r, c_mul(c_flt(v->im), c_sym(S_I)));
+cas_cmd.c:71:        sv[v] = a + (b - a) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400;
+cas_cmd.c:94:            if(c_type(t) == C_POW && c_integer(c_arg(t, 1), &e) && e < 0 && !c_free_of(c_arg(t, 0), v)) { w = c_mul(w, c_powi(c_arg(t, 0), (int)-e)); quot = true; continue; }
+cas_cmd.c:101:            cas_work("(v du/dx - u dv/dx)/v\xe5\xc2" "", 0);
+cas_cmd.c:141:        cas_work("b\xe5\xc2" "-4ac=", cas_simplify(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0])))));
+cas_cmd.c:146://--- Arguments as the keypad can type them ------------------------------------------
+cas_cmd.c:148:     (6,2)            a group in plain brackets with a comma  -> the list {6,2}
+cas_cmd.c:149:     (6,2)(-1,1)      groups side by side                    -> {6,2},{-1,1}
+cas_cmd.c:150:     [1,2] [[1,2][3,4]]   square brackets (SHIFT 4, SHIFT 5; the m x n template) -> lists
+cas_cmd.c:151:     Vct A, Mat A     the stored vector or matrix            -> its list
+cas_cmd.c:167:        ev_num_text(v, 10, '-', t, sizeof t);
+cas_cmd.c:168:        for(char *p = t; *p; p++) if((unsigned char)*p == 0x87) *p = '-';
+cas_cmd.c:170:    if(t[0] == '-') t[0] = '~';
+cas_cmd.c:171:    for(char const *p = t; *p && n < size - 2; ) o[n++] = *p++;
+cas_cmd.c:175:/* Vct A / Mat A at p (len: its characters) as a list; -1 if it is not one or is empty */
+cas_cmd.c:179:    if(!mat && strncmp(p, "Vct", 3)) return -1;
+cas_cmd.c:181:    if(p[k] < 'A' || p[k] > 'Z' || alnum(p[k + 1])) return -1;
+cas_cmd.c:182:    vars_mat_t const *v = mat ? vars_mat(p[k] - 'A') : vars_vct(p[k] - 'A');
+cas_cmd.c:183:    if(!v || v->rows * v->cols > 16 || n + 24 * v->rows * v->cols + 8 > size) return -1;
+cas_cmd.c:186:    for(int r = 0; r < v->rows; r++) {
+cas_cmd.c:188:        for(int c = 0; c < v->cols; c++) {
+cas_cmd.c:190:            n = put_num(o, n, size, v->v[r * v->cols + c]);
+cas_cmd.c:204:        if(n > size - 32 || d == 24) { snprintf(o, size, "%s", in); return; }     /* too long or too deep: as typed */
+cas_cmd.c:207:            if(m >= 0) { n = m; p += len - 1; continue; }
+cas_cmd.c:212:            bool call = ch == '(' && n > 0 && alnum(o[n - 1]);
+cas_cmd.c:213:            if(n > 0 && o[n - 1] == '}') { o[n++] = ','; if(d) st[d - 1].commas++; }
+cas_cmd.c:219:        if(ch == ',' && d) st[d - 1].commas++;
+cas_cmd.c:221:            d--;
+cas_cmd.c:226:    while(d-- > 0) {                    /* brackets left open are closed */
+cas_cmd.c:244:    cmd[strlen(cmd) - 1] = 0;
+cas_cmd.c:248:        else if((*p == ')' || *p == '}') && d > 0) d--;
+cas_cmd.c:250:            if(n < CAT_ARGS_MAX) { at[n] = b; len[n] = (int)(p - b); }
+cas_cmd.c:258:        cat_help_signature(h, sig, sizeof sig, -1, NULL, NULL);
+cas_cmd.c:271:        bool list = t[0] == '{' && t[l - 1] == '}', nested = list && t[1] == '{';
+cas_cmd.c:273:        for(int k = 1; k < l - 1; k++) {
+cas_cmd.c:275:            else if(t[k] == ')' || t[k] == '}') d--;
+cas_cmd.c:299:    int op = -1;
+cas_cmd.c:339:                /* Real mode: complex roots are left out; none real -> say so */
+cas_cmd.c:380:               || !binom_test((int)v[0], n, v[2], v[3], tl == 1 ? -1 : tl == 2 ? 1 : 2, &br, w)) {
+cas_cmd.c:389:            ev_num_text(v[2], 6, '-', a1, sizeof a1);
+cas_cmd.c:394:            snprintf(t, sizeof t, "H1: p%s%s", h1[tl - 1], a1);
+cas_cmd.c:396:            ev_num_text(br.p, 5, '-', a2, sizeof a2);
+cas_cmd.c:397:            ev_num_text(br.compare, 5, '-', a3, sizeof a3);
+cas_cmd.c:404:                ev_num_text(br.lo_sig, 5, '-', a2, sizeof a2); ev_num_text(br.lo_next, 5, '-', a3, sizeof a3);
+cas_cmd.c:409:                ev_num_text(br.hi_sig, 5, '-', a2, sizeof a2); ev_num_text(br.hi_next, 5, '-', a3, sizeof a3);
+cas_cmd.c:410:                snprintf(t, sizeof t, "P(X\x12%d)=%s  P(X\x12%d)=%s", br.hi_c, a2, br.hi_c - 1, a3);
+cas_cmd.c:420:            ev_num_text(br.actual, 5, '-', a2, sizeof a2);
+cas_cmd.c:428:            ev_num_text(br.p, 5, '-', a2, sizeof a2);
+cas_cmd.c:441:            r = cas_k2(op - OP_INTSUB, e, ne, &indefinite);
+cas_cmd.c:442:            ascending = op == OP_DETANK || op == OP_DERATES;            /* 200-T, 4/25-9V\xe5\xc2/100: constants first, as printed */
+cas_cmd.c:443:            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_k2_usage[op - OP_INTSUB]; return true; }
+cas_cmd.c:464:                r = cas_dsolvex(a, e[0], e[1], fi == 3 ? e[2] : 0, S_X, 24, e + fi, ne - fi);
+cas_cmd.c:478:            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_BINTERM ? "binterm((ax^m+bx^k)^n, power of x)" : "seriesx(f[, highest power 1-8[, x or a surd]])"; return true; }
+cas_cmd.c:489:                if(ne && c_type(e[ne - 1]) == C_REL) cond = e[--ne];
+cas_cmd.c:494:            if(!r && !cas_error) { *code = EV_MATH; ev_reason = usage[op - OP_CIS]; return true; }
+cas_cmd.c:538:                "Reflection (x-axis)", "Reflection (y-axis)", "Same Curve", "Stretch (y), Translation" };
+cas_cmd.c:647:            /* factorthm(p, a): is (x - a) a factor */
+cas_cmd.c:698:            ev_num_text(w, 6, '-', num, sizeof num);
+cas_cmd.c:746:            ev_num_text(cas_eval(e[0], NULL), 6, '-', xa, sizeof xa);
+cas_cmd.c:747:            ev_num_text(cas_eval(e[1], NULL), 6, '-', xb, sizeof xb);
+cas_cmd.c:748:            ev_num_text(fa, 6, '-', na, sizeof na);
+cas_cmd.c:749:            ev_num_text(fb, 6, '-', nb, sizeof nb);
+cas_cmd.c:800:                    ev_num_text(w, 6, '-', num, sizeof num);
+cas_cmd.c:841:            /* rform(a sin x + b cos x[, x[, k]]): k 1 R sin(x+a), 2 R sin(x-a), 3 R cos(x+a), 4 R cos(x-a) */
+cas_cmd.c:844:            if(*s == ',') { s++; cx kk = cas_parse_arg(&s); if(!kk || !c_integer(kk, &k) || k < 1 || k > 4) { *code = EV_MATH; ev_reason = "Form 1 Rsin(x+a), 2 Rsin(x-a), 3 Rcos(x+a), 4 Rcos(x-a)"; return true; } }
+cas_cmd.c:900:            cas_work("F(b)-F(a)=", r);
+cas_cmd.c:916:        cursor_t c = { out, out->n };
+cas_cmd.c:953:        if(cas_work_expr(i) && len && l[len - 1] != '=') m2_insert_char(&c, ' ');
+cas_cmd.c:969:    int h = -1;
+cas_cmd.c:987:        cat_help_signature(h, sig, sizeof sig, -1, NULL, NULL);
+fn_solve.c:5:   leaves its number in the line ("SolveN(x^(2)-4)" -> "(`sn(3,26))"); the
+fn_solve.c:15://--- The texts put aside --------------------------------------------------------
+fn_solve.c:35://--- fn_prep ---------------------------------------------------------------------
+fn_solve.c:41:    while(*s && o->n + 1 < o->cap) o->p[o->n++] = *s++;
+fn_solve.c:42:    o->p[o->n] = 0;
+fn_solve.c:71:            if(n < MAXARG) a[n].s = from, a[n].len = (int)(s - from);
+fn_solve.c:77:        else if(*s == ')' || *s == '}' || *s == ']') depth--;
+fn_solve.c:85:    if(a.len == 1 && *a.s >= 'A' && *a.s <= 'Z') return *a.s - 'A';
+fn_solve.c:88:    return -1;
+fn_solve.c:93:/* The number of a's rewritten text; "left=right" is kept as (left)-(right) */
+fn_solve.c:103:        else if(a.s[i] == ')') depth--;
+fn_solve.c:109:        emit(&t, ")-(");
+fn_solve.c:138:        if(n - from != 0 && n - from != 2) return false;
+fn_solve.c:162:    case W_INTEG:                      /* ∫(f,a,b,tol): the built-in ∫ is finer */
+fn_solve.c:260://--- Evaluating the text ---------------------------------------------------------
+fn_solve.c:268:    f->s = slot[i];
+fn_solve.c:269:    f->var = var;
+fn_solve.c:276:    value_t old = ev_vars[f->var];
+fn_solve.c:277:    ev_vars[f->var] = ev_real(t);
+fn_solve.c:279:    bool ok = ev_value(f->s, &y) && isfinite(y);
+fn_solve.c:280:    ev_vars[f->var] = old;
+fn_solve.c:292:        if(fabs(v - h / k) <= tol) return ev_frac((int64_t)h, (int64_t)k);
+fn_solve.c:293:        if(x - a < 1e-12) break;
+fn_solve.c:294:        x = 1 / (x - a);
+fn_solve.c:311:   ±√ of one (SolveN(x²-2) = {-√2,√2}, d²/dx²(√x) at 2 = -√2/16, but
+fn_solve.c:312:   (1-√5)/2 as a decimal); tol is v's error */
+fn_solve.c:320:        if(w.exact && fabs(w.d - fabs(v)) <= tol)
+fn_solve.c:326://--- d²/dx² ------------------------------------------------------------------------
+fn_solve.c:337:        double hi = (x + h) - x;            /* a step x can hold exactly */
+fn_solve.c:338:        now[0] = (at(f, x + hi) - 2 * f0 + at(f, x - hi)) / (hi * hi);
+fn_solve.c:343:            now[j] = (now[j - 1] * k - was[j - 1]) / (k - 1);
+fn_solve.c:344:            double d1 = fabs(now[j] - now[j - 1]), d2 = fabs(now[j] - was[j - 1]);
+fn_solve.c:348:        if(i && fabs(now[i] - was[i - 1]) >= 2 * e) break;
+fn_solve.c:364:        if(*err <= 1e-10 * scale_of(*err < INFINITY ? *out : 0)) break;
+fn_solve.c:376:    double tol = 4 * e, least = 2e-11 * scale_of(d);
+fn_solve.c:378:    if(tol > 1e-9 * scale_of(d)) tol = 1e-9 * scale_of(d);
+fn_solve.c:394:    double h = 1e-5 * scale_of(x), p = x - 100 * h, q = x + 100 * h;
+fn_solve.c:395:    if(!(p - h > lo && q + h < hi)) return x;
+fn_solve.c:396:    if(!(sign * (at(f, p + h) - at(f, p - h)) < 0 && sign * (at(f, q + h) - at(f, q - h)) > 0)) return x;
+fn_solve.c:399:        if(sign * (at(f, m + h) - at(f, m - h)) < 0) p = m;
+fn_solve.c:405://--- Roots -------------------------------------------------------------------------
+fn_solve.c:415:        m = a + (b - a) / 2;
+fn_solve.c:425:    return left <= 1e-6 * (size < 1 ? size : 1) + 1e-12;
+fn_solve.c:433:    double c = b - g * (b - a), d = a + g * (b - a), fc = sign * at(f, c), fd = sign * at(f, d);
+fn_solve.c:434:    for(int i = 0; i < 60 && b - a > 1e-13 * scale_of(a); i++) {
+fn_solve.c:435:        if(fc < fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = sign * at(f, c); }
+fn_solve.c:436:        else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = sign * at(f, d); }
+fn_solve.c:449:    for(double tol = 1e-12; tol < 1e-6; tol *= 1000) {
+fn_solve.c:451:        if(v.exact && fabs(at(f, v.d)) <= fr + 1e-14) { exact_answer(); return v; }
+fn_solve.c:473:        double x = limited ? (i == N ? hi : lo + (hi - lo) * i / N) : sinh((i - N / 2) * 0.02);
+fn_solve.c:483:                double sign = y1 < 0 ? -1 : 1;
+fn_solve.c:484:                double m = lowest(&f, x0, x, sign, -1e-12, &low);
+fn_solve.c:485:                if(low < -1e-12) {          /* (not just rounding) */
+fn_solve.c:488:                else if(low <= 1e-12) return root_value(&f, flat_point(&f, m, sign, x0, x + (x - x0)));
+fn_solve.c:501:    double lo = -9e99, hi = 9e99;
+fn_solve.c:510:        double h = 1e-6 * scale_of(x);
+fn_solve.c:511:        double slope = (at(&f, x + h) - at(&f, x - h)) / (2 * h);
+fn_solve.c:512:        double nx = x - y / slope;
+fn_solve.c:516:        if(fabs(nx - x) <= 1e-13 * scale_of(x) && fabs(ny) < 1e-6) return root_value(&f, nx);
+fn_solve.c:521:    for(double w = 1e-3; w < 1e11; w *= 1.25)
+fn_solve.c:523:            double r, q = side ? start - w : start + w;
+fn_solve.c:536://--- FMin, FMax ------------------------------------------------------------------
+fn_solve.c:543:    int places = acc + 1 - (fabs(x) >= 10 ? (int)floor(log10(fabs(x))) : 0);
+fn_solve.c:544:    double unit = pow(10, places < 0 ? -places : places);
+fn_solve.c:546:    if(x < 0) m = -m;
+fn_solve.c:567:    double w = (hi - lo) / N;
+fn_solve.c:568:    int k = -1;
+fn_solve.c:575:    double l = c - w < lo ? lo : c - w, r = c + w > hi ? hi : c + w;
+fn_solve.c:576:    double x = lowest(&f, l, r, sign, -INFINITY, &v);
+fn_solve.c:581:        if(fabs(x - ends[i]) < 1e-6 * scale_of(x) && sign * at(&f, ends[i]) <= sign * at(&f, x)) x = ends[i];
+fn_solve.c:586:static value_t fmax_x(value_t const *a, int n) { return extreme(a, n, -1); }
+fn_solve.c:588://--- Σ with a step, ∫ with a tolerance ---------------------------------------------
+fn_solve.c:599:    if(step < 1 || (hi - lo) / step > 100000) return ev_fail(EV_MATH, fn_why_range);
+fn_solve.c:606:    return fn_snap(sum, 1e-13 * scale_of(sum));
+fn_solve.c:609:/* ∫'s tolerance: checked, then the upper limit goes on to the built-in ∫ */

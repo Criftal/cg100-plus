@@ -1,0 +1,187 @@
+/* CG100+: the System app. "System Manager" is drawn like OS 02.20's (status
+   bar; title in the maths font, blue, at y 24; rows of 24 px from y 48 with
+   an icon at x 0, the name at x 36 and a chevron at x 360; the selected row
+   is a black bar to x 378 with white text; 9 rows, so it scrolls, with a
+   scrollbar at x 380-382). CG100+'s Full Screen sits in Display Settings. */
+#include "os.h"
+#include "osfont.h"
+#include "sys_assets.h"
+
+extern bopti_image_t img_sys_status;
+void calc_save_settings(void);
+
+#define ROWS 9
+#define VIS  7
+static char const *const names[ROWS] = { "Reset", "Version", "Language", "Country",
+    "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "User Name" };
+/* which icon each row uses (the last two stock icons are not cut yet: none) */
+static int const icon_of[ROWS] = { 0, 1, 2, 3, 4, 5, 6, -1, -1 };
+static int sel, top;
+
+static void px(int x, int y, uint16_t c) { gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c; }
+
+static void icon(int k, int y, bool hl)
+{
+    for(int r = 0; r < 24; r++)
+        for(int c = 0; c < 32; c++) {
+            uint16_t v = sys_icons[k][r][c];
+            if(v == 0xffff) continue;
+            if(hl) {
+                int R = (v >> 11) << 3, G = ((v >> 5) & 63) << 2, B = (v & 31) << 3;
+                int gr = R - G < 24 && G - R < 24 && G - B < 24 && B - G < 24;
+                if(gr) v = 0xffff - v;                           /* black and greys invert */
+                else if((R > G ? R : G) < 140) v = 0xffff;       /* navy goes white */
+            }
+            px(c, y + r, v);
+        }
+}
+
+static void chevron(int y, uint16_t c)
+{
+    for(int r = 0; r < 24; r++)
+        for(int b = 0; b < 18; b++)
+            if((sys_chevron[r] >> (17 - b)) & 1) px(at_right(360) + b, y + r, c);
+}
+
+/* 3 px scrollbar at x 380-382 over the rows (as Calculate's), hung on the
+   right edge; its track ends the same distance above the bottom */
+static void scrollbar(int n, int vis, int first)
+{
+    if(n <= vis) return;
+    /* thumb length measured on the real screen (116 px for 7 of 9 rows) */
+    int len = 116, t = 48 + (at_bottom(167) - len) * first / (n - vis), x = FR_X + at_right(381);
+    drect(x, FR_Y + t, x, FR_Y + t + len - 1, OS_BLACK);
+    drect(x - 1, FR_Y + t + 1, x - 1, FR_Y + t + len - 2, OS_BLACK);
+    drect(x + 1, FR_Y + t + 1, x + 1, FR_Y + t + len - 2, OS_BLACK);
+}
+
+static void title(char const *t)
+{
+    os_clear();
+    os_status(&img_sys_status);
+    os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, t);
+}
+
+static void draw_manager(void)
+{
+    title("System Manager");
+    for(int i = top; i < top + VIS && i < ROWS; i++) {
+        int y = 48 + 24 * (i - top);
+        bool hl = i == sel;
+        uint16_t fg = hl ? OS_WHITE : OS_BLACK;
+        if(hl) drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+        if(icon_of[i] >= 0) icon(icon_of[i], y, hl);
+        os_text(FR_X + 36, FR_Y + y, OSF_MATH, fg, names[i]);
+        chevron(y, fg);
+    }
+    scrollbar(ROWS, VIS, top);
+}
+
+/* System Manager > Display Settings: the OS has one item, Backlight Level;
+   CG100+ adds Full Screen under it */
+#define PROWS 2
+static int psel;
+static char const *const pnames[PROWS] = { "Backlight Level", "Full Screen" };
+
+void popup_toggle(int x, int y, bool on, uint16_t c);
+
+#ifndef M2_HOST
+#include "backlight.h"
+#else
+#define BACKLIGHT_MAX 34
+static int sim_bl = 29;
+static bool backlight_init(void) { return true; }
+static int backlight_get(void) { return sim_bl; }
+static void backlight_set(int l) { sim_bl = l; }
+static int backlight_from_os_level(int l) { int t[6] = {0, 20, 24, 29, 31, 34}; return t[l]; }
+#endif
+
+/* Backlight Level: Casio's own page (cut from the real OS through Screen
+   Receiver: bl_a = the page at level 1, bl_z = the slider band at level 5;
+   any dot position rebuilds the real frames exactly). CG100+ has 34 steps
+   where the OS has 5; the dot moves in finer steps along the same track. */
+extern bopti_image_t img_bl_a, img_bl_z;
+
+static void draw_backlight(int level)
+{
+    /* the page is frame-anchored: status bar and body grow with Full Screen */
+    os_clear();
+    drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
+    dimage(FR_X, FR_Y, &img_bl_a);
+    int left = 66 + (level - 1) * 240 / (BACKLIGHT_MAX - 1);   /* dot's left column: 66 .. 306 */
+    if(left - 3 > 0) dsubimage(FR_X, FR_Y + 96, &img_bl_z, 0, 0, left - 3, 24, DIMAGE_NONE);
+    drect(FR_X + left - 3, FR_Y + 96, FR_X + left + 14, FR_Y + 119, OS_WHITE);
+    dsubimage(FR_X + left, FR_Y + 96, &img_bl_a, 66, 96, 12, 24, DIMAGE_NONE);
+}
+
+static os_next_t backlight_page(void)
+{
+    if(!backlight_init()) return GO_QUIT;
+    int level = os_backlight > 0 ? os_backlight : backlight_get();
+    if(level < 1) level = backlight_from_os_level(3);
+    int start = level;
+    os_next_t next = GO_QUIT;
+    while(1) {
+        draw_backlight(level);
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) { next = GO_HOME; break; }
+        if(k == K_BACK || k == K_OK || k == K_EXE) break;
+        if(k == K_LEFT && level > 1) backlight_set(--level);
+        if(k == K_RIGHT && level < BACKLIGHT_MAX) backlight_set(++level);
+    }
+    if(level != start) { os_backlight = level; calc_save_settings(); }
+    return next;
+}
+
+static void draw_display(void)
+{
+    title("Display Settings");
+    for(int i = 0; i < PROWS; i++) {
+        int y = 48 + 24 * i;
+        bool hl = i == psel;
+        uint16_t fg = hl ? OS_WHITE : OS_BLACK;
+        if(hl) drect(FR_X, FR_Y + y, FR_X + at_right(382), FR_Y + y + 23, OS_BLACK);
+        os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, pnames[i]);
+        if(i == 0) chevron(y, fg);
+        else popup_toggle(at_right(344), y + 4, os_full_screen, fg);
+    }
+}
+
+static os_next_t display_page(void)
+{
+    psel = 0;
+    while(1) {
+        draw_display();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
+        if(k == K_UP) psel = (psel + PROWS - 1) % PROWS;
+        if(k == K_DOWN) psel = (psel + 1) % PROWS;
+        if((k == K_OK || k == K_EXE || k == K_RIGHT) && psel == 0)
+            if(backlight_page() == GO_HOME) return GO_HOME;
+        if((k == K_OK || k == K_EXE) && psel == 1) {
+            os_full_screen = !os_full_screen;
+            calc_save_settings();
+        }
+    }
+}
+
+os_next_t sys_run(void)
+{
+    key_wait_release();
+    sel = top = 0;
+    while(1) {
+        if(sel < top) top = sel;
+        if(sel >= top + VIS) top = sel - VIS + 1;
+        draw_manager();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME || k == K_BACK) return GO_HOME;
+        if(k == K_UP) sel = (sel + ROWS - 1) % ROWS;
+        if(k == K_DOWN) sel = (sel + 1) % ROWS;
+        if((k == K_OK || k == K_EXE || k == K_RIGHT) && sel == 4)
+            if(display_page() == GO_HOME) return GO_HOME;
+    }
+}

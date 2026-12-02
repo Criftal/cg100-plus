@@ -1,0 +1,458 @@
+{
+ "calc_y1-10": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK OK LPAR 1 0 RPAR EXE",
+  "allow": 0
+ },
+ "calc_y2-2": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK OK LPAR 1 0 RPAR EXE VARIABLE DOWN OK DOWN OK LPAR 2 RPAR EXE",
+  "allow": 0
+ },
+ "calc_insert-y1": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK OK",
+  "allow": 0
+ },
+ "calc_del-takes-the-1": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK OK DEL",
+  "allow": 0
+ },
+ "calc_nested-5": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK DOWN OK LPAR VARIABLE DOWN OK DOWN OK LPAR VARIABLE DOWN OK DOWN OK LPAR VARIABLE DOWN OK DOWN OK LPAR VARIABLE DOWN OK DOWN OK LPAR 0 RPAR RPAR RPAR RPAR RPAR EXE",
+  "allow": 0
+ },
+ "gt_rows-composite": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT RPAR PLUS 1 EXE",
+  "allow": 0
+ },
+ "gt_rows-circular": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT RPAR PLUS 1 EXE VARIABLE DOWN OK DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN OK LPAR XTT RPAR EXE",
+  "allow": 2
+ },
+ "gt_graph-stack-error": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT RPAR PLUS 1 EXE VARIABLE DOWN OK DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE NEXTTAB OK",
+  "allow": 19
+ },
+ "gt_stack-error-back": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT RPAR PLUS 1 EXE VARIABLE DOWN OK DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE NEXTTAB OK BACK",
+  "allow": 2
+ },
+ "gt_rows-y1(x+1)": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE",
+  "allow": 0
+ },
+ "gt_graph-y1(x+1)": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_trace-y1(x+1)": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE NEXTTAB 1 TOOLS 3 DOWN",
+  "allow": 41
+ },
+ "gt_trace-y1(x+1)-moved": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE NEXTTAB 1 TOOLS 3 DOWN RIGHT RIGHT",
+  "allow": 43
+ },
+ "gt_table-y1(x+1)": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE NEXTTAB 1 TOOLS 3 DOWN RIGHT RIGHT BACK NEXTTAB",
+  "allow": 0
+ },
+ "gt_domain-typed": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE COMMA SHIFT 4 0 COMMA 2 SHIFT 5",
+  "allow": 0
+ },
+ "gt_domain-entered": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE COMMA SHIFT 4 0 COMMA 2 SHIFT 5 EXE",
+  "allow": 0
+ },
+ "gt_domain-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE COMMA SHIFT 4 0 COMMA 2 SHIFT 5 EXE NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_domain-table-invalid": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE COMMA SHIFT 4 0 COMMA 2 SHIFT 5 EXE NEXTTAB 1 NEXTTAB",
+  "allow": 19
+ },
+ "gt_param-entered": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE",
+  "allow": 0
+ },
+ "gt_param-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_param-trace": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE NEXTTAB 1 TOOLS 3",
+  "allow": 43
+ },
+ "gt_param-trace-a1": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE NEXTTAB 1 TOOLS 3 RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT",
+  "allow": 43
+ },
+ "gt_param-trace-a2": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE NEXTTAB 1 TOOLS 3 RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DOWN",
+  "allow": 43
+ },
+ "gt_param-trace-a3": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE NEXTTAB 1 TOOLS 3 RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DOWN DOWN",
+  "allow": 43
+ },
+ "gt_param-trace-round": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE NEXTTAB 1 TOOLS 3 RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DOWN DOWN DOWN",
+  "allow": 43
+ },
+ "gt_param-trace-up": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE NEXTTAB 1 TOOLS 3 RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DOWN DOWN DOWN UP",
+  "allow": 43
+ },
+ "gt_param-table-invalid": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE NEXTTAB 1 TOOLS 3 DOWN DOWN BACK NEXTTAB",
+  "allow": 21
+ },
+ "gt_param-invalid-back": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 ALPHA XTT XTT SQUARE MINUS 1 COMMA SHIFT 4 ALPHA XTT SHIFT LPAR 1 COMMA 2 COMMA 3 SHIFT 5 EXE NEXTTAB 1 NEXTTAB BACK",
+  "allow": 0
+ },
+ "gt_list-typed": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 CATALOG DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 1 1 COMMA 2 COMMA 3 RIGHT XTT SQUARE",
+  "allow": 0
+ },
+ "gt_list-entered": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 CATALOG DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 1 1 COMMA 2 COMMA 3 RIGHT XTT SQUARE EXE",
+  "allow": 0
+ },
+ "gt_list-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 CATALOG DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 1 1 COMMA 2 COMMA 3 RIGHT XTT SQUARE EXE NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_list-trace": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 CATALOG DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 1 1 COMMA 2 COMMA 3 RIGHT XTT SQUARE EXE NEXTTAB 1 TOOLS 3 RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DOWN",
+  "allow": 43
+ },
+ "gt_r-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN PLUS COS XTT RPAR EXE NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_r-trace": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 3",
+  "allow": 43
+ },
+ "gt_r-trace-right": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 3 RIGHT",
+  "allow": 56
+ },
+ "gt_r-trace-5": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 3 RIGHT RIGHT RIGHT RIGHT RIGHT",
+  "allow": 43
+ },
+ "gt_r-table": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 3 RIGHT RIGHT RIGHT RIGHT RIGHT BACK NEXTTAB",
+  "allow": 0
+ },
+ "gt_r-table-cell": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 3 RIGHT RIGHT RIGHT RIGHT RIGHT BACK NEXTTAB RIGHT",
+  "allow": 0
+ },
+ "gt_param-xy-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 3 DOWN COS XTT RPAR EXE SIN XTT RPAR EXE NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_param-xy-trace": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 3 DOWN COS XTT RPAR EXE SIN XTT RPAR EXE NEXTTAB 1 TOOLS 3",
+  "allow": 43
+ },
+ "gt_param-xy-trace-right": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 3 DOWN COS XTT RPAR EXE SIN XTT RPAR EXE NEXTTAB 1 TOOLS 3 RIGHT",
+  "allow": 56
+ },
+ "gt_param-xy-table": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 3 DOWN COS XTT RPAR EXE SIN XTT RPAR EXE NEXTTAB 1 TOOLS 3 RIGHT BACK NEXTTAB",
+  "allow": 4
+ },
+ "gt_param-xy-table-xt": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 3 DOWN COS XTT RPAR EXE SIN XTT RPAR EXE NEXTTAB 1 TOOLS 3 RIGHT BACK NEXTTAB RIGHT",
+  "allow": 4
+ },
+ "gt_param-xy-table-yt": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 3 DOWN COS XTT RPAR EXE SIN XTT RPAR EXE NEXTTAB 1 TOOLS 3 RIGHT BACK NEXTTAB RIGHT RIGHT",
+  "allow": 4
+ },
+ "gt_X-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 4 DOWN XTT SQUARE EXE NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_X-table-invalid": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 4 DOWN XTT SQUARE EXE NEXTTAB 1 NEXTTAB",
+  "allow": 19
+ },
+ "gt_X-gsolve-root": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 4 DOWN XTT SQUARE EXE NEXTTAB 1 NEXTTAB BACK NEXTTAB 1 TOOLS 2 1",
+  "allow": 43
+ },
+ "gt_r-gsolve-max-nothing": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN 1 PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 2 2",
+  "allow": 43
+ },
+ "gt_r-xcal-ask": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN 1 PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 2 7",
+  "allow": 20
+ },
+ "gt_r-xcal": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN 1 PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 2 7 1 EXE",
+  "allow": 43
+ },
+ "gt_r-xcal-next": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN 1 PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 2 7 1 EXE RIGHT",
+  "allow": 43
+ },
+ "gt_r-ycal-ask": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN 1 PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 2 8",
+  "allow": 20
+ },
+ "gt_r-ycal": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 UP OK 1 2 DOWN 1 PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 2 8 1 EXE",
+  "allow": 43
+ },
+ "gt_lin-pick": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2",
+  "allow": 0
+ },
+ "gt_lin-pick-2": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN",
+  "allow": 0
+ },
+ "gt_lin-abc": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK",
+  "allow": 0
+ },
+ "gt_lin-abc-typing": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1",
+  "allow": 0
+ },
+ "gt_lin-abc-next": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1 EXE",
+  "allow": 0
+ },
+ "gt_lin-abc-execute": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1 EXE 2 EXE 1 EXE",
+  "allow": 0
+ },
+ "gt_lin-abc-row": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1 EXE 2 EXE 1 EXE OK",
+  "allow": 16
+ },
+ "gt_lin-abc-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1 EXE 2 EXE 1 EXE OK NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_lin-pt": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK",
+  "allow": 0
+ },
+ "gt_lin-pt-execute": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE",
+  "allow": 0
+ },
+ "gt_lin-pt-row": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE OK",
+  "allow": 16
+ },
+ "gt_lin-pt-reopen": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE OK OK",
+  "allow": 0
+ },
+ "gt_lin-pt-back": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE OK OK BACK",
+  "allow": 16
+ },
+ "gt_lin-pt-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE OK OK BACK NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_twg-setting": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2",
+  "allow": 0
+ },
+ "gt_twg-split": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB",
+  "allow": 19
+ },
+ "gt_twg-tools": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS",
+  "allow": 9
+ },
+ "gt_twg-switch": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1",
+  "allow": 19
+ },
+ "gt_twg-graph-tools": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS",
+  "allow": 9
+ },
+ "gt_twg-switch-back": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS 1",
+  "allow": 19
+ },
+ "gt_twg-tools-drawn": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS 1 TOOLS DOWN DOWN DOWN DOWN DOWN DOWN DOWN",
+  "allow": 9
+ },
+ "gt_twg-link": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS 2",
+  "allow": 43
+ },
+ "gt_twg-link-down": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS 2 DOWN",
+  "allow": 43
+ }
+}

@@ -1,0 +1,12 @@
+expand((x+1)^(2))	åÂ+2+1
+factor(x^(2)-1)	(-1)(+1)
+solve(x^(2)-4)	{‡2,2}
+simplify(x+x)	2
+showthat(sin(x)^(2)+cos(x)^(2),1)	Shown
+transf(x^(2),x^(2)+3)	Translation
+diff(x^(2))	2
+integrate(x^(2))	(åÃ)¹(3)+C
+dsolvec(1,1,~2)	Y=(A)¹(e^(2))+Be^()
+statpts(x^(3)-3x)	max (‡1, 2)  min (1, ‡2)
+limit(sin(x)/x,0)	1
+seriesx(sin(x)^(2),6)	åÂ-(åÄ)¹(3)+(2åÆ)¹(45)

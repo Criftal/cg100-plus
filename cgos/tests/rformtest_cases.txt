@@ -1,0 +1,8 @@
+3sin(x)+4cos(x)
+3sin(x)-4cos(x)
+sin(x)+sqrt(3)cos(x)
+5cos(x)-12sin(x)
+2cos(2x)+3sin(2x)
+sin(x)+cos(x)
+~sin(x)+cos(x)
+7cos(x)+24sin(x)

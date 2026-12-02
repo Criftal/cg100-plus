@@ -1,0 +1,519 @@
+## bin-sqp12b (a3 SQP Q12b)
+title: Conditions: Binomial
+top: X~B(7, 0.65)
+In the question:
+1. A fixed number of trials, n=7
+2. Each trial: ___ or not ___
+Assume (say it in context):
+3. One ___ is independent of another
+4. P(___) stays 0.65 from trial to trial
+Why it may not hold:
+5. One ___ may affect the next
+6. P(___) may change, e.g. over time
+Numbers:
+7. Mean np=4.55
+8. Variance np(1-p)=1.5925
+
+## bin-nov21q17a (a3 Nov21 Q17a)
+title: Conditions: Binomial
+top: X~B(10, 0.6)
+In the question:
+1. A fixed number of trials, n=10
+2. Each trial: ___ or not ___
+Assume (say it in context):
+3. One ___ is independent of another
+4. P(___) stays 0.6 from trial to trial
+Why it may not hold:
+5. One ___ may affect the next
+6. P(___) may change, e.g. over time
+Numbers:
+7. Mean np=6
+8. Variance np(1-p)=2.4
+
+## bin-poisson (n large p small)
+title: Conditions: Binomial
+top: X~B(100, 0.03)
+In the question:
+1. A fixed number of trials, n=100
+2. Each trial: ___ or not ___
+Assume (say it in context):
+3. One ___ is independent of another
+4. P(___) stays 0.03 from trial to trial
+Why it may not hold:
+5. One ___ may affect the next
+6. P(___) may change, e.g. over time
+Numbers:
+7. Mean np=3
+8. Variance np(1-p)=2.91
+9. n large, p small, so Po(3) approximates it
+
+## bin-normal (np>5 nq>5)
+title: Conditions: Binomial
+top: X~B(50, 0.4)
+In the question:
+1. A fixed number of trials, n=50
+2. Each trial: ___ or not ___
+Assume (say it in context):
+3. One ___ is independent of another
+4. P(___) stays 0.4 from trial to trial
+Why it may not hold:
+5. One ___ may affect the next
+6. P(___) may change, e.g. over time
+Numbers:
+7. Mean np=20
+8. Variance np(1-p)=12
+9. np>5 and n(1-p)>5, so N(20, 12) approximates it (continuity correction)
+
+## bin-data (np npq vs data)
+title: Conditions: Binomial
+top: X~B(8, 0.5)
+In the question:
+1. A fixed number of trials, n=8
+2. Each trial: ___ or not ___
+Assume (say it in context):
+3. One ___ is independent of another
+4. P(___) stays 0.5 from trial to trial
+Why it may not hold:
+5. One ___ may affect the next
+6. P(___) may change, e.g. over time
+Numbers:
+7. Mean np=4
+8. Variance np(1-p)=2
+Statistics' last data:
+9. np=4, \xc2=4.5: close
+10. np(1-p)=2, s\xe5\xc2=6: not close
+11. Not both close, so B(8, 0.5) may not be suitable
+
+## poi-y422jun19q2a (y422 jun19 Q2a)
+title: Conditions: Poisson
+top: X~Po(1.6)
+Assume (say it in context):
+1. ___ occur randomly, independently and at a uniform average rate
+2. Rate 1.6 per ___; in t ___: Po(1.6t)
+Why it may not hold:
+3. ___ may come in clusters (not independent)
+4. The rate may vary, e.g. with the time of day
+Numbers:
+5. Mean = variance = 1.6
+
+## poi-y432samq4 (y432 SAM Q4(i))
+title: Conditions: Poisson
+top: X~Po(7.4)
+Assume (say it in context):
+1. ___ occur randomly, independently and at a uniform average rate
+2. Rate 7.4 per ___; in t ___: Po(7.4t)
+Why it may not hold:
+3. ___ may come in clusters (not independent)
+4. The rate may vary, e.g. with the time of day
+Numbers:
+5. Mean = variance = 7.4
+
+## poi-data (mean vs variance)
+title: Conditions: Poisson
+top: X~Po(2.5)
+Assume (say it in context):
+1. ___ occur randomly, independently and at a uniform average rate
+2. Rate 2.5 per ___; in t ___: Po(2.5t)
+Why it may not hold:
+3. ___ may come in clusters (not independent)
+4. The rate may vary, e.g. with the time of day
+Numbers:
+5. Mean = variance = 2.5
+Statistics' last data:
+6. \xc2=2.5, s\xe5\xc2=2.09091: close
+7. Mean close to variance, so Poisson may be suitable
+
+## nrm-jun22q18a (a3 Jun22 Q18a)
+title: Conditions: Normal
+top: X~N(1.78, 0.23\xe5\xc2)
+Check:
+1. ___ is continuous
+2. Symmetrical about \xe6K=1.78: mean = median
+3. About 95% within 2\xe6Q of \xe6K: 1.32 to 2.24
+4. Nearly all within 3\xe6Q of \xe6K: 1.09 to 2.47
+5. P(X=a)=0, so P(X<a)=P(X\x10a)
+6. Lower 1.33 is 1.96\xe6Q below \xe6K
+7. Upper 2.22 is 1.91\xe6Q above \xe6K
+8. P(1.33<X<2.22)=0.9469
+9. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
+
+## nrm-negative (impossible negative)
+title: Conditions: Normal
+top: X~N(5, 2\xe5\xc2)
+Check:
+1. ___ is continuous
+2. Symmetrical about \xe6K=5: mean = median
+3. About 95% within 2\xe6Q of \xe6K: 1 to 9
+4. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
+5. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
+6. P(X=a)=0, so P(X<a)=P(X\x10a)
+7. Lower 1 is 2\xe6Q below \xe6K
+8. Upper 9 is 2\xe6Q above \xe6K
+9. P(1<X<9)=0.9545
+10. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
+
+## nrm-data (xbar 2s 3s vs min max)
+title: Conditions: Normal
+top: X~N(5, 2\xe5\xc2)
+Check:
+1. ___ is continuous
+2. Symmetrical about \xe6K=5: mean = median
+3. About 95% within 2\xe6Q of \xe6K: 1 to 9
+4. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
+5. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
+6. P(X=a)=0, so P(X<a)=P(X\x10a)
+7. Lower 1 is 2\xe6Q below \xe6K
+8. Upper 9 is 2\xe6Q above \xe6K
+9. P(1<X<9)=0.9545
+10. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
+Statistics' last data:
+   \xc2=7.25, s=9.40744, min=1, max=30
+11. \xc2-2s to \xc2+2s: \x8711.5649 to 26.0649
+12. \xc2-3s to \xc2+3s: \x8720.9723 to 35.4723
+13. \xc2-2s<0 but no value is negative: a Normal model gives impossible negative values
+14. min is 0.664s below \xc2, max is 2.42s above
+15. Mean 7.25, median 4.5: may be skewed
+
+## nrm-data-neg (xbar-2s<0, no negative value)
+title: Conditions: Normal
+top: X~N(5, 2\xe5\xc2)
+Check:
+1. ___ is continuous
+2. Symmetrical about \xe6K=5: mean = median
+3. About 95% within 2\xe6Q of \xe6K: 1 to 9
+4. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
+5. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
+6. P(X=a)=0, so P(X<a)=P(X\x10a)
+7. Lower 1 is 2\xe6Q below \xe6K
+8. Upper 9 is 2\xe6Q above \xe6K
+9. P(1<X<9)=0.9545
+10. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
+Statistics' last data:
+   \xc2=4.25, s=4.65219, min=1, max=15
+11. \xc2-2s to \xc2+2s: \x875.05438 to 13.5544
+12. \xc2-3s to \xc2+3s: \x879.70657 to 18.2066
+13. \xc2-2s<0 but no value is negative: a Normal model gives impossible negative values
+14. min is 0.699s below \xc2, max is 2.31s above
+15. Mean 4.25, median 2.5: may be skewed
+
+## nrm-data-fit (data inside xbar 3s)
+title: Conditions: Normal
+top: X~N(50, 3\xe5\xc2)
+Check:
+1. ___ is continuous
+2. Symmetrical about \xe6K=50: mean = median
+3. About 95% within 2\xe6Q of \xe6K: 44 to 56
+4. Nearly all within 3\xe6Q of \xe6K: 41 to 59
+5. P(X=a)=0, so P(X<a)=P(X\x10a)
+6. Lower 46 is 1.33\xe6Q below \xe6K
+7. Upper 54 is 1.33\xe6Q above \xe6K
+8. P(46<X<54)=0.8176
+Statistics' last data:
+   \xc2=50, s=3.62531, min=44, max=56
+9. \xc2-2s to \xc2+2s: 42.7494 to 57.2506
+10. \xc2-3s to \xc2+3s: 39.1241 to 60.8759
+11. min is 1.66s below \xc2, max is 1.66s above
+12. min and max within \xc2-3s to \xc2+3s, so Normal may be suitable
+13. Mean 50, median 50: roughly symmetrical
+
+## geo (geometric)
+title: Conditions: Geometric
+top: X~Geo(0.2)
+Assume (say it in context):
+1. Trials repeated until the first ___
+2. One trial is independent of another
+3. P(___) stays 0.2 every trial
+Why it may not hold:
+4. ___ may learn from a failure, so p changes
+Numbers:
+5. Mean 1/p=5
+6. P(X=1)=p is the largest: the mode is 1
+
+## test-1prop (1-Prop Z)
+title: Assumptions
+top: 1-Prop Z Test
+Assume (say it in context):
+1. A random sample of ___
+2. Each ___ independent, with the same P(___)
+3. np=10, n(1-p)=10
+4. Both >5: the Normal approximation is fine
+Significance level:
+5. 5%: a 5% chance of rejecting H\xe5\xd0 when it is true (in error)
+
+## test-t1-jun19q16c (a3 Jun19 Q16c)
+title: Assumptions
+top: 1-Sample t Test
+Assume (say it in context):
+1. A random sample of ___
+2. The population of ___ is Normal
+3. \xe6Q unknown and n small: s is used, so t, not z
+4. Write 'population', not 'data'
+5. Not Normal? Use a Wilcoxon test (median)
+Significance level:
+6. 10%: a 10% chance of rejecting H\xe5\xd0 when it is true (in error)
+
+## test-z2 (2-Sample Z)
+title: Assumptions
+top: 2-Sample Z Test
+Assume (say it in context):
+1. Two independent random samples of ___
+2. Both populations are Normal
+3. Or n large, so \xc2 is approximately Normal (Central Limit Theorem)
+4. Independent, so the variances add
+5. Write 'population', not 'data'
+Significance level:
+6. 5%: a 5% chance of rejecting H\xe5\xd0 when it is true (in error)
+
+## int-z1 (1-Sample Z Interval)
+title: Assumptions
+top: 1-Sample Z Interval
+Assume (say it in context):
+1. A random sample of ___
+2. \xe6Q known: \xe6Q=1
+3. The population of ___ is Normal
+4. Or n large, so \xc2 is approximately Normal (Central Limit Theorem)
+5. Write 'population', not 'data'
+Confidence level:
+6. 95% of intervals made this way contain the true value
+
+## test-linreg (pmcc test)
+title: Assumptions
+top: LinearReg t Test
+Assume (say it in context):
+1. A random sample of pairs
+2. Population bivariate Normal: scatter roughly elliptical
+3. Not elliptical: use Spearman's rank (association)
+4. Correlation does not show causation
+Significance level:
+5. 5%: a 5% chance of rejecting H\xe5\xd0 when it is true (in error)
+
+## com-outliers (a3 Nov21 Q13a(ii))
+title: Comment: 1-Variable
+top: n=8, \xc2=7.25, s=9.40744
+Centre, spread and shape:
+1. Mean 7.25, median 4.5
+2. s=9.40744, IQR=4
+3. Q3-Med=2, Med-Q1=2: roughly symmetrical
+Outliers, 1.5\xa9IQR from the quartiles:
+4. Q1-1.5\xa9IQR=\x873.5, Q3+1.5\xa9IQR=12.5
+5. 30 is an outlier (30>12.5)
+Outliers, 2 standard deviations:
+6. \xc2-2s=\x8711.5649, \xc2+2s=26.0649
+7. 30 is an outlier (30>26.0649)
+8. Check an outlier: remove it if an error, keep it if a real value
+9. Without 30: \xc2 7.25 to 4, s 9.40744 to 2.16025
+10. With outliers or skew, use the median and IQR
+
+## com-remove0-nov21q13b (a3 Nov21 Q13b)
+title: Comment: Remove a Value
+top: Remove 0
+   Before: n=6, \xc2=125, s=61.6441
+   After: n=5, \xc2=150, s=7.90569
+   Median 147.5 to 150, IQR 15 to 15
+1. The mean rises: 0 was below the mean
+2. s falls: 0 was further from the mean than s
+
+## com-compare-jun22q18d (a3 Jun22 Q18d)
+title: Comment: Compare
+top: List1: \xc2=1.78; List2: \xc2=1.83333
+Centre, spread and shape:
+1. On average ___ (List2) are higher than ___ (List1): mean 1.83333 > 1.78
+2. ___ (List1) are more varied: s 0.174929 > 0.0355903
+3. ___ (List2) are more consistent
+4. Compare s, not the range
+
+## com-corr-sqp10e (a3 SQP Q10e)
+title: Comment: Correlation
+top: r=0.9512, n=8
+1. Strong positive correlation
+2. As x increases, y tends to increase
+3. Correlation does not show causation: it may be due to another factor
+4. Only a small sample of 8: hard to reach a conclusion
+5. r is between -1 and 1; |r|>1 is impossible
+6. Predict only for x from 1 to 8; outside is extrapolation, unreliable
+
+## com-reg (regression)
+title: Comment: Correlation
+top: r=0.9512, n=8
+1. Strong positive correlation
+2. As x increases, y tends to increase
+3. Correlation does not show causation: it may be due to another factor
+4. Only a small sample of 8: hard to reach a conclusion
+5. r is between -1 and 1; |r|>1 is impossible
+6. Predict only for x from 1 to 8; outside is extrapolation, unreliable
+7. y on x line: predict y from x, not x from y
+
+## smp-srs-nov20q15b (a3 Nov20 Q15b)
+title: Sampling: Simple Random
+top: N=4735, n=25
+Method:
+1. Number the ___ from 1 to 4735
+2. Generate random integers from 1 to 4735 on a calculator
+3. Ignore repeats; go on until 25 different numbers
+4. Select the ___ with those numbers
+Random, no repeats (RanInt#):
+   4031, 4500, 1631, 3461, 3506, 2577, 
+   3872, 2428, 3978, 1455, 3447, 4146, 
+   4330, 2868, 804, 2521, 2730, 1516, 
+   3128, 3672, 3968, 856, 2425, 4591, 
+   820
+Definitions:
+5. Simple random: every sample of size n is equally likely
+6. Advantage: free from bias; allows valid inference about the population
+7. Disadvantage: needs a list of all N (sampling frame)
+
+## smp-sys-nov21q12 (a3 Nov21 Q12)
+title: Sampling: Systematic
+top: N=8000, n=100
+Method:
+1. Number the ___ from 1 to 8000
+2. k = 8000/100 = 80
+3. Random start from 1 to 80: 21
+4. Then every 80th ___: 21, 101, 181, 261, ...
+Definitions:
+5. Systematic: every kth from a list, random start
+6. Advantage: simple; spread evenly over the list
+7. Disadvantage: biased if the list has a pattern
+
+## smp-strat (stratum sizes)
+title: Sampling: Stratified
+top: N=250, n=25
+Method:
+   Strata (List): 120, 80, 50 (N=250)
+   25\xa9120/250=12, take 12
+   25\xa980/250=8, take 8
+   25\xa950/250=5, take 5
+1. Rounded so they add to 25
+2. A simple random sample of that size from each stratum
+Definitions:
+3. Stratified: each group sampled in proportion to its size
+4. Advantage: each group represented in proportion
+5. Disadvantage: needs the groups and a list of each
+
+## smp-other (definitions)
+title: Sampling: Methods
+top: Quota, opportunity, cluster
+1. Quota: an interviewer picks ___ until each group's quota is filled
+2. Advantage: no list needed; quick
+3. Disadvantage: not random; the interviewer may bring bias
+4. Opportunity: the ___ available at the time
+5. Advantage: quick and easy
+6. Disadvantage: unlikely to be representative
+7. Cluster: some groups chosen at random, the ___ in them used
+8. Advantage: cheaper when the population is spread out
+9. Disadvantage: clusters may differ: less representative
+10. Simple random: every sample of size n is equally likely
+11. Systematic: every kth from a list, random start
+12. Stratified: each group sampled in proportion to its size
+
+## smp-design (y422 jun19 Q8b, y432 SAM Q2(iii), y432 Jun23 Q2c)
+title: Sampling: Design
+top: Why, and what can go wrong
+1. Not a census: testing destroys the ___, none left to sell
+2. Not a census: it would take too long and cost too much
+3. Random: avoids unsuspected sources of bias, allows valid inference about the population
+4. Say why: 'reduces bias' alone is not enough
+5. The sample should be random, unbiased and representative of the population
+6. The first n on a list: not random, may not be representative
+7. Too small: results vary a lot; a larger sample gives better estimates
+8. Paired: each ___ measured twice, so differences between ___ cancel out
+9. Outlier: check it; remove it if an error, keep it if real
+Flaws to look for:
+10. No indication the sample is random
+11. ___ from one place may not represent all ___
+12. Results may not be independent (e.g. the same teaching)
+13. The sample size is too small
+
+## wt-y422jun19q8a (y422 jun19 Q8a)
+title: Which Test?
+top: Not straight, K-S p=0.01
+1. A t test needs the population to be Normal
+2. The Normal probability plot is not roughly straight
+3. The K-S p-value 0.01 is low
+4. Both suggest the data do not come from a Normal distribution
+5. So use a Wilcoxon signed rank test (population median)
+6. Wilcoxon needs a symmetrical population
+7. If the plot were straight and p not low: t test
+8. K-S: H\xe5\xd0 the Normal distribution fits the data
+9. Either test needs a random sample
+
+## wt-y422jun24q7b (y422 jun24 Q7b)
+title: Which Test?
+top: Straight, K-S p=0.89
+1. A t test needs the population to be Normal
+2. The Normal probability plot is roughly straight
+3. The K-S p-value 0.89 is not low
+4. Both suggest the data may be from a Normal distribution
+5. So use a t test (sample small, population variance unknown)
+6. If p were low (below 5%): Wilcoxon instead
+7. K-S: H\xe5\xd0 the Normal distribution fits the data
+8. Either test needs a random sample
+
+## wt-y422samq7 (y422 sam Q7(i))
+title: Which Test?
+top: Straight, K-S p=0.2
+1. A t test needs the population to be Normal
+2. The Normal probability plot is roughly straight
+3. The K-S p-value 0.2 is not low
+4. Both suggest the data may be from a Normal distribution
+5. So use a t test (sample small, population variance unknown)
+6. If p were low (below 5%): Wilcoxon instead
+7. K-S: H\xe5\xd0 the Normal distribution fits the data
+8. Either test needs a random sample
+
+## wt-mixed (plot and K-S disagree)
+title: Which Test?
+top: Straight, K-S p=0.01
+1. A t test needs the population to be Normal
+2. The Normal probability plot is roughly straight
+3. The K-S p-value 0.01 is low
+4. They disagree: a Wilcoxon test is safer
+5. So use a Wilcoxon signed rank test (population median)
+6. Wilcoxon needs a symmetrical population
+7. If the plot were straight and p not low: t test
+8. K-S: H\xe5\xd0 the Normal distribution fits the data
+9. Either test needs a random sample
+
+## wt-noks (no K-S p)
+title: Which Test?
+top: Plot not straight
+1. A t test needs the population to be Normal
+2. The Normal probability plot is not roughly straight
+3. This suggests the data may not come from a Normal distribution
+4. So use a Wilcoxon signed rank test (population median)
+5. Wilcoxon needs a symmetrical population
+6. If the plot were straight and p not low: t test
+7. K-S: H\xe5\xd0 the Normal distribution fits the data
+8. Either test needs a random sample
+
+## wt-y432nov20q5a (y432 Nov20 Q5a)
+title: Which Test?
+top: Outlier
+1. The scatter diagram does not appear to be elliptical, due to the outlier
+2. No evidence of a bivariate Normal population: a pmcc test is not valid
+3. Use Spearman's rank: it tests association
+4. Needs a random sample of pairs
+
+## wt-y422samq6 (y422 sam Q6(i))
+title: Which Test?
+top: Curved
+1. The scatter diagram does not appear to be elliptical (curved)
+2. No evidence of a bivariate Normal population: a pmcc test is not valid
+3. No linear relationship: the pmcc measures a linear one
+4. Use Spearman's rank: it tests association
+5. Needs a random sample of pairs
+
+## wt-y432jun25q6a (y432 Jun25 Q6a)
+title: Which Test?
+top: x Chosen, Not Random
+1. x was chosen, not random: not random on random
+2. So test for association (Spearman's), not correlation
+3. Needs a random sample of pairs
+
+## wt-elliptical (pmcc valid)
+title: Which Test?
+top: Roughly Elliptical
+1. The scatter diagram is roughly elliptical
+2. So the population may be bivariate Normal: a pmcc test is valid
+3. Needs a random sample of pairs
+

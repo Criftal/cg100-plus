@@ -1,0 +1,236 @@
+## t01 trig in Calculate, degrees
+WORKQ sin(2x)/sin(x)+cos(2x)/cos(x)=3
+WORK Every root in 0≤x≤360
+WORK Double angles, then sin²=1-cos²
+WORK In one function: 4cos(x)²-3cos(x)-1=0
+WORK So cos(x) = −(1)/(4) or cos(x) = 1
+WORK cos(x) = −(1)/(4): principal value x = 104.4775122°
+WORK The others: 360° minus it; add or take away 360°
+WORK In the range: x = 104.4775122, 255.5224878
+WORK cos(x) = 1: principal value x = 0°
+WORK The others: 360° minus it; add or take away 360°
+WORK Rejected: x = 0, 360
+WORK A denominator is 0 there: sin(x)=0
+
+## t01 trig in Calculate, radians
+WORKQ sin(2x)/sin(x)+cos(2x)/cos(x)=3
+WORK Every root in 0≤x≤2π
+WORK Double angles, then sin²=1-cos²
+WORK In one function: 4cos(x)²-3cos(x)-1=0
+WORK So cos(x) = −(1)/(4) or cos(x) = 1
+WORK cos(x) = −(1)/(4): principal value x = cos⁻¹(−(1)/(4))
+WORK The others: 2π minus it; add or take away 2π
+WORK In the range: x = cos⁻¹(−(1)/(4)), 2π-cos⁻¹(−(1)/(4))
+WORK cos(x) = 1: principal value x = 0
+WORK The others: 2π minus it; add or take away 2π
+WORK Rejected: x = 0, 2π
+WORK A denominator is 0 there: sin(x)=0
+
+## t01 trigsolve factorised
+WORKQ trigsolve(sin(2x)=cos(x),x,0,360)
+WORK Every root in 0≤x≤360
+WORK Use the double angle formulae
+WORK Factorise: cos(x)(2sin(x)-1)=0
+WORK So cos(x) = 0 or sin(x) = (1)/(2)
+WORK cos(x) = 0: principal value x = 90°
+WORK The others: 360° minus it; add or take away 360°
+WORK In the range: x = 90, 270
+WORK sin(x) = (1)/(2): principal value x = 30°
+WORK The others: 180° minus it; add or take away 360°
+WORK In the range: x = 30, 150
+
+## t01 trigsolve sin2 = 1 - cos2
+WORKQ trigsolve(2sin(x)²+cos(x)=1,x,0,360)
+WORK Every root in 0≤x≤360
+WORK Use sin²=1-cos²
+WORK In one function: 2cos(x)²-cos(x)-1=0
+WORK So cos(x) = −(1)/(2) or cos(x) = 1
+WORK cos(x) = −(1)/(2): principal value x = 120°
+WORK The others: 360° minus it; add or take away 360°
+WORK In the range: x = 120, 240
+WORK cos(x) = 1: principal value x = 0°
+WORK The others: 360° minus it; add or take away 360°
+WORK In the range: x = 0, 360
+
+## t02 statpts
+WORKQ statpts(x³-3x²-9x+5)
+WORK dy/dx = 3x²-6x-9
+WORK dy/dx = 0: x = −1 or x = 3
+WORK d²y/dx² = 6x-6
+WORK x = −1: y = 10, d²y/dx² = −12 < 0: maximum
+WORK x = 3: y = −22, d²y/dx² = 12 > 0: minimum
+WORK Increasing (dy/dx > 0): x<−1 or x>3
+WORK Decreasing (dy/dx < 0): −1<x<3
+
+## t10 sumseries
+WORKQ sumseries((√(2))/(4)((√(2))/(2))^(x-1),x,1,8)
+WORK Geometric: a = (√(2))/(4), r = (√(2))/(2), n = 8
+WORK Sum of n terms: S = (a(1-r^(n)))/(1-r) = ((√(2))/(4)(1-((√(2))/(2))⁸))/(1-(√(2))/(2))
+
+## t11 rform
+WORKQ rform(cos(x)-4sin(x))
+WORK R cos(x+α)=R cosα cos x-R sinα sin x
+WORK R cosα=1
+WORK R sinα=4
+WORK R=√(17)
+WORK tanα=4
+WORK α=75.96375653
+WORK Max R when x=284.0362435
+WORK Min -R when x=104.0362435
+
+## t19 binomial 3 terms
+WORKQ binomial((1+x)^((1)/(2)),x,3)
+WORK Expand (a+bx)^(n) with a = 1, b = 1, n = (1)/(2)
+WORK Write as a^(n)(1+(b)/(a)x)^(n) = √(1+x)
+WORK Valid while |(b)/(a)x| < 1: (x)<1
+
+## t05 forces and friction
+WORKQ θ=0°, m=2, g=9.8, μ=0.3, a=0.5
+WORK Resolve perpendicular to the slope: R = mg cos θ
+WORK R = 2×9.8 cos 0°
+WORK R = 19.6 N
+WORK Friction (limiting): F = μR
+WORK F = 0.3×19.6
+WORK F = 5.88 N
+WORK Newton II along the slope: P - F - mg sin θ = ma
+WORK P - 5.88 - 2×9.8 sin 0° = 2×0.5
+WORK P = 6.88 N
+
+## t06 energy and work
+WORKQ m=5, g=9.8, u=2, v=6, h=2.588190451, R=4, d=10
+WORK Work-energy: W - Rd = (1)/(2)mv² - (1)/(2)mu² + mgh
+WORK W - 4×10 = (1)/(2)×5×6² - (1)/(2)×5×2² + 5×9.8×2.588190451
+WORK W = 246.82 J
+
+## t07 moments
+WORKQ L=6, W=100, p=1, q=1, W₁=50, d₁=2
+WORK Moments about X: R₂(L - p - q) = W((1)/(2)L - p) + W₁(d₁ - p)
+WORK R₂(6 - 1 - 1) = 100((1)/(2)×6 - 1) + 50(2 - 1)
+WORK R₂ = 62.5 N
+WORK Resolve vertically: R₁ + R₂ = W + W₁
+WORK R₁ + 62.5 = 100 + 50
+WORK R₁ = 87.5 N
+
+## t07 moments in g
+WORKQ L=6, W=10g, p=1, q=1, W₁=5g, d₁=2
+WORK Moments about X: R₂(L - p - q) = W((1)/(2)L - p) + W₁(d₁ - p)
+WORK R₂(6 - 1 - 1) = 10g((1)/(2)×6 - 1) + 5g(2 - 1)
+WORK R₂ = (25g)/(4)
+WORK Resolve vertically: R₁ + R₂ = W + W₁
+WORK R₁ + (25g)/(4) = 10g + 5g
+WORK R₁ = (35g)/(4)
+
+## suvat
+WORKQ s=20, u=0, a=9.8
+WORK Constant acceleration: s = ut + (1)/(2)at²
+WORK 20 = 0t + (1)/(2)×9.8t²
+WORK t = −2.0203 s
+WORK Rejected: t < 0
+WORK t = 2.0203 s
+WORK Constant acceleration: v = u + at
+WORK v = 0 + 9.8×2.0203
+WORK v = 19.799 m/s
+
+## t10 geometric series exact
+WORKQ a=(√(2))/(4), r=(√(2))/(2), n=8
+WORK nth term: Term n = ar^(n-1)
+WORK Term n = (√(2))/(4)×((√(2))/(2))^(8-1)
+WORK Term n = (1)/(32)
+WORK Sum of n terms: Sum n = (a(1-r^(n)))/(1-r)
+WORK Sum n = ((√(2))/(4)(1-((√(2))/(2))⁸))/(1-(√(2))/(2))
+WORK Sum n = (15(1+√(2)))/(32)
+WORK Sum to infinity: S∞ = (a)/(1-r)
+WORK S∞ = ((√(2))/(4))/(1-(√(2))/(2))
+WORK S∞ = (1+√(2))/(2)
+
+## arithmetic series
+WORKQ a=3, d=2, n=10
+WORK nth term: Term n = a + (n - 1)d
+WORK Term n = 3 + (10 - 1)×2
+WORK Term n = 21
+WORK Sum of n terms: Sum n = (n)/(2)(2a + (n - 1)d)
+WORK Sum n = (10)/(2)(2×3 + (10 - 1)×2)
+WORK Sum n = 120
+
+## triangle
+WORKQ a=5, b=6, A=50°
+WORK Cosine rule: a² = b² + c² - 2bc cos A
+WORK 5² = 6² + c² - 2×6c cos 50°
+WORK c = 1.8884
+WORK Cosine rule: b² = a² + c² - 2ac cos B
+WORK 6² = 5² + 1.8884² - 2×5×1.8884 cos B
+WORK B = 113.18°
+WORK Angles of a triangle: A + B + C = 180°
+WORK 50° + 113.18° + C = 180°
+WORK C = 16.817°
+WORK Area: Area = (1)/(2)ab sin C
+WORK Area = (1)/(2)×5×6 sin 16.817°
+WORK Area = 4.3398
+WORK c = 5.8251
+WORK Cosine rule: b² = a² + c² - 2ac cos B
+WORK 6² = 5² + 5.8251² - 2×5×5.8251 cos B
+WORK B = 66.817°
+WORK Angles of a triangle: A + B + C = 180°
+WORK 50° + 66.817° + C = 180°
+WORK C = 63.183°
+WORK Area: Area = (1)/(2)ab sin C
+WORK Area = (1)/(2)×5×6 sin 63.183°
+WORK Area = 13.387
+
+## energy on a slope
+WORKQ m=20, g=9.8, u=9, v=4, θ=30°, μ=(√(3))/(49)
+WORK Friction (limiting): F = μmg cos θ
+WORK F = (√(3))/(49)×20×9.8 cos 30°
+WORK F = 6 N
+WORK Height gained: h = d sin θ
+WORK h = d sin 30°
+WORK h = (d)/(2)
+WORK Work-energy: -Fd = (1)/(2)mv² - (1)/(2)mu² + mgh
+WORK -6d = (1)/(2)×20×4² - (1)/(2)×20×9² + 20×9.8×(d)/(2)
+WORK d = (25)/(4) m
+WORK h = (25)/(8) m
+
+## vertical circle
+WORKQ m=0.5, r=2, g=9.8, u=8, T=0
+WORK Height above the lowest point: h = r - r cos θ
+WORK h = 2 - 2 cos θ
+WORK h = 2-2cos(θ)
+WORK Energy: v² = u² - 2gh
+WORK v² = 8² - 2×9.8×(2-2cos(θ))
+WORK v = (√(2480+3920cos(θ)))/(10)
+WORK Newton II towards the centre: T - mg cos θ = (mv²)/(r)
+WORK 0 - 0.5×9.8 cos θ = (0.5×((√(2480+3920cos(θ)))/(10))²)/(2)
+WORK θ = 114.95°
+WORK h = 2.8435 m
+WORK v = 2.8752 m/s
+WORK Least speed for complete circles: u min² = 5gr
+WORK u min² = 5×9.8×2
+WORK u min = −9.8995 m/s
+WORK Rejected: speed < 0
+WORK u min = 9.8995 m/s
+
+## t16 normal find mu and sigma
+WORKQ x₁=5.9, P(X<x₁)=0.6, x₂=6.1, P(X<x₂)=0.8
+WORK Inverse normal: P(Z < z₁) = 0.6, so z₁ = 0.25335
+WORK Inverse normal: P(Z < z₂) = 0.8, so z₂ = 0.84162
+WORK Standardise: x₁ = μ + σz₁, x₂ = μ + σz₂
+WORK 5.9 = μ + 0.25335σ
+WORK 6.1 = μ + 0.84162σ
+WORK Subtract: 6.1 - 5.9 = (0.84162 - 0.25335)σ
+WORK σ = 0.33998
+WORK μ = 5.8139
+
+## normal P from x
+WORKQ x=10, μ=8, σ=2
+WORK Standardise: z = (x-μ)/(σ)
+WORK z = (10-8)/(2)
+WORK z = 1
+WORK P(X < 10) = P(Z < 1) = 0.84134
+
+## normal x from P
+WORKQ P(X<x)=0.975, μ=8, σ=2
+WORK Inverse normal: P(Z < z) = 0.975, so z = 1.96
+WORK Standardise: z = (x-μ)/(σ)
+WORK 1.96 = (x-8)/(2)
+WORK x = 11.92
+

@@ -1,0 +1,8 @@
+build-cg/
+*.g3a
+__pycache__/
+cgos/sim/build/
+cgos/tests/out/
+cgos/tests/conform/
+cgos/tests/ref
+cgos/tests/sim

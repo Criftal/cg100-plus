@@ -1,0 +1,120 @@
+calculate tools 34f368d8e11416ee
+calculate tools, down c94f42bf3c24cd0c
+integration methods popup d4c57bcba934d7fa
+by substitution setup 29c4bdb839d1119b
+by substitution descriptions c588edaf440bb9b2
+by substitution typing 07f4fa20498f7831
+by substitution indefinite d469c8377316a32f
+by substitution definite 12f79dceca0ee5a2
+by substitution definite, FORMAT 53d5c76b8acb8a3f
+by substitution working 3b5695a7a261de86
+by substitution one limit c514e570c5ca03f0
+by substitution missing 0d68d45e2591a53e
+by parts setup 6e23e1255fe16aa8
+by parts descriptions 5213270114e658c6
+by parts indefinite 513a3090407c4e9f
+by parts definite adb5d7666c4abae2
+by parts working ee8bd5d8a7f30294
+match a form setup 7869bd167738ec2d
+match a form descriptions e49f4797ab5cb777
+match a form exact 326d1a14c5f1455b
+match a form K ln A 67dd23799b570fe5
+mean value setup 9fdd94ad223506f3
+mean value descriptions 058ad635ad6e1815
+mean value 90b788eeda125f80
+mean value shown equal 9cb32818fbe16a95
+mean value not equal c2e41667c5415e9d
+rms value e9afb62cd1e3b28a
+rms value, FORMAT 4860b9702846b24e
+expansions popup 21011da88e824afa
+binomial setup b480eba6b4313867
+binomial descriptions 6689b9e0cba2ad2d
+binomial (2+3x) to the 5 92e7b50d25d2bab2
+binomial 6 terms 197c9e9f4f31e0d7
+binomial n=-1/2 4365f9c6e52a0d40
+binomial n=-1/2, FORMAT 5905543fc093c853
+binomial n=-1/2, down 953b5440977653fe
+binomial working 00f22e9da8608e86
+binomial terms 0 4b07abb5216e0747
+one term setup 19f57bda753180b9
+one term descriptions 6e4b0fba95caf501
+one term x squared 022a180076d252f5
+one term working 2ebd6ad2401eacaa
+one term not a power 7f850272d5d651b0
+maclaurin setup 27b6c6c29942e7ea
+maclaurin sin 3x 1a1cbca465b97ac7
+maclaurin up to 5 2ebb465b2abdf50f
+maclaurin working ad7b335a6a612ee0
+known results setup b8bb80fc71103fb3
+known results descriptions cad3846bc36cfc18
+known results ln(1+2x) 0d6b3538fad238da
+known results ln(1+2x), down 8fe93c91ce107fb6
+known results root(1+x) at 0.02 ecdcd673b23a5d31
+known results estimate, FORMAT b57e95cb9889b53b
+r form setup 4974e1c901eb593c
+r form descriptions 1c7fb4255326fe17
+r form choice f1bf5cd16bda0ea1
+r form R sin(x+a) b6114a94ee8706ce
+r form R sin(x+a), FORMAT 921cbc0bc0fd42e7
+r form R sin(x+a), FORMAT, down 43f8583d9db54bb2
+r form R cos(x-a) 68a2fcbddfdba5ad
+r form working 40721f8eb8450923
+show that popup e01c573c891bf885
+show that setup e53b4402c303b519
+show that descriptions 2815070a093ed47a
+show that shown 501dd21cd42f1c10
+show that shown, down dbb92aec91e45efe
+show that not equal e49c04359919a2b1
+identity check setup d15118d679f0a730
+identity check identity 19cdd698677e3f11
+identity check working a386853eb5130f99
+ok pastes the expansion b3426408f2d50c6b
+ok pastes the decimal dada0570df7f3eed
+a+bi tools f6c3df9d5eb79b18
+complex series popup 291a14ac15a4928e
+complex series setup c93f573de817857a
+complex series descriptions fffb372fbe2bc28a
+complex series geometric c1c82a637d0c1308
+complex series working 47085292e7938335
+complex series nCr 874fb1909613c982
+recursion tools 575f917a7a53703c
+series sum setup ed06ea6e1fc2e543
+series sum descriptions e058f4ec11224fe5
+series sum to n b64172c753c3c057
+series sum to 10 7d566e16dc68f9b0
+series sum working f845b895fa8579dc
+series sum missing 2d6ce68aef82adeb
+induction setup 1d26a0dcdcbc958d
+induction descriptions 79e37c3190b50757
+induction proved b8c11d63109dbd17
+induction proved, down f39aded5eeee699a
+induction step fails 8e72bdc03fa1f2bc
+stat calc tools d3a97589ed5de7a8
+linearise setup fa7ad41d4339efcf
+linearise descriptions a99ce3b4c657e195
+linearise model choice 7690a017e9606653
+linearise power 1f67eec29581b4dd
+linearise power working 3040913c61d108b6
+linearise exponential 98d79b18e26acac7
+linearise exponential working db001fa7db446234
+function tools on y= ae95a31843c1e834
+transformation setup 49a184808366044b
+transformation descriptions ab18714bfbf90d54
+transformation choice 2d9ab0c75118dd23
+transformation translation a1478c6424655744
+transformation working 10a8cfc85287c086
+transformation stretch c928f6be134bba4f
+graph solve list 746f14dd5f62a70c
+range setup 0e344dfb13bfdc20
+range descriptions 3c2a28e8f903120b
+range result 1a21252791908e1c
+range working 81e75ddfa1fc983b
+param tools 9d759f7b23235147
+cartesian setup e334bb8af0094baa
+cartesian descriptions ab379e27655b2fd1
+cartesian result 89d5e9e4888b1adf
+cartesian working b57ed4e6f03977fd
+area setup 762f1acbfe8a8168
+area result 38e1dca24c362f2e
+area working 97393b2e75eaec6a
+dy/dx result 8c4d5563e8cbb0e1
