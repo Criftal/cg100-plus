@@ -7,7 +7,7 @@ Hardware background: the cgdoom-cg100 docs (PLATFORM.md, DEVELOPMENT.md).
     lib/           the shared base every add-in is built on (lib/cg.h is the manual)
     lib/tlb/       code-page protection, copied from CGDoom by lib/tlb/port.py (GPL-2.0)
     lib/fonts/     four fonts as PNG grids, made by tools/mkfont.py
-    tools/         mkfont.py (TTF -> font), mkicons.py
+    tools/         mkfont.py (TTF -> font)
 
 ## Build
 
