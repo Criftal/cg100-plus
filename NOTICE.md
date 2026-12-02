@@ -1,7 +1,7 @@
 # Licences
 
 CG100+ and the add-in base (everything here unless a file or folder says otherwise) are free software under the
-**GNU Lesser General Public License v3.0 or later** (COPYING.LESSER, which builds on COPYING, the GPL v3).
+**GNU Lesser General Public License v3.0 or later** (LICENSE, which builds on COPYING, the GPL v3).
 
 Exceptions:
 - `lib/tlb/` is copied from CGDoom's CG100 port (Sasha Cheparukhin) and stays under its own licence, **GPL-2.0**
