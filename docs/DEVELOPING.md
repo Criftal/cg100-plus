@@ -3,23 +3,21 @@
 For the fx-CG100: OS 02.20, MPM 1.1 (`mpm.bin` built from the MPM source).
 Hardware background: the cgdoom-cg100 docs (PLATFORM.md, DEVELOPMENT.md).
 
+    cgos/          CG100+ (src, assets, simulator, screen tests)
     lib/           the shared base every add-in is built on (lib/cg.h is the manual)
     lib/tlb/       code-page protection, copied from CGDoom by lib/tlb/port.py (GPL-2.0)
     lib/fonts/     four fonts as PNG grids, made by tools/mkfont.py
-    hello/         the smallest add-in
-    demo/          BaseTest: one screen per piece of the base
-    tools/         mkfont.py (TTF -> font), mkassets.py (placeholder icons and sprites)
+    tools/         mkfont.py (TTF -> font), mkicons.py
 
 ## Build
 
-    ./build.sh demo                 # -> demo/BaseTest.g3a
-    ./new-addin.sh chess Chess      # new add-in from hello/
+    ./build.sh cgos                 # -> cgos/CGOS.g3a
 
 Toolchain: the cgdoom-cg100 toolchain (sh-elf-gcc 16.2, fxSDK, the CG100 gint fork).
 
 ## Put it on the calculator
 
-    cg100-push demo/BaseTest.g3a
+    cg100-push cgos/CGOS.g3a
     cg100-rm Old.g3a
 
 Calculator plugged in, USB flash drive mode. Both copy/delete, sync and eject.
@@ -48,7 +46,7 @@ a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still don
   with a checksum.
 - Images: put a PNG in the add-in's `assets/`, list it under `ASSETS` in `CMakeLists.txt`,
   declare `extern bopti_image_t img_<name>;`, draw with `dimage` / `dsubimage` (gint).
-  `assets/fxconv-metadata.txt` in demo/ is the pattern to copy. 1-bit transparency.
+  1-bit transparency.
 - Emergency exit from any add-in: hold SHIFT + 7 + 3 + AC for 2 s.
 - Safe start: hold DEL while launching (no page pinning).
 

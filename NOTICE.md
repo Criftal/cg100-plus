@@ -11,7 +11,6 @@ Exceptions:
   **not** covered by the LGPL. They're here so CG100+ can match the real calculator.
 - The OS fonts are not included: CG100+ reads them from the calculator's own flash at run time. The simulator needs
   your own OS image (`CG100_OS=path/to/os-2.20.bin`), which is not included either.
-- `badapple/` plays the Bad Apple!! video (ZUN / Alstroemeria Records / Anira); the video data is not included.
 
 CASIO, fx-CG100, ClassWiz and Graph Math+ are trademarks of CASIO COMPUTER CO., LTD. This project is not affiliated
 with or endorsed by CASIO.
