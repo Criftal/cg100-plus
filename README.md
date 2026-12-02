@@ -1,84 +1,69 @@
+<div align="center">
+
 # CG100+
 
-A pixel-exact rebuild of the CASIO fx-CG100 OS (02.20) as an add-in, with A-level maths tools added inside the apps
-(exact answers, Working, A-level setups in Equation, Graph&Table, Statistics, Distribution, Recursion ...).
-Off with the + toggle in SETTINGS, it behaves like the stock calculator. For revision and homework; add-ins don't run
-in Exam Mode.
+**The fx-CG100 OS, rebuilt as an add-in, with A-level maths added inside the apps.**
 
-Runs on a jailbroken fx-CG100 / Graph Math+ (MPM add-in menu). The easy way to install it is the Casio Unlocked app:
-https://casio-unlocked.pages.dev
+<img src="docs/img/home.png" width="600" alt="HOME screen">
 
-Licence: LGPL-3.0-or-later, with exceptions listed in NOTICE.md.
+[Install with Casio Unlocked](https://casio-unlocked.pages.dev) · [Notice](NOTICE.md) · [Developing](docs/DEVELOPING.md)
 
----
+</div>
 
-# fx-CG100 add-ins
+CG100+ redraws CASIO's OS 02.20 pixel for pixel, so the apps, menus and keys work the way they already do.
+On top of that it adds exact answers, step-by-step Working, and A-level setups in the apps you already use.
+Turn the + off in SETTINGS and it behaves like the stock calculator.
 
-For the fx-CG100: OS 02.20, MPM 1.1 (`mpm.bin` built from `~/dev/mpm-0220`).
-Hardware background: `~/dev/cgdoom-cg100/docs/PLATFORM.md` and `DEVELOPMENT.md`.
+For revision and homework. Add-ins don't run in Exam Mode.
 
-    lib/           the shared base every add-in is built on (lib/cg.h is the manual)
-    lib/tlb/       code-page protection, copied from CGDoom by lib/tlb/port.py (GPL-2.0)
-    lib/fonts/     four fonts as PNG grids, made by tools/mkfont.py
-    hello/         the smallest add-in
-    demo/          BaseTest: one screen per piece of the base
-    tools/         mkfont.py (TTF -> font), mkassets.py (placeholder icons and sprites)
+## Screens
 
-## Build (Threadripper)
+<table>
+<tr>
+<td width="50%"><img src="docs/img/integrate.png" alt="Integration"><br>Integrals with an exact answer.</td>
+<td width="50%"><img src="docs/img/binomial.png" alt="Binomial expansion"><br>Binomial expansion with its range of validity.</td>
+</tr>
+<tr>
+<td><img src="docs/img/trig-working.png" alt="Trig solve working"><br>Trig equations, every root in the interval, with Working.</td>
+<td><img src="docs/img/graph.png" alt="Graph maximum"><br>Graph solve gives exact coordinates.</td>
+</tr>
+<tr>
+<td><img src="docs/img/ztest.png" alt="Z test"><br>Hypothesis tests end with a written conclusion.</td>
+<td><img src="docs/img/normal.png" alt="Normal mean and sd"><br>Find μ and σ from two Normal values.</td>
+</tr>
+<tr>
+<td><img src="docs/img/search.png" alt="Search"><br>Search every command from one key.</td>
+<td></td>
+</tr>
+</table>
 
-    ./build.sh demo                 # -> demo/BaseTest.g3a
-    ./new-addin.sh chess Chess      # new add-in from hello/
+## What's added
 
-Toolchain: `~/dev/cgdoom-cg100/toolchain` (sh-elf-gcc 16.2, fxSDK, the CG100 gint fork).
+- Exact answers: fractions, surds, π
+- Show Working on results
+- Equation: trig solve beside Solver, Polynomial and Simultaneous
+- Graph&Table: exact roots, max/min, intersections
+- Statistics and Distribution: tests with conclusions, inverse Normal setups
+- Recursion: A-level sequences and series
+- Calculus: differentiate, integrate, binomial and Maclaurin series
+- CAS commands: simplify, expand, factorise
+- Degree by default, Radian on a toggle
 
-## Put it on the calculator (HP laptop)
+## Install
 
-    cg100-push desktop:dev/cg100-addins/demo/BaseTest.g3a
-    cg100-rm Old.g3a
+Needs a jailbroken fx-CG100 / Graph Math+ with the MPM add-in menu.
 
-Calculator plugged in, USB flash drive mode. Both copy/delete, sync and eject.
-Then HOME, TOOLS, pick the add-in, EXE.
+1. Get the [Casio Unlocked](https://casio-unlocked.pages.dev) app. It jailbreaks the calculator and installs CG100+.
+2. Plug the calculator in. The app keeps CG100+ up to date.
+3. On the calculator: HOME, TOOLS, CG100+, EXE.
 
-## Drive a running add-in from the laptop
+## Build from source
 
-    cg100-remote shot                    # screenshot of the calculator -> PNG path
-    cg100-remote DOWN DOWN OK shot=x.png # press keys in turn, then a screenshot
-    cg100-remote hold=RIGHT:800 wait=500 # hold a key, pause
-    cg100-remote keys                    # the key names
+Toolchain, simulator and screen tests: [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
-Works in every add-in built on the base while it runs with the cable in (cg_init() opens
-the link; DEL at launch or `cg_remote = false` skips it). It cannot start an add-in or copy
-a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still done by hand.
+    cgos/tests/run.sh        # build the simulator, compare every screen suite
 
-## What the base gives an add-in (lib/cg.h)
+## Licence
 
-- `cg_init()` / `cg_quit()`: calculator check, code-page protection, a millisecond clock.
-- Keys: `keys_update()` once a frame, then `key_down`, `key_pressed`, `key_released`,
-  `key_repeat`; `key_wait()` for menus.
-- Text: `font_s`, `font_m`, `font_l`, `font_mono` with Greek and maths symbols;
-  `text`, `text_center`, `text_right`, `text_wrap`.
-- Screens: `ui_frame`, `ui_hint`, `ui_menu`, `ui_message`, `ui_confirm`.
-- Files: `file_read`, `file_write`, `file_size`, `file_delete`; `save_read` / `save_write`
-  with a checksum.
-- Images: put a PNG in the add-in's `assets/`, list it under `ASSETS` in `CMakeLists.txt`,
-  declare `extern bopti_image_t img_<name>;`, draw with `dimage` / `dsubimage` (gint).
-  `assets/fxconv-metadata.txt` in demo/ is the pattern to copy. 1-bit transparency.
-- Emergency exit from any add-in: hold SHIFT + 7 + 3 + AC for 2 s.
-- Safe start: hold DEL while launching (no page pinning).
-
-## Rules that differ from fx-CG50 guides
-
-- Old fx-CG50 `.g3a` files do not run. Only add-ins built with this gint fork do.
-- Quit by returning from `main()`. Never `gint_osmenu()`, `gint_poweroff()`,
-  `gint_set_quit_handler()`, and never gint's `getkey()` / `keydown()`.
-- Screen 396 x 224, colours RGB565: `C_RGB(r, g, b)`, each 0-31.
-- Keep big arrays out of globals: static data shares 512 KiB with gint. `malloc` them
-  (about 6 MiB free).
-- File calls hand control to the OS: never per frame. Redraw the whole screen afterwards.
-- 16/32-bit reads from odd addresses crash (address error).
-- Binary limit 2 MiB. File names 8.3.
-
-## Licence note
-
-`lib/tlb/` comes from CGDoom (GPL-2.0), so an add-in that links this base is GPL-2.0 if it
-is ever given to someone else. For add-ins that stay on your own calculator it changes nothing.
+LGPL-3.0-or-later. Exceptions (lib/tlb is GPL-2.0, CASIO screen assets, fonts and the OS image not included) are in [NOTICE.md](NOTICE.md).
+Not affiliated with or endorsed by CASIO.
