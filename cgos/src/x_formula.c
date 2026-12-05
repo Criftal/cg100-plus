@@ -1953,11 +1953,27 @@ static double sols[XF_SOLS][XF_MAXF];
 static double asked[XF_MAXF];           /* the values it was solved from */
 static int nsols, sol_at;
 
+/* G1: bit i: probability row i says P(X>x) ("greater than", picked with OK on the row). The solver
+   always works with P(X<x): such a value goes in as 1-p and its result comes out as 1-p */
+static uint16_t gt[XF_NFORMS];
+static bool is_gt(int i) { return form->f[i].range == XF_PROB && (gt[form - xf_forms] >> i & 1); }
+
+/* field i's name as shown: a "greater than" row reads P(X>x) */
+static char const *fname(int i)
+{
+    static char flip[XF_MAXF][16];
+    char const *s = form->f[i].name;
+    if(!is_gt(i) || strlen(s) >= sizeof flip[i]) return s;
+    char *t = strcpy(flip[i], s), *lt = strchr(t, '<');
+    if(lt) *lt = '>';
+    return t;
+}
+
 /* "s=" at x; returns where the value goes */
 static int put_name(int x, int y, uint16_t fg, int i)
 {
     /* a narrow subscript (wherever it is in the name) takes 6 px less */
-    char const *name = form->f[i].name;
+    char const *name = fname(i);
     char part[24];
     while(*name) {
         char const *s1 = strstr(name, "\xe5\xd1"), *s2 = strstr(name, "\xe5\xd2"), *s3 = strstr(name, "\xe5\xd3");
@@ -2099,8 +2115,13 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
         if(lit) pencil_at(y);
     }
     if(edit && edit_y) draw_typed(edit, cur_, edit_x, edit_y - extra / 2, 24 + extra);
+    /* G1: a probability row lit: how to say the other way, in the question's words (DEL works as on any row) */
+    if(!edit && line < form->nf && form->f[line].range == XF_PROB) {
+        eq_bar(36, 1, 232, 22, OS_WHITE);
+        eq_put(40, 3, OSF_MENU, OS_BLACK, is_gt(line) ? "[OK]: less than" : "[OK]: greater than");
+    }
     /* UX5: a filled field lit: the status bar row says how to make it the unknown */
-    if(!edit && line < form->nf && (cs[line] || !isnan(cv[line]))) {
+    else if(!edit && line < form->nf && (cs[line] || !isnan(cv[line]))) {
         eq_bar(36, 1, 232, 22, OS_WHITE);
         eq_put(40, 3, OSF_MENU, OS_BLACK, "[DEL]: make unknown");
     }
@@ -2251,8 +2272,8 @@ static char const *const descs[XF_NFORMS] = {
     /* circular */ "mass|radius of the circle|speed|angular speed|acceleration, towards the centre|resultant force, towards the centre|time for one revolution",
     /* elastic */ "modulus of elasticity|natural length|extension beyond the natural length|tension|elastic potential energy stored|stiffness \xe6\x4a/l",
     /* shm */ "acceleration = -\xe6\x58\xe5\xc2x|period: time for one oscillation|amplitude|displacement from the centre|speed at x|greatest speed, at the centre|greatest acceleration, at the ends",
-    /* normal 1 */ "a value of X|probability that X is less than x|standardised value of x, (x-\xe6\x4b)/\xe6\x51|mean|standard deviation",
-    /* normal 2 */ "first value of X|probability that X is less than x\xe5\xd1 (for more than, 1 minus it)|standardised value of x\xe5\xd1|second value of X|probability that X is less than x\xe5\xd2|standardised value of x\xe5\xd2|mean|standard deviation",
+    /* normal 1 */ "a value of X|probability that X is less than x ([OK]: greater than)|standardised value of x, (x-\xe6\x4b)/\xe6\x51|mean|standard deviation",
+    /* normal 2 */ "first value of X|probability that X is less than x\xe5\xd1 ([OK]: greater than)|standardised value of x\xe5\xd1|second value of X|probability that X is less than x\xe5\xd2 ([OK]: greater than)|standardised value of x\xe5\xd2|mean|standard deviation",
     /* ap */ "first term|common difference|number of terms|the nth term|sum of the first n terms",
     /* gp */ "first term|common ratio|number of terms|the nth term|sum of the first n terms|sum to infinity; only when r is between -1 and 1",
     /* triangle */ "side opposite angle A|side opposite angle B|side opposite angle C|angle A, in degrees|angle B, in degrees|angle C, in degrees|area of the triangle",
@@ -2372,7 +2393,6 @@ static void fd_label(double x, double y, char const *s, bool field)
 {
     eq_put((int)lround(x), (int)lround(y), OSF_MENU, field ? EQ_BLUE : OS_BLACK, s);
 }
-static char const *fname(int i) { return form->f[i].name; }
 /* a field's name centred at (x, y) */
 static void fd_name(double x, double y, int i)
 {
@@ -2678,7 +2698,7 @@ static void make_question(void)
         if(!cs[i] && cv[i] == 0 && form->f[i].def == XF_ZERO) continue;     /* (a 0 the form starts with) */
         if(!first) m2_insert_string(&c, ", ");
         first = false;
-        m2_insert_string(&c, form->f[i].name);
+        m2_insert_string(&c, fname(i));
         m2_insert_char(&c, '=');
         if(cs[i]) {
             expr_t *v = m2_copy(cs[i], NULL, 0);
@@ -2726,7 +2746,14 @@ static void normal_work(int f)
     int M = pairs == 1 ? 3 : 6, SG = M + 1;
     for(int k = 0; k < pairs; k++)                  /* z from a probability: the inverse normal */
         if(given(P[k]) && !given(Z[k])) {
-            nw_s("P(Z < "); nw_s(form->f[Z[k]].name); nw_s(") = "); nw_f(P[k], false);
+            double p = nw_val(P[k]);
+            if(is_gt(P[k])) {                       /* G1: "greater than": the table needs P(X<x) */
+                nw_s("P(X > "); nw_f(X[k], !given(X[k])); nw_s(") = "); nw_v(p);
+                nw_s(", so P(X < "); nw_f(X[k], !given(X[k])); nw_s(") = 1 - "); nw_v(p); nw_s(" = "); nw_v(1 - p);
+                nw_line("");
+                p = 1 - p;
+            }
+            nw_s("P(Z < "); nw_s(form->f[Z[k]].name); nw_s(") = "); nw_v(p);
             nw_s(", so "); nw_s(form->f[Z[k]].name); nw_s(" = "); nw_f(Z[k], false);
             nw_line("Inverse normal:");
         }
@@ -2741,8 +2768,10 @@ static void normal_work(int f)
         for(int i = 0; i < form->nf; i++)
             if(!given(i) && i != P[0] && (i != Z[0] || zfound)) { nw_s(form->f[i].name); nw_s(" = "); nw_v(nw_val(i)); nw_line(""); }
         if(!given(P[0])) {
-            nw_s("P(X < "); nw_f(X[0], false); nw_s(") = P(Z < "); nw_f(Z[0], false); nw_s(") = "); nw_f(P[0], false);
+            double p = nw_val(P[0]), lt = is_gt(P[0]) ? 1 - p : p;
+            nw_s("P(X < "); nw_f(X[0], false); nw_s(") = P(Z < "); nw_f(Z[0], false); nw_s(") = "); nw_v(lt);
             nw_line("");
+            if(is_gt(P[0])) { nw_s("P(X > "); nw_f(X[0], false); nw_s(") = 1 - "); nw_v(lt); nw_s(" = "); nw_v(p); nw_line(""); }
         }
         return;
     }
@@ -2796,7 +2825,7 @@ static void name_list(char *t, int size, char const *head, uint32_t bits, bool g
         if(!(bits >> i & 1)) continue;
         if(given && (cs[i] ? false : isnan(cv[i]) || cv[i] == 0 || (form->f[i].def == XF_NINE8 && cv[i] == 9.8))) continue;
         int was = l;
-        l += snprintf(t + l, size - l, "%s%s", first ? "" : ", ", form->f[i].name);
+        l += snprintf(t + l, size - l, "%s%s", first ? "" : ", ", fname(i));
         if(l >= size || os_text_width(OSF_MENU, t) > maxw) {
             if(was + 4 < size) { strcpy(t + was, first ? "" : ", ..."); }
             return;
@@ -2815,7 +2844,7 @@ static void why_message(int rc, int n)
     char l2[96] = "", l3[96] = "";
     int f = form - xf_forms, maxw = 278;
     if(rc == XF_RANGE) {
-        snprintf(l2, sizeof l2, "%s %s", form->f[n].name, range_words[form->f[n].range]);
+        snprintf(l2, sizeof l2, "%s %s", fname(n), range_words[form->f[n].range]);
         eq_error("Range ERROR", l2, draw_form);
         return;
     }
@@ -2845,9 +2874,9 @@ static void why_message(int rc, int n)
     int u = xf_why_field;
     if(u >= 0 && isfinite(xf_why_val)) {
         ev_num_text(xf_why_val, 5, '\x87', a, sizeof a);
-        snprintf(num, sizeof num, "%s=%s%s", form->f[u].name, a, !strcmp(form->f[u].unit, DEG) ? "\x9c" : "");
+        snprintf(num, sizeof num, "%s=%s%s", fname(u), a, !strcmp(form->f[u].unit, DEG) ? "\x9c" : "");
     }
-    else if(u >= 0) snprintf(num, sizeof num, "no %s fits", form->f[u].name);
+    else if(u >= 0) snprintf(num, sizeof num, "no %s fits", fname(u));
     else {
         ev_num_text(xf_why_lhs, 5, '\x87', a, sizeof a);
         ev_num_text(xf_why_rhs, 5, '\x87', b, sizeof b);
@@ -2855,6 +2884,14 @@ static void why_message(int rc, int n)
     }
     snprintf(l2, sizeof l2, "%s: %s", lab, num);
     uint32_t bits = xf_why_uses & ~(u >= 0 ? 1u << u : 0);
+    if(f == XF_NORMAL1 || f == XF_NORMAL2) {
+        /* G1: a z comes from the probability row above it, and "less than" for "greater than" is the slip
+           to look for: name the probability rows typed, not the x's */
+        uint32_t pb = 0;
+        for(int i = 0; i + 1 < form->nf; i++)
+            if(form->f[i].range == XF_PROB && (bits >> (i + 1) & 1) && !isnan(cv[i])) pb |= 1u << i;
+        if(pb) bits = pb;
+    }
     if(os_text_width(OSF_MENU, l2) > maxw) {           /* the numbers on the next line */
         snprintf(l2, sizeof l2, "%s:", lab);
         char head[64];
@@ -2863,7 +2900,7 @@ static void why_message(int rc, int n)
     }
     else if(u >= 0 && isfinite(xf_why_val) && form->f[u].range != XF_ANY) {
         char head[80];
-        snprintf(head, sizeof head, "Needs %s%s: check ", form->f[u].name, range_short[form->f[u].range]);
+        snprintf(head, sizeof head, "Needs %s%s: check ", fname(u), range_short[form->f[u].range]);
         name_list(l3, sizeof l3, head, bits, true, maxw);
         if(os_text_width(OSF_MENU, l3) > maxw) name_list(l3, sizeof l3, "Check ", bits, true, maxw);
     }
@@ -2884,20 +2921,29 @@ static bool execute(void)
     free(work_rows);
     work_rows = NULL;
     work_n = 0;
+    /* G1: the solver works with P(X<x): a "greater than" value goes in as 1-p (and comes out so, below) */
+    double kn[XF_MAXF];
+    memcpy(kn, cv, sizeof kn[0] * form->nf);
+    for(int i = 0; i < form->nf; i++) if(is_gt(i) && !isnan(kn[i])) kn[i] = 1 - kn[i];
     if(letters) {
         /* PG01: letters in a field: solved exactly, results drawn now
            (the CAS's trees live until its next reset) */
         static char buf[XF_MAXF][160];
         char const *txt[XF_MAXF] = { 0 };
-        for(int i = 0; i < form->nf; i++) if(cs[i]) { m2_to_ascii(cs[i], buf[i], sizeof buf[i]); txt[i] = buf[i]; }
+        for(int i = 0; i < form->nf; i++) if(cs[i]) {
+            int g = is_gt(i);               /* G1: 1-(p) */
+            m2_to_ascii(cs[i], buf[i] + 3 * g, sizeof buf[i] - 4 * g);
+            if(g) { memcpy(buf[i], "1-(", 3); strcat(buf[i], ")"); }
+            txt[i] = buf[i];
+        }
         uint16_t out[XF_SOLS][XF_MAXF];
         cas_work_reset();
-        rc = xf_solve_sym(form - xf_forms, cv, txt, out, &n);
+        rc = xf_solve_sym(form - xf_forms, kn, txt, out, &n);
         bool only_exact = true;             /* UX4: exact values, no letters: the number search if this fails */
         for(int i = 0; i < form->nf; i++) if(cs[i] && isnan(cv[i])) only_exact = false;
         if(rc != XF_OK && only_exact) {
             sym_result = false;
-            rc = xf_solve_any(form - xf_forms, cv, sols, &n);
+            rc = xf_solve_any(form - xf_forms, kn, sols, &n);
             goto solved;
         }
         if(rc == XF_OK) take_work();
@@ -2906,6 +2952,7 @@ static bool execute(void)
                 for(int i = 0; i < form->nf; i++) {
                     if(cs[i] || !isnan(cv[i])) continue;
                     if(!out[k][i]) { sols[k][i] = NAN; continue; }
+                    if(is_gt(i)) { sols[k][i] = 1 - cas_eval(out[k][i], NULL); continue; }     /* G1: as a number */
                     res_e[k][i] = m2_new(NULL, 0, false);
                     cas_show_lower = true;
                     cas_show(out[k][i], res_e[k][i]);
@@ -2923,10 +2970,12 @@ static bool execute(void)
                     }
                 }
     }
-    else rc = xf_solve_any(form - xf_forms, cv, sols, &n);
+    else rc = xf_solve_any(form - xf_forms, kn, sols, &n);
 solved:
     res_dec = false;
     if(rc == XF_OK) {
+        for(int k = 0; k < n && !sym_result; k++)
+            for(int i = 0; i < form->nf; i++) if(is_gt(i) && !isnan(sols[k][i])) sols[k][i] = 1 - sols[k][i];
         memcpy(asked, cv, sizeof asked[0] * form->nf);
         for(int i = 0; i < form->nf; i++) if(cs[i]) asked[i] = 0;     /* given, in letters */
         res_first = 0;
@@ -3048,6 +3097,23 @@ static bool enter(int first)
     return home;
 }
 
+/* G1: OK on a probability row: "less than" or "greater than", picked from a list as on Distribution's
+   Tail row (the value typed stays) */
+static void pick_side(int i)
+{
+    char lt[32], gr[32];
+    snprintf(lt, sizeof lt, "%s: less than", form->f[i].name);
+    snprintf(gr, sizeof gr, "%s: greater than", form->f[i].name);
+    char *c = strchr(gr, '<');
+    if(c) *c = '>';
+    bool g = is_gt(i);
+    popitem_t it[2] = { { lt, NULL, g ? 0 : POP_CHECK }, { gr, NULL, g ? POP_CHECK : 0 } };
+    int r = popup_list("Probability", it, 2, g, draw_form);
+    if(r < 0) return;
+    int f = form - xf_forms;
+    gt[f] = r ? gt[f] | 1u << i : gt[f] & ~(1u << i);
+}
+
 /* One form until it is left. True: HOME */
 void xform_load(void), xform_save(void), xfb_load(void), xfb_save(void);     /* SAVE1: at the ends of this file and x_freebody.c */
 
@@ -3058,6 +3124,7 @@ static bool run_form(int which)
     cs = sym_e[which];
     if(!(filled >> which & 1)) {
         filled |= 1 << which;
+        gt[which] = 0;
         for(int i = 0; i < form->nf; i++) {
             int d = form->f[i].def;
             cv[i] = d == XF_ZERO ? 0 : d == XF_NINE8 ? 9.8 : NAN;
@@ -3102,6 +3169,7 @@ static bool run_form(int which)
         }
         else if(k == K_EXE) line++;            /* UX8: one EXE flow: EXE moves down (the last field to Execute) */
         else if(k == K_DEL || k == K_AC) { cv[line] = NAN; if(cs[line]) m2_free(cs[line]); cs[line] = NULL; }
+        else if(k == K_OK && form->f[line].range == XF_PROB) pick_side(line);     /* G1 (RIGHT still edits) */
         else if(k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
         else if(eq_types_something(k) || field_starts(k)) { if(enter(k)) return true; }
     }
@@ -3154,7 +3222,7 @@ bool x_formula_menu(void (*behind)(void))
    expression) and which forms have been filled with their defaults. Read the
    first time a form opens, written each time one is left. */
 #include "vars.h"
-#define XF_STATE 1
+#define XF_STATE 2      /* G1: 2 adds the probability rows' "greater than" bits; a version 1 record still loads */
 static bool xf_loaded;
 
 void xform_save(void)
@@ -3166,6 +3234,7 @@ void xform_save(void)
     vp_i32(&w, (int32_t)filled);
     for(int f = 0; f < XF_NFORMS; f++)
         for(int i = 0; i < XF_MAXF; i++) { vp_d(&w, val[f][i]); vp_expr(&w, sym_e[f][i]); }
+    for(int f = 0; f < XF_NFORMS; f++) vp_u16(&w, gt[f]);
     vp_end(&w, VA_APP_XFORM);
 }
 
@@ -3174,19 +3243,23 @@ void xform_load(void)
     if(xf_loaded) return;
     xf_loaded = true;
     vread_t r;
-    if(!vr_begin(&r, VA_APP_XFORM, XF_STATE)) return;
+    int ver = vr_begin(&r, VA_APP_XFORM, XF_STATE) ? XF_STATE : vr_begin(&r, VA_APP_XFORM, 1) ? 1 : 0;
+    if(!ver) return;
     if(vr_u8(&r) != XF_NFORMS || vr_u8(&r) != XF_MAXF) return;
     uint32_t fl = (uint32_t)vr_i32(&r);
     double *v = malloc(sizeof val);
     expr_t **e = calloc(XF_NFORMS * XF_MAXF, sizeof *e);
     if(!v || !e) { free(v); free(e); return; }
     for(int k = 0; k < XF_NFORMS * XF_MAXF && !r.bad; k++) { v[k] = vr_d(&r); e[k] = vr_expr(&r); }
+    uint16_t g[XF_NFORMS] = { 0 };
+    for(int f = 0; ver >= 2 && f < XF_NFORMS; f++) g[f] = vr_u16(&r);
     if(!vr_done(&r)) {
         for(int k = 0; k < XF_NFORMS * XF_MAXF; k++) if(e[k]) m2_free(e[k]);
         free(v); free(e);
         return;
     }
     filled = fl;
+    memcpy(gt, g, sizeof gt);
     for(int f = 0; f < XF_NFORMS; f++)
         for(int i = 0; i < XF_MAXF; i++) {
             val[f][i] = v[f * XF_MAXF + i];

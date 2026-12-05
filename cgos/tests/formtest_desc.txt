@@ -238,7 +238,7 @@ amax: greatest acceleration, at
 x: a value of X
 
 P(X<x): probability that X is less
-  than x
+  than x ([OK]: greater than)
 
 z: standardised value of x,
   (x-\xe6K)/\xe6Q
@@ -250,15 +250,14 @@ z: standardised value of x,
 x\xe5\xd1: first value of X
 
 P(X<x\xe5\xd1): probability that X is less
-  than x\xe5\xd1 (for more than, 1 minus
-  it)
+  than x\xe5\xd1 ([OK]: greater than)
 
 z\xe5\xd1: standardised value of x\xe5\xd1
 
 x\xe5\xd2: second value of X
 
 P(X<x\xe5\xd2): probability that X is less
-  than x\xe5\xd2
+  than x\xe5\xd2 ([OK]: greater than)
 
 z\xe5\xd2: standardised value of x\xe5\xd2
 
