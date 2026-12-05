@@ -13,7 +13,8 @@ Hardware background: the cgdoom-cg100 docs (PLATFORM.md, DEVELOPMENT.md).
 
     ./build.sh cgos                 # -> cgos/CGOS.g3a
 
-Toolchain: the cgdoom-cg100 toolchain (sh-elf-gcc 16.2, fxSDK, the CG100 gint fork).
+Toolchain: the cgdoom-cg100 toolchain (sh-elf-gcc 16.2, fxSDK, the CG100 gint fork). On Linux x86_64,
+`tools/get-toolchain.sh` downloads it prebuilt. Rules and checks for changes: ../AGENTS.md.
 
 ## Put it on the calculator
 

@@ -1,0 +1,29 @@
+name: build
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq cmake make gcc python3-pil libpng16-16t64
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/share/cg100-toolchain
+          key: cg100-toolchain-${{ hashFiles('tools/get-toolchain.sh') }}
+      - name: Toolchain
+        run: tools/get-toolchain.sh
+      - name: Build CGOS.g3a
+        run: ./build.sh cgos
+      - name: Build the simulator
+        run: cgos/sim/build.sh
+      - name: Size and printf checks
+        run: |
+          s=$(stat -c %s cgos/CGOS.g3a); echo "CGOS.g3a $s bytes"
+          [ "$s" -le 2097152 ] || { echo "::error::CGOS.g3a is over 2 MiB"; exit 1; }
+          if grep -rnE 'printf *\([^;]*"[^"]*%[-+ #0]*([0-9]*\.)?\*' lib cgos/src --include=*.c --include=*.h; then
+            echo "::error::starred printf width/precision: fxlibc doesn't support it"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CGOS.g3a
+          path: cgos/CGOS.g3a
