@@ -150,7 +150,7 @@ lines = [f for fs in FORMS for f in fs]
 BAD = [  # wrong count or shape: an Argument ERROR that says what it wants
     'circle3(1,2,3)', 'circle3((1,2),(3,4))', 'circle3((1,2),(3,4),(5,6),(7,8))', 'circle3((1,2,3),(3,4),(5,6))', 'circle3((1,2),5,(3,4))',
     'circle3()', 'circle3((1,2),,(3,4))', 'dtable(1,2)', 'dtable((1,2,3))', 'mdet((1,2))', 'mdet(5)', 'minv((1,2),(3,4))',
-    'vangle((1,2,3))', 'vangle(1,2)', 'vmeet((1,2,3),(1,0,1))', 'vplane((1,0,0),(0,1,0))', 'vtri((0,0),(1,1))', 'linmodel(1,2,3)',
+    'vangle((1,2,3))', 'vangle(1,2)', 'vmeet((1,2,3),(1,0,1))', 'vplane((1,0,0),(0,1,0))', 'vtri((0,0),(1,1))', 'linmodel(1,(1,2))',
     'expand((1,2))', 'expand(x,2)', 'diff()', 'integrate(x,x,0,1,2)', 'solve()', 'trap(x^(2),0,1)', 'showthat(x)', 'statpts((1,2))',
     'induct(R)', 'compose(x)', 'signchange(x^(2)-2,1)', 'binomtest(3,20)', 'factorthm(x^(2)-1)', 'leastn(0.2)',
 ]

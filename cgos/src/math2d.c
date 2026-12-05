@@ -94,6 +94,7 @@ static uint32_t const over_cursor[22] = {0x78000000,0x78000000,0x78000000,0x7800
 
 void m2_clip(int y0, int y1) { clip0 = y0; clip1 = y1; }
 void m2_clip_x(int x0, int x1) { clipx0 = x0; clipx1 = x1; }
+void m2_clip_get(int *y0, int *y1, int *x0, int *x1) { *y0 = clip0; *y1 = clip1; *x0 = clipx0; *x1 = clipx1; }
 
 static void px(int x, int y)
 {

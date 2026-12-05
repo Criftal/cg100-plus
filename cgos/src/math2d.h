@@ -90,6 +90,7 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c);
 /* Only rows y0..y1 are drawn from now on (screen rows, 0 = top) */
 void m2_clip(int y0, int y1);
 void m2_clip_x(int x0, int x1);
+void m2_clip_get(int *y0, int *y1, int *x0, int *x1);      /* PERF2: the clips now (to put them back) */
 /* Set by m2_draw: the x at which it drew the cursor */
 extern int m2_cursor_x;
 /* ARR1: INS (SHIFT DEL) is armed in Calculate for the next key (Math input, OS 02.20): the

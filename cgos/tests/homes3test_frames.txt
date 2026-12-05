@@ -1,15 +1,15 @@
-type list: Differential Equation lit ebf9c439b1250cc1
-DE popup cc501fdacb589c9b
+type list: Differential Equation lit 4bbe82d6bd689abc
+DE popup 0eb2323f1037da7b
 first order setup d8053207816842ad
 first order tools 48e95d4a9f653b3b
 first order descriptions 7318a92480d575f0
 first order typing 176f1b481b75ba8a
 first order filled 638037f52ee1a145
-first order separable, from (0, 2) d19074e9e6044929
-first order separable, general bed00fad09dd626f
-first order linear, general e1bfd967a78bee52
-first order linear, general, down e1bfd967a78bee52
-first order result tools 7baa3e660063c91a
+first order separable, from (0, 2) 41ae6af3d9915d2e
+first order separable, general 9dfce2247b52fa63
+first order linear, general 48caad88a5de8820
+first order linear, general, down 48caad88a5de8820
+first order result tools 37e924d4eccea740
 first order working fdb995b08f13d862
 first order linear working 74da7a0bb0bbdeaf
 first order missing 07350382c71b52dd
@@ -17,18 +17,18 @@ first order x without y 14038d091e5965cf
 second order setup 891efd208ee4755e
 second order setup, down 271232901b783b74
 second order descriptions 562b45df5551d10f
-second order general c673feeedeace655
-second order with conditions e52b88f15e373c15
-second order with conditions, FORMAT 69bbb90b72aa7baa
+second order general 69309d4db6035405
+second order with conditions b295fc4d62f6aad6
+second order with conditions, FORMAT e5f3a79eb7d9a702
 second order working c5011eb2602ffe9f
-second order complex roots 91a71e3bb94bfcd4
-second order repeated root, sin x 26a08d4e7d6679e6
-second order letter K f72d58f0f13638bf
+second order complex roots 84486f0d8455d089
+second order repeated root, sin x d306df06f1f9072d
+second order letter K 6de5f006b5af375a
 second order y without dy/dx c82e795ddb43c92c
 two equations setup c776c0dd36ef6bd7
 two equations descriptions f8f7ba6a0ff6a8d8
-two equations general 2d6fee1e18c805fe
-two equations from (1, 0) ccfd9dc0e6f24cf4
+two equations general ac802e8e53c87dac
+two equations from (1, 0) 747ecfa636df0793
 two equations working 8b1992684fa0ef50
 two equations not linear 92126fcb1d42b8b5
 form a DE popup 9ad7808b66ffa608
@@ -36,31 +36,31 @@ proportional setup bc42feb8a0f74cb0
 proportional descriptions 3d91bfb678fef753
 proportional rate choice 6cffd33595a785e9
 proportional filled 83dd572d2506fe57
-proportional result f8e51a1207773838
-proportional result tools 9d7c462c3d8854b2
+proportional result 6d3daceb387f9c7b
+proportional result tools 21fa0d799a338942
 proportional working a32fbbb446f8d9a5
-proportional K kept ee74958385913200
+proportional K kept dcc0055e40f237b9
 proportional not a letter 8fd4aec4761ab3cd
-solve it: First Order filled in f56053e2de089dca
-solve it: descriptions 0c844e72d396a003
-solve it: general b2a4ef911506a793
-solve it: from T=0, N=200 2c44aa064ca872a6
+solve it: First Order filled in 1a0ab117c2216282
+solve it: descriptions d0564b305ca3ce57
+solve it: general 8291b8df424a3dd0
+solve it: from T=0, N=200 fc1bdb2e74187b32
 solve it: working 97afd78655508ac2
-solve it: K kept 73ad89feddc0fac6
+solve it: K kept 2cfc12888a513a86
 tank setup 794de93389588432
 tank descriptions da1f79910bb77613
-tank result 3b82d9445b0b059b
-tank solved from 0 28c5ef0ab29aa821
+tank result 0734c9b159be7177
+tank solved from 0 529273a02059b7fb
 forces setup 2ee76b2fbfd7b670
 forces descriptions 1f225a4355b25cbf
 forces write-as choice ef54b018e9e64781
-forces V dV/dx 52e3b861e8086731
-forces dV/dT 672cb05c6399b217
-forces second order eec92a4705819f02
-forces V dV/dx solved 8375fb46df72a5de
+forces V dV/dx 99ea9b1973851b1c
+forces dV/dT 340e0b66b4389204
+forces second order ee9b4e9e83bf9ba4
+forces V dV/dx solved c223e478521feb0d
 linked rates setup d474b803e4ec2ea0
 linked rates descriptions 085c3fd2ece0f3c2
-linked rates general f9900a585b69405e
+linked rates general ffcc175e6eb72854
 linked rates at H=3 096d1f5b85cf43c7
 select: Discrete (Table) lit 84ea918354cb17c0
 select: Continuous pdf lit 4cf7940554d92663

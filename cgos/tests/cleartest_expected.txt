@@ -16,7 +16,7 @@ working 1b2796a2e50d109a
 asymptotes 3b3bb3057c6919e4
 asymptotes-z 3f21c09e9dac70f3
 ends cfdf1471a108734b
-degrees eeb5491f0416743e
+degrees b2db9f324fbe65b3
 one-line 4a77b29cd1372120
 letter 43679089e7579d22
 back 595d8753cce8f5eb

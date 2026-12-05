@@ -14,6 +14,7 @@
 #include "equation.h"
 #include "catalog.h"
 #include "eqapp.h"
+#include "cas.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -157,11 +158,7 @@ static void setup_line(int i, int y, bool lit, expr_t const *edit, cursor_t cons
     if(k == L_VALUE) { x = eq_put(90, y, OSF_MATH, fg, name); x = eq_put(x, y, OSF_MATH, fg, "="); }
     if(k == L_LOWER) x = eq_put(18, y, OSF_MATH, fg, "Lower=");
     if(k == L_UPPER) x = eq_put(18, y, OSF_MATH, fg, "Upper=");
-    if(edit) {
-        m2_clip_x(x, at_right(377));
-        m2_draw(edit, x, y, cur);
-        m2_clip_x(-1000, 1000);         /* off again */
-    }
+    if(edit) field_line(edit, cur, x, at_right(377), y, -1000, 1000);     /* PERF2: scrolls sideways */
     else {
         number_text(k == L_VALUE ? ev_vars[line_var(i)].d : k == L_LOWER ? lower : upper, num, sizeof num);
         eq_put(x, y, OSF_MATH, fg, num);
@@ -180,7 +177,8 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         int up = shown ? eq_up(shown) : 0;
         if(lit) eq_bar(0, 48, at_right(378), 48 + 23, OS_BLACK);
         eq_put(0, 48 + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
-        if(shown) m2_draw(shown, 54, 48 + up, cur);
+        if(shown && cur) field_line(shown, cur, 54, at_right(377), 48 + up, 48, at_bottom(191));    /* PERF2: scrolls sideways */
+        else if(shown) m2_draw(shown, 54, 48 + up, cur);
     }
     else {
         int h = eq_height(eqn), up = eq_up(eqn);
@@ -224,6 +222,51 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
 
 void solver_draw_setup(void) { draw_setup_with(-1, NULL, NULL); }
 
+/* PERF2 (+ on): the root found, exactly, when the symbolic core solves the equation exactly
+   and one of its roots is the number found (only the letter solved for in it); NULL if not, or
+   if the exact form is just the number. Worked out once per answer. */
+static expr_t *res_exact;
+static bool res_small;                  /* (res_exact is in the small font) */
+static void exact_root(void)
+{
+    static double for_x = NAN;
+    static char for_text[400];
+    static int for_target = -1, for_extras = -1;
+    char all[400] = "";
+    if(eqn) m2_to_ascii(eqn, all, sizeof all);
+    if(!strcmp(all, for_text) && for_target == target && for_extras == os_extras
+       && (res_x == for_x || (isnan(res_x) && isnan(for_x)))) return;
+    memcpy(for_text, all, sizeof all);
+    for_target = target; for_x = res_x; for_extras = os_extras;
+    if(res_exact) { m2_free(res_exact); res_exact = NULL; }
+    if(!os_extras || !eqn || !converged || !isfinite(res_x) || !cas_init(0, 0, 0)) return;
+    cas_reset();
+    cx a = cas_parse(all);
+    int v = vars[target];
+    if(!a || cas_error || v >= S_PI) return;
+    for(int s = 0; s < S_PI; s++) if(s != v && !c_free_of(a, s)) return;     /* other letters: their values are decimals */
+    if(ev_angle != ANGLE_RAD && cas_has_trig(a, v)) return;
+    cx eq = c_type(a) == C_REL ? a : c_rel(R_EQ, a, c_int(0));
+    if(c_type(eq) != C_REL || c_kind(eq) != R_EQ) return;
+    cx sol = cas_solve(eq, v);
+    if(!sol || cas_error || c_type(sol) != C_LIST) return;
+    for(int j = 0; j < c_n(sol); j++) {
+        cx s = c_arg(sol, j);
+        if(c_type(s) == C_REL) s = c_arg(s, 1);
+        double d = cas_eval(s, NULL);
+        if(c_has_float(s) || !(fabs(d - res_x) <= 1e-7 * (1 + fabs(res_x)))) continue;
+        if(c_type(s) == C_NUM && d == floor(d) && d == res_x) return;     /* a whole number: the number shown */
+        res_exact = m2_new(NULL, 0, false);
+        if(res_exact) cas_show(s, res_exact);
+        if(cas_error && res_exact) { m2_free(res_exact); res_exact = NULL; }
+        int w, u, dn;
+        if(res_exact) m2_measure(res_exact, &w, &u, &dn);
+        res_small = res_exact && (u > 6 || dn > 24);
+        if(res_small) m2_set_small(res_exact);     /* a fraction: small, so Lft and Rgt stay above the tabs */
+        return;
+    }
+}
+
 void solver_draw_result(void)
 {
     eq_blank();
@@ -235,6 +278,25 @@ void solver_draw_result(void)
     y = 48 + h;
     char name[4], num[64];
     var_name(vars[target], name);
+    exact_root();
+    if(res_exact) {
+        /* PERF2: the exact root on a row of its own (blue, as Graph Solve's), the OS's decimal under it */
+        int w, eu, ed;
+        m2_measure(res_exact, &w, &eu, &ed);
+        bool small = res_small;
+        int ly = y + eu, my = y + eu, rh = eu + (ed > 24 ? ed : 24);
+        if(small) {                             /* its bar level with the "=" (measured: 14 px under the label's top) */
+            ly = y; my = y + 14;
+            if(my - eu < y) { ly += y - (my - eu); my = y + eu; }
+            rh = (ly + 24 > my + ed ? ly + 24 : my + ed) - y;
+        }
+        int ex = eq_put(36, ly, OSF_MATH, EQ_BLUE, name);
+        ex = eq_put(ex, ly, OSF_MATH, EQ_BLUE, "=");
+        m2_clip_x(ex, at_right(377));
+        m2_draw_color(res_exact, ex, my, EQ_BLUE);
+        m2_clip_x(-1000, 1000);
+        y += rh;
+    }
     int x = eq_put(36, y, OSF_MATH, OS_BLACK, name);
     x = eq_put(x, y, OSF_MATH, OS_BLACK, "=");
     number_text(res_x, num, sizeof num);

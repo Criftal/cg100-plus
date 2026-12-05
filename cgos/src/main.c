@@ -21,8 +21,11 @@ int main(void)
     assets_unpack();          /* big images, LZ-packed in packed_assets.c */
     rawpack_init();           /* popup panels and System icons (rawpack.c) */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
+    vars_save_if_dirty();       /* shared variables: loaded here at start */
     while(1) {
-        vars_save_if_dirty();    /* shared variables: loaded here at start, saved each time an app is left */
+        /* PERF2: no save here: HOME is on the screen at once, and what the app left is written by
+           the pause save (keywait.c: 1.5 s with no key, on HOME or in the next app), or below
+           when CG100+ is left. (Saving here wrote the whole file before HOME was drawn.) */
         int app = home_run();
         if(app == HOME_EXIT)
             break;                  /* back to MPM's add-in list */

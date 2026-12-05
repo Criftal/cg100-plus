@@ -4,7 +4,7 @@ gttest2 543 552
 eqtest 239 239
 stattest 486 488
 evaltest 20067 20076
-calctest 1858 2015
+calctest 1864 2015
 fndisttest 1815 1815
 vartest 152 152
 catalogtest 655 657
@@ -16,8 +16,8 @@ numineqtest 191 193
 recurtest 2650 2669
 cleartest 23 23
 titletest 40 40
-toktest 475 475
-uxtest 461 461
+toktest 547 547
+uxtest 513 513
 ux2test 134 134
 cqtest 397 397
 listtest 632 632
@@ -28,7 +28,7 @@ tpl1test 141 141
 gt5test 28 28
 statvartest 84 84
 notestest 52 52
-ux6test 864 864
+ux6test 944 944
 homes2test 248 248
 homes3test 335 335
 homes4test 364 364
@@ -41,3 +41,7 @@ puttest 20 20
 pfix4test 106 106
 arrtest 22 22
 ux8test 114 114
+ux9test 55 55
+perf2test 48 48
+as2test 43 43
+wk1test 39 39

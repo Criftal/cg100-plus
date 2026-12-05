@@ -34,6 +34,9 @@ static int keep(char const *s)
     return i;
 }
 
+/* PERF2: a text put aside (calc.c: Solve and SolveN written exactly) */
+char const *fn_slot_text(int i) { return i >= 0 && i < NSLOT ? slot[i] : NULL; }
+
 //--- fn_prep ---------------------------------------------------------------------
 
 typedef struct { char *p; int n, cap; } out_t;

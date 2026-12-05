@@ -388,7 +388,8 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         snprintf(t, sizeof t, "%d", ltop + r);
         put_text(38 - os_text_width(OSF_MENU, t), 75 + down + rh * r, OSF_MENU, OS_BLACK, t);
     }
-    if(e) m2_draw(e, 0, at_bottom(168), c);
+    if(e && c) field_line(e, c, 0, at_right(377), at_bottom(168), -1000, 1000);     /* PERF2: scrolls sideways */
+    else if(e) m2_draw(e, 0, at_bottom(168), c);
     else if(lrow >= 1 && lrow <= vars_list_len(lcol)) {
         char t[32];
         fit_text(vars_list_get(lcol, lrow - 1), 20, t, sizeof t);

@@ -184,6 +184,9 @@ void gt_explore(void);              /* gt_clear.c (CG100+): Tools > Explore */
 void gt_eq_solve(int f, void (*under)(void));   /* gt_func.c (CG100+): an Equation row's exact solutions, with the Working */
 /* gt_clear.c (CG100+): a Graph Solve point's exact coordinates as text ("" where there is none) */
 void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
+extern void (*gt_exact_slow)(void);   /* PERF2: called (once) just before gt_exact_one starts a slow solve */
+void gt_exact_begin(void);     /* PERF2: gt_exact_one for each result of one Graph Solve: the CAS session is kept between them */
+void gt_exact_one(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
 extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */
 
 

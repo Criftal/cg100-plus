@@ -1,0 +1,181 @@
+PERF2 costtest, every key: main b78c0c6 (before) and perf2 (after). cost = instructions + copied pixels (SIM_COST=1).
+written = bytes written to storage files during the key (a flash write on the calculator).
+trig-isect: main needs 4 OK OK (pick both graphs); perf2 does it on 4 (two graphs, no picking): before rows are main's keys.
+
+gt-gsolve
+      key            before        after     a/b    evals b->a    written b->a
+    1 TOOLS         1230753      1230754    100%          0->0            0->0
+    2 2             1275440      1275439    100%          0->0            0->0
+    3 1             3207187      3134035     98%      127->127            0->0
+    4 DOWN          1297905      1279617     99%      127->127            0->0
+    5 UP            3206007      3132855     98%      127->127            0->0
+    6 OK            8338048      8434250    101%      427->427            0->0
+    7 RIGHT          476754       504050    106%          0->0            0->0
+    8 LEFT           479937       479967    100%          0->0            0->0
+    9 OK             563196       563517    100%          3->3            0->0
+   10 BACK           144980       144980    100%          0->0            0->0
+   11 TOOLS         1011010      1011011    100%          0->0            0->0
+   12 2             1055697      1055696    100%          0->0            0->0
+   13 4             3316015      3242957     98%      127->127            0->0
+   14 OK            4199609      4108158     98%      254->254            0->0
+   15 OK           13586779     13838372    102%    1084->1084            0->0
+   16 RIGHT          659744       684708    104%          0->0            0->0
+   17 BACK           144980       144969    100%          0->0            0->0
+
+trig-plot
+      key            before        after     a/b    evals b->a    written b->a
+    1 NEXTTAB       2981948      2981947    100%          0->0            0->0
+    2 OK            4491821      4436921     99%      381->381            0->0
+
+trig-view
+      key            before        after     a/b    evals b->a    written b->a
+    1 NEXTTAB       2981947      2981948    100%          0->0            0->0
+    2 2             2806308      2806308    100%          0->0            0->0
+    3 2             2988327      2988327    100%          0->0            0->0
+    4 1             9350314      9278181     99%      501->501            0->0
+
+trig-isect
+      key            before        after     a/b    evals b->a    written b->a
+    1 TOOLS         1227821      1227812    100%          0->0            0->0
+    2 2             1272507      1272498    100%          0->0            0->0
+    3 4             1587968     17727888   1116%     127->1736            0->0
+    4 RIGHT/OK      2675933      7657609    286%        254->0            0->0
+    5 RIGHT/OK     96552612       749915      1%       1736->0            0->0
+    6 LEFT/RIGHT       602899       674960    112%          0->0            0->0
+    7 BACK/RIGHT       606710       142046     23%          0->0            0->0
+    8 LEFT           602836            -       -          0->-            0->-
+    9 BACK           142039            -       -          0->-            0->-
+
+trig-root
+      key            before        after     a/b    evals b->a    written b->a
+    1 TOOLS         1227812      1227830    100%          0->0            0->0
+    2 2             1272498      1272516    100%          0->0            0->0
+    3 1             1479158      1460871     99%      127->127            0->0
+    4 OK           35271984      7941620     23%      708->708            0->0
+    5 RIGHT          481130       496509    103%          0->0            0->0
+    6 RIGHT          463864       476525    103%          0->0            0->0
+    7 LEFT           481067       481086    100%          0->0            0->0
+    8 BACK           142039       142028    100%          0->0            0->0
+
+trig-solve
+      key            before        after     a/b    evals b->a    written b->a
+    1 SIN           1416054      1417933    100%          0->0            0->0
+    2 2             1423763      1426102    100%          0->0            0->0
+    3 XTT           1430158      1432959    100%          0->0            0->0
+    4 RPAR          1437053      1440316    100%          0->0            0->0
+    5 SHIFT         1449688      1452951    100%          0->0            0->0
+    6 LPAR          1440377      1444103    100%          0->0            0->0
+    7 COS           1465641      1470682    100%          0->0            0->0
+    8 XTT           1472293      1477796    100%          0->0            0->0
+    9 RPAR          1479083      1485048    100%          0->0            0->0
+   10 EXE           1532433      1538270    100%          0->0            0->0
+   11 NEXTTAB      16346552      8377101     51%          0->0            0->0
+   12 TOOLS         2131945      2131945    100%          0->0            0->0
+   13 BACK          1435754      1435742    100%          0->0            0->0
+   14 PREVTAB       1529785      1535623    100%          0->0            0->0
+
+os-calc
+      key            before        after     a/b    evals b->a    written b->a
+    1 HOME          2803200      2775435     99%          0->0         1731->0
+    2 1             4225214      1751261     41%          0->0            0->0
+    3 HOME          2802308      2775360     99%          0->0            0->0
+
+os-equation
+      key            before        after     a/b    evals b->a    written b->a
+    1 HOME          2819894      2788706     99%          0->0         2334->0
+    2 2             4499500      2025547     45%          0->0            0->0
+    3 HOME          2819306      2789120     99%          0->0            0->0
+
+os-dist
+      key            before        after     a/b    evals b->a    written b->a
+    1 HOME          2802848      2779620     99%          0->0         1199->0
+    2 3             4495823      2021869     45%          0->0            0->0
+    3 HOME          2801959      2779558     99%          0->0            0->0
+
+os-stat
+      key            before        after     a/b    evals b->a    written b->a
+    1 HOME          2810840      2783572     99%          0->0         1537->0
+    2 4             4154297      1680347     40%          0->0            0->0
+    3 HOME          2809394      2783161     99%          0->0            0->0
+
+os-gt
+      key            before        after     a/b    evals b->a    written b->a
+    1 HOME          2795531      2774023     99%          0->0          845->0
+    2 5             9604458      6997935     73%      381->381            0->0
+    3 HOME          2795096      2774214     99%          0->0            0->0
+
+os-gt-trig
+      key            before        after     a/b    evals b->a    written b->a
+    1 HOME          2793680      2772651     99%          0->0          798->0
+    2 5             6691099      4180616     62%      254->254            0->0
+    3 HOME          2793023      2772823     99%          0->0            0->0
+
+os-numineq
+      key            before        after     a/b    evals b->a    written b->a
+    1 HOME          2793035      2771955     99%          0->0          850->0
+    2 6             4445042      1971083     44%          0->0            0->0
+    3 HOME          2791999      2771748     99%          0->0            0->0
+
+os-recur
+      key            before        after     a/b    evals b->a    written b->a
+    1 HOME          2799176      2777769     99%          0->0          903->0
+    2 7             4424086      1950122     44%          0->0            0->0
+    3 HOME          2798142      2777566     99%          0->0            0->0
+
+os-sys
+      key            before        after     a/b    evals b->a    written b->a
+    1 HOME          2789365      2769888     99%          0->0            0->0
+    2 SIN           3685420      1211407     33%          0->0            0->0
+    3 HOME          2789365      2769887     99%          0->0            0->0
+
+Totals per sequence (sum of its keys)
+  gt-func               23 keys     28464468     28464425   100%
+  gt-func-catalog       12 keys     16791625     16791579   100%
+  gt-viewwindow         26 keys     49738291     49605668   100%
+  gt-graph-first         2 keys      9808990      9676372    99%
+  gt-tools              20 keys      7159989      7159936   100%
+  gt-tools-zoom         19 keys      9253764      9253720   100%
+  gt-tools-vwin         10 keys     14416711     14276593    99%
+  gt-linear             13 keys     32589500     32191824    99%
+  gt-twg                18 keys     43669833     43628842   100%
+  gt-family-trace        9 keys      5557561      5561648   100%
+  gt-graph-settings     13 keys      6379009      6379085   100%
+  gt-trace              11 keys      6151378      6146330   100%
+  gt-gsolve             17 keys     44194041     44265335   100%
+  gt-sketch              8 keys      6645475      6645448   100%
+  gt-pan                16 keys     46050501     45255228    98%
+  gt-zoom               11 keys     38589722     38058926    99%
+  gt-table              18 keys     25022000     25055124   100%
+  stat-trace            10 keys      6397380      6397368   100%
+  stat-reggraph         16 keys     19825260     19825229   100%
+  stat-notes            12 keys     18910370     18910234   100%
+  dist-notes             9 keys     13312626     13312517   100%
+  stat-list             31 keys     32221969     32222012   100%
+  dist                  16 keys     22521548     22521517   100%
+  equation              21 keys     23441130     23441106   100%
+  formula-solver         8 keys      8807396      8807797   100%
+  free-body              8 keys      7227443      7227422   100%
+  calc-history          14 keys     20540681     20540657   100%
+  calc-primefactor       6 keys      7630237      7629581   100%
+  calc-menus            23 keys     21838900     21838856   100%
+  calc-catalog          19 keys     19157159     19157113   100%
+  calc-variable          9 keys     12636775     12636741   100%
+  matrix                22 keys     29331818     29331743   100%
+  recur                 13 keys     14312988     14312956   100%
+  numineq                7 keys     11800688     11800654   100%
+  home                  19 keys     18143334     18143420   100%
+  system                 8 keys     11798146     11798102   100%
+  trig-plot              2 keys      7473769      7418868    99%
+  trig-view              4 keys     18126896     18054764   100%
+  trig-isect             7 keys    105271325     29452728    28%
+  trig-root              8 keys     40819552     13498985    33%
+  trig-solve            14 keys     35990579     28066571    78%
+  os-calc                3 keys      9830722      7302056    74%
+  os-equation            3 keys     10138700      7603373    75%
+  os-dist                3 keys     10100630      7581047    75%
+  os-stat                3 keys      9774531      7247080    74%
+  os-gt                  3 keys     15195085     12546172    83%
+  os-gt-trig             3 keys     12277802      9726090    79%
+  os-numineq             3 keys     10030076      7514786    75%
+  os-recur               3 keys     10021404      7505457    75%
+  os-sys                 3 keys      9264150      6751182    73%

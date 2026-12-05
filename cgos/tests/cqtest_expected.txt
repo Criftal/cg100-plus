@@ -3,8 +3,8 @@
 No Real Roots | note: +2 complex roots (Complex Mode: a+bi) | Quadratic formula | b\xe5\xc2-4ac= (-16)
 {1,2,3} | = [1,2,3] | Factorise: (((-1)+x)*((-2)+x)*((-3)+x))==0
 {\x871,1} | = [(-1),1] | Factorise: ((((-1)+x)**2)*(1+x))==0
-{\x872,\x871,1,2} | = [(-2),(-1),1,2]
-{\x872,2} | = [(-2),2] | note: +2 complex roots (Complex Mode: a+bi)
+{\x872,\x871,1,2} | = [(-2),(-1),1,2] | Let U = (x**2) | A quadratic in U: (4+((-5)*U)+(U**2))==0 | Factorise: (((-1)+U)*((-4)+U))==0
+{\x872,2} | = [(-2),2] | note: +2 complex roots (Complex Mode: a+bi) | Let U = (x**2) | A quadratic in U: ((-4)+((-3)*U)+(U**2))==0 | Factorise: ((1+U)*((-4)+U))==0
 {\x873,\x87(1)\xb9(2),2} | = [(-3),(-1/2),2] | Factorise: ((1+(2*x))*((-2)+x)*(3+x))==0
 {(3,2)} | = [(2**(1/3))] | note: +2 complex roots (Complex Mode: a+bi)
 {\x870.6823278038} | = [(-0.68232780382801939)] | note: +2 complex roots (Complex Mode: a+bi)
@@ -12,13 +12,13 @@ No Real Roots | note: +2 complex roots (Complex Mode: a+bi) | Quadratic formula 
 {(1-\x86(5))\xb9(2),(1+\x86(5))\xb9(2)} | = [((1/2)+((-1/2)*(5**(1/2)))),((1/2)+((1/2)*(5**(1/2))))]
 {\x872,3} | = [(-2),3]
 No Solution
-{ln(2),ln(3)} | = [log(2),log(3)]
-{ln(5)} | = [log(5)]
-{(ln(20))\xb9(ln(3))} | = [((2*log(2)*(log(3)**(-1)))+((log(3)**(-1))*log(5)))]
-{0,2} | = [0,2]
-{ln(3)} | = [log(3)]
+{ln(2),ln(3)} | = [log(2),log(3)] | Let U = (E**x) | A quadratic in U: (6+((-5)*U)+(U**2))==0 | Factorise: (((-2)+U)*((-3)+U))==0 | U = [2,3] | Then each U = (E**x)
+{ln(5)} | = [log(5)] | Take ln of both sides: x==log(5)
+{(ln(20))\xb9(ln(3))} | = [((2*log(2)*(log(3)**(-1)))+((log(3)**(-1))*log(5)))] | Take ln of both sides: (x*log(3))==((2*log(2))+log(5))
+{0,2} | = [0,2] | Let U = (2**x) | A quadratic in U: (4+((-5)*U)+(U**2))==0 | Factorise: (((-1)+U)*((-4)+U))==0 | U = [1,4] | Then each U = (2**x)
+{ln(3)} | = [log(3)] | Let U = (E**x) | A quadratic in U: ((-3)+((-2)*U)+(U**2))==0 | Factorise: ((1+U)*((-3)+U))==0 | U = [(-1),3] | Then each U = (E**x)
 {3} | = [3] | k ln a = ln a^k, then ln a + ln b = ln ab | Combine the logs: log((((-1/6)*x)+((1/6)*(x**2))))==0 | Undo ln: (((-1/6)*x)+((1/6)*(x**2)))==1 | Rejected (undefined): x==(-2) | ln of 0 or a negative there: x<=0
-{(\x871+e\xe5\xc3)\xb9(2)} | = [((-1/2)+((1/2)*(E**3)))]
+{(\x871+e\xe5\xc3)\xb9(2)} | = [((-1/2)+((1/2)*(E**3)))] | Undo the log: (1+(2*x))==(E**3)
 {3} | = [3] | k ln a = ln a^k, then ln a + ln b = ln ab | Combine the logs: log(((x**2)*((6+x)**(-1))))==0 | Undo ln: ((x**2)*((6+x)**(-1)))==1 | Rejected (undefined): x==(-2) | ln of 0 or a negative there: x<=0
 {2} | = [2] | Found by a sign change search, then checked exactly
 {2} | = [2] | Root on its own: ((2+x)**(1/2))==x | Square both sides: (2+x)==(x**2) | Rejected (does not fit the original equation): x==(-1)
@@ -47,7 +47,7 @@ No Solution
 {ln(2-\x86(3)),ln(2+\x86(3))} | = [log((2+((-1)*(3**(1/2))))),log((2+(3**(1/2))))]
 {\x87ln(3),0} | = [((-1)*log(3)),0]
 {(ln(3))\xb9(2)} | = [((1/2)*log(3))]
-{2ln(2)} | = [(2*log(2))]
+{2ln(2)} | = [(2*log(2))] | Let U = (E**x) | A quadratic in U: ((-12)+((-1)*U)+(U**2))==0 | Factorise: ((3+U)*((-4)+U))==0 | U = [(-3),4] | Then each U = (E**x)
 {(\xe6O)\xb9(6),(5\xe6O)\xb9(6)} | = [((1/6)*pi),((5/6)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1/2)+sin(x))==0 | So sin(\x90) = (1)\xb9(2) | sin(\x90) = (1)\xb9(2): principal value \x90 = (\xe6O)\xb9(6) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6), (5\xe6O)\xb9(6)
 {(\xe6O)\xb9(6),(5\xe6O)\xb9(6),(7\xe6O)\xb9(6),(11\xe6O)\xb9(6)} | = [((1/6)*pi),((5/6)*pi),((7/6)*pi),((11/6)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1/2)+cos((2*x)))==0 | So cos(2\x90) = (1)\xb9(2) | cos(2\x90) = (1)\xb9(2): principal value 2\x90 = (\xe6O)\xb9(3) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6), (5\xe6O)\xb9(6), (7\xe6O)\xb9(6), (11\xe6O)\xb9(6)
 {(\xe6O)\xb9(4),(5\xe6O)\xb9(4)} | = [((1/4)*pi),((5/4)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1)+tan(x))==0 | So tan(\x90) = 1 | tan(\x90) = 1: principal value \x90 = (\xe6O)\xb9(4) | The others: add or take away \xe6O | In the range: \x90 = (\xe6O)\xb9(4), (5\xe6O)\xb9(4)
@@ -319,7 +319,7 @@ No Solution | Every root in 0<=x<=(2*pi) | In one function: ((-2)+sin(x))==0 | S
 {\x87(4,5),(4,5)} | = [((-1)*(5**(1/4))),(5**(1/4))] | note: +2 complex roots (Complex Mode: a+bi)
 {\x872} | = [(-2)] | note: +2 complex roots (Complex Mode: a+bi) | Factorise: ((2+x)*(4+((-2)*x)+(x**2)))==0
 {\x872} | = [(-2)] | note: +4 complex roots (Complex Mode: a+bi)
-No Real Roots
+No Real Roots | Let U = (E**x) | A quadratic in U: (1+((-1)*U)+(U**2))==0 | U = [((1/2)+((1/2)*(3**(1/2))*I)),((1/2)+((-1/2)*(3**(1/2))*I))] | Then each U = (E**x)
 {0.7390851332} | = [(0.73908513321516067)] | Every root in 0<=x<=(2*pi)
 2\x90-(1)\xb9(\x90\xe5\xc2) | = ((2*x)+((-1)*(x**(-2)))) | Differentiate term by term
 (e^(2\x90)(2\x90+1))\xb9((\x90+1)\xe5\xc2) | = ((E**(2*x))*((1+x)**(-2))*(1+(2*x))) | Quotient rule: u= (E**(2*x)) | v= (1+x) | du/dx= (2*(E**(2*x))) | dv/dx= 1 | (v du/dx - u dv/dx)/v\xe5\xc2
@@ -383,11 +383,11 @@ Y=(sin\xe5\xca((\x90)\xb9(2))+2)\xb9(\x86(\x87\x90\xe5\xc2+4)) | = Y==((2+asin((
 Math ERROR | zsolve does z and z* equations. | For z to a power = w: EXE, a+bi | Put z=x+iy, z*=x-iy | Real parts: ((X**3)+((-3)*X*(Y**2)))==0 | Imaginary parts: ((-8)+((-1)*(Y**3))+(3*(X**2)*Y))==0
 Math ERROR | It has i: set Complex Mode | to a+bi in SETTINGS, then EXE
 Math ERROR | No exact integral. A decimal: | CATALOG > Function Analysis > \xe6\xbb
-{\x7fP+\x86(3),\x7fP-\x86(3),\x872\x7fP} | = [(I+(3**(1/2))),(I+((-1)*(3**(1/2)))),((-2)*I)] | Write it as (x**3)==(8*I) | Modulus |w|= 8 | Argument arg w= ((1/2)*pi) | Each root has modulus 2 | Arguments (arg w + 2\xe6Ok)/n: [((1/6)*pi),((5/6)*pi),((-1/2)*pi)] | Root: x==(I+(3**(1/2))) | Root: x==(I+((-1)*(3**(1/2)))) | Root: x==((-2)*I)
+{\x86(3)+\x7fP,\x87\x86(3)+\x7fP,\x872\x7fP} | = [(I+(3**(1/2))),(I+((-1)*(3**(1/2)))),((-2)*I)] | Write it as (x**3)==(8*I) | Modulus |w|= 8 | Argument arg w= ((1/2)*pi) | Each root has modulus 2 | Arguments (arg w + 2\xe6Ok)/n: [((1/6)*pi),((5/6)*pi),((-1/2)*pi)] | Root: x==(I+(3**(1/2))) | Root: x==(I+((-1)*(3**(1/2)))) | Root: x==((-2)*I)
 {1.084215081+0.2905145555\x7fP,\x870.793700526+0.793700526\x7fP,\x870.2905145555+\x871.084215081\x7fP} | = [((1.0842150814913512)+((0.29051455550725142)*I)),((-0.79370052598409968)+((0.79370052598409979)*I)),((-0.29051455550725103)+((-1.0842150814913514)*I))] | Write it as (x**3)==(1+I) | Modulus |w|= (2**(1/2)) | Argument arg w= ((1/4)*pi) | Each root has modulus (2**(1/6)) | Arguments (arg w + 2\xe6Ok)/n: [((1/12)*pi),((3/4)*pi),((-7/12)*pi)] | Root (modulus, argument): [(2**(1/6)),((1/12)*pi)] | Root: x==((1.0842150814913512)+((0.29051455550725142)*I)) | Root (modulus, argument): [(2**(1/6)),((3/4)*pi)] | Root: x==((-0.79370052598409968)+((0.79370052598409979)*I)) | Root (modulus, argument): [(2**(1/6)),((-7/12)*pi)] | Root: x==((-0.29051455550725103)+((-1.0842150814913514)*I))
-{\x86(2)+\x86(2)\x7fP,\x86(2)\x7fP-\x86(2),\x87\x86(2)-\x86(2)\x7fP,\x86(2)-\x86(2)\x7fP} | = [((2**(1/2))+((2**(1/2))*I)),(((-1)*(2**(1/2)))+((2**(1/2))*I)),(((-1)*(2**(1/2)))+((-1)*(2**(1/2))*I)),((2**(1/2))+((-1)*(2**(1/2))*I))] | Write it as (x**4)==(-16) | Modulus |w|= 16 | Argument arg w= pi | Each root has modulus 2 | Arguments (arg w + 2\xe6Ok)/n: [((1/4)*pi),((3/4)*pi),((-3/4)*pi),((-1/4)*pi)] | Root: x==((2**(1/2))+((2**(1/2))*I)) | Root: x==(((-1)*(2**(1/2)))+((2**(1/2))*I)) | Root: x==(((-1)*(2**(1/2)))+((-1)*(2**(1/2))*I)) | Root: x==((2**(1/2))+((-1)*(2**(1/2))*I))
+{\x86(2)+\x86(2)\x7fP,\x87\x86(2)+\x86(2)\x7fP,\x87\x86(2)-\x86(2)\x7fP,\x86(2)-\x86(2)\x7fP} | = [((2**(1/2))+((2**(1/2))*I)),(((-1)*(2**(1/2)))+((2**(1/2))*I)),(((-1)*(2**(1/2)))+((-1)*(2**(1/2))*I)),((2**(1/2))+((-1)*(2**(1/2))*I))] | Write it as (x**4)==(-16) | Modulus |w|= 16 | Argument arg w= pi | Each root has modulus 2 | Arguments (arg w + 2\xe6Ok)/n: [((1/4)*pi),((3/4)*pi),((-3/4)*pi),((-1/4)*pi)] | Root: x==((2**(1/2))+((2**(1/2))*I)) | Root: x==(((-1)*(2**(1/2)))+((2**(1/2))*I)) | Root: x==(((-1)*(2**(1/2)))+((-1)*(2**(1/2))*I)) | Root: x==((2**(1/2))+((-1)*(2**(1/2))*I))
 {1+\x7fP,\x871-\x7fP} | = [(1+I),((-1)+((-1)*I))] | Write it as (x**2)==(2*I) | Modulus |w|= 2 | Argument arg w= ((1/2)*pi) | Each root has modulus (2**(1/2)) | Arguments (arg w + 2\xe6Ok)/n: [((1/4)*pi),((-3/4)*pi)] | Root: x==(1+I) | Root: x==((-1)+((-1)*I))
-{\x7fP+\x86(3),2\x7fP,\x7fP-\x86(3),\x87\x7fP-\x86(3),\x872\x7fP,\x86(3)-\x7fP} | = [(I+(3**(1/2))),(2*I),(I+((-1)*(3**(1/2)))),(((-1)*I)+((-1)*(3**(1/2)))),((-2)*I),(((-1)*I)+(3**(1/2)))] | Write it as (x**6)==(-64) | Modulus |w|= 64 | Argument arg w= pi | Each root has modulus 2 | Arguments (arg w + 2\xe6Ok)/n: [((1/6)*pi),((1/2)*pi),((5/6)*pi),((-5/6)*pi),((-1/2)*pi),((-1/6)*pi)] | Root: x==(I+(3**(1/2))) | Root: x==(2*I) | Root: x==(I+((-1)*(3**(1/2)))) | Root: x==(((-1)*I)+((-1)*(3**(1/2)))) | Root: x==((-2)*I) | Root: x==(((-1)*I)+(3**(1/2)))
+{\x86(3)+\x7fP,2\x7fP,\x87\x86(3)+\x7fP,\x87\x86(3)-\x7fP,\x872\x7fP,\x86(3)-\x7fP} | = [(I+(3**(1/2))),(2*I),(I+((-1)*(3**(1/2)))),(((-1)*I)+((-1)*(3**(1/2)))),((-2)*I),(((-1)*I)+(3**(1/2)))] | Write it as (x**6)==(-64) | Modulus |w|= 64 | Argument arg w= pi | Each root has modulus 2 | Arguments (arg w + 2\xe6Ok)/n: [((1/6)*pi),((1/2)*pi),((5/6)*pi),((-5/6)*pi),((-1/2)*pi),((-1/6)*pi)] | Root: x==(I+(3**(1/2))) | Root: x==(2*I) | Root: x==(I+((-1)*(3**(1/2)))) | Root: x==(((-1)*I)+((-1)*(3**(1/2)))) | Root: x==((-2)*I) | Root: x==(((-1)*I)+(3**(1/2)))
 {1,0.3090169944+0.9510565163\x7fP,\x870.8090169944+0.5877852523\x7fP,\x870.8090169944+\x870.5877852523\x7fP,0.3090169944+\x870.9510565163\x7fP} | = [1,((0.30901699437494745)+((0.95105651629515353)*I)),((-0.80901699437494734)+((0.58778525229247325)*I)),((-0.80901699437494734)+((-0.58778525229247325)*I)),((0.30901699437494745)+((-0.95105651629515353)*I))] | Write it as (x**5)==1 | Modulus |w|= 1 | Argument arg w= 0 | Each root has modulus 1 | Arguments (arg w + 2\xe6Ok)/n: [0,((2/5)*pi),((4/5)*pi),((-4/5)*pi),((-2/5)*pi)] | Root: x==1 | Root (modulus, argument): [1,((2/5)*pi)] | Root: x==((0.30901699437494745)+((0.95105651629515353)*I)) | Root (modulus, argument): [1,((4/5)*pi)] | Root: x==((-0.80901699437494734)+((0.58778525229247325)*I)) | Root (modulus, argument): [1,((-4/5)*pi)] | Root: x==((-0.80901699437494734)+((-0.58778525229247325)*I)) | Root (modulus, argument): [1,((-2/5)*pi)] | Root: x==((0.30901699437494745)+((-0.95105651629515353)*I))
 {2,1+\x7fP} | = [2,(1+I)] | Every root found numerically, then checked exactly
 {\x87\x7fP,\x7fP,\x7fP} | = [((-1)*I),I,I] | Every root found numerically, then checked exactly

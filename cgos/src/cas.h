@@ -37,6 +37,8 @@ extern char const *cas_why;           /* UX3: the cause of the first CAS_MATH wh
 
 bool cas_init(int nodes, int kids, int nums);   /* allocate the arena (0s: defaults) */
 void cas_reset(void);
+extern int cas_mem_hit;
+extern int cas_gen;                   /* PERF2: cas_reset() count */               /* PERF2: CAS_MEMORY happened since the caller cleared it */
 
 /* Building (always canonical) */
 cx c_int(int64_t n);
@@ -127,6 +129,10 @@ extern char const *cas_pcart_why;      /* UX7: pcart: the eliminations tried whe
 extern int cas_rform_used;             /* UX7: the form answered, 1..4 (best fit: the one picked), and -R in front */
 extern bool cas_rform_neg;
 /* CQ1: the angle unit the engines work in; solve( on a trig equation = every root in one turn from 0 (0: not one) */
+bool cas_has_letter(cx a);
+cx cas_ln_both(cx eq, int s);          /* AS2: ln of both sides (a^f = b^g), or 0 */
+bool cas_exp_working(cx f, int s);     /* AS2: Working for a hidden quadratic in a^x */             /* AS2: a letter anywhere (not pi, e) */
+cx cas_trig_exact_values(cx a);        /* AS2: in Degree, cos(60) as 1/2 (numbers only) */
 extern int cas_angle_unit;            /* 0 radians, 1 degrees, 2 gradians */
 cx cas_trig_half(void);
 bool cas_has_trig(cx a, int sym);
@@ -184,7 +190,13 @@ extern int cas_range_first;                           /* PFIX2: the first Workin
 extern cx cas_draw_fn, cas_draw_lo, cas_draw_hi;      /* PFIX2: inverse / compose: the function to graph and its domain (0: no end) */
 cx cas_trigexpand(cx f);
 cx cas_vtri(cx a, cx b, cx c);                          /* triangle from position vectors: area, sides, verdict */
-cx cas_linmodel(int kind, cx p, cx q);                 /* 1: y=ax^n, 2: y=ab^x through two points */
+cx cas_linmodel(int kind, cx p, cx q);
+cx cas_linmodel_mc(int kind, cx m, cx c);              /* WK1: from the log line's gradient and intercept */
+/* WK1 (cas_wk1.c): cosrule, cosangle, triarea, trigexact, quadtp, gradpt, vmag, vratio, vpar, vpgram, cexample,
+   nproof by number; their mark-scheme lines in the Working. word: a result in words (nproof), else "" */
+cx cas_wk1(int which, cx a, cx const *e, int ne, char *word, int size);
+extern char const *const cas_wk1_usage[12];
+/* cas_linmodel: 1: y=ax^n, 2: y=ab^x through two points */
 cx cas_leastn(cx p, cx t);                              /* least n: P(at least one in n) > t */
 cx cas_rth(cx r, cx n, cx p);                           /* P(r-th success on trial n) */
 cx cas_circle(cx eq);                                   /* circle in X, Y: {centre, radius} */

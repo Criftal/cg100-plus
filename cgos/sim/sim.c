@@ -87,6 +87,23 @@ int __wrap_os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
     }
     return __real_os_text(x, y, font, color, str);
 }
+/* AS2: SIM_MATHLOG=1: every expression drawn from another file (results, inputs, Working rows), on
+   stderr as "MATH x y linear text" (math2d.c's own nested draws are not wrapped) */
+void __real_m2_draw(expr_t const *e, int x, int L, cursor_t const *c);
+void __wrap_m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
+{
+    static int on = -1;
+    if(on < 0) on = getenv("SIM_MATHLOG") != NULL;
+    if(on && e) {
+        char lin[600];
+        m2_to_linear((expr_t *)e, lin, sizeof lin);
+        fprintf(stderr, "MATH %d %d ", x - OS_X, L - OS_Y);
+        for(unsigned char const *p = (unsigned char const *)lin; *p; p++)
+            fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
+        fputc('\n', stderr);
+    }
+    __real_m2_draw(e, x, L, c);
+}
 #endif
 uint8_t const *m2_os;
 static char **keys;
@@ -98,6 +115,7 @@ static int nkeys, ki;
           dimage/dsubimage> <pixels that changed on the screen> <glyphs drawn>
           <glyphs and expressions measured> <lines evaluated> <images drawn>
           <frames pushed (dupdate)> <pixels copied back from a kept picture>
+          <bytes written to storage files (PERF2)>
    The first line, key "(open)", is the app's first screen. Instructions are
    this PC's (perf counter, user mode): the calculator's count differs, but a
    key that takes 20 times fewer here takes far fewer there too. Direct writes
@@ -109,7 +127,7 @@ static int nkeys, ki;
 #include <linux/perf_event.h>
 long sim_cost[COST_N];
 _Bool sim_slow;
-static long cost_px, cost_img, cost_frames;
+static long cost_px, cost_img, cost_frames, cost_write;   /* (cost_write: bytes written to storage files) */
 static int cost_on, cost_fd = -1;
 static char const *cost_key = "(open)";
 static uint16_t cost_prev[DWIDTH * DHEIGHT];
@@ -133,11 +151,11 @@ static void cost_report(void)
     if(cost_fd >= 0 && read(cost_fd, &ins, sizeof ins) != sizeof ins) ins = 0;
     for(int i = 0; i < DWIDTH * DHEIGHT; i++) changed += gint_vram[i] != cost_prev[i];
     memcpy(cost_prev, gint_vram, sizeof cost_prev);
-    fprintf(stderr, "COST %s %lld %ld %ld %ld %ld %ld %ld %ld %ld\n", cost_key, ins, cost_px, changed,
+    fprintf(stderr, "COST %s %lld %ld %ld %ld %ld %ld %ld %ld %ld %ld\n", cost_key, ins, cost_px, changed,
         sim_cost[COST_GLYPH], sim_cost[COST_MEASURE], sim_cost[COST_EVAL], cost_img, cost_frames,
-        sim_cost[COST_COPY]);
+        sim_cost[COST_COPY], cost_write);
     memset(sim_cost, 0, sizeof sim_cost);
-    cost_px = cost_img = cost_frames = 0;
+    cost_px = cost_img = cost_frames = cost_write = 0;
     if(cost_fd >= 0) ioctl(cost_fd, PERF_EVENT_IOC_RESET, 0);
 }
 
@@ -204,6 +222,7 @@ int file_read(char const *n, void *b, int m)
 }
 int file_write(char const *n, void const *d, int s)
 {
+    cost_write += s;
     FILE *f = store_open(n, "wb");
     if(!f) return s;
     fwrite(d, 1, s, f);
@@ -222,6 +241,7 @@ int file_read_part(char const *n, int offset, void *b, int size)
 int file_write_part(char const *n, int offset, void const *d, int size, int total)
 {
     (void)total;
+    cost_write += size;
     FILE *f = store_open(n, offset ? "r+b" : "wb");
     if(!f) return size;
     fseek(f, offset, SEEK_SET);
@@ -422,6 +442,15 @@ int main(int argc, char **argv)
         cost_start();
         setjmp(restart);
         while(1) home_run();
+    }
+    if(!strcmp(want, "os") && home_run) {       /* PERF2: main.c's loop: HOME, the app picked, HOME again */
+        cost_start();
+        setjmp(restart);
+        vars_save_if_dirty();
+        while(1) {
+            int a = home_run();
+            if(a >= 0 && a < APP_COUNT) { apps[a].run(); vars_app_leave(); }
+        }
     }
     for(int i = 0; i < APP_COUNT; i++)
         if(!strcmp(want, apps[i].sim)) app = i;

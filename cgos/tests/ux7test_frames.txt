@@ -5,24 +5,24 @@ ddx deg 1787bfa5382dac12
 ddx deg vanilla 0d62a8d256e13c94
 sin30 deg 612d448891b4617b
 rform default setup dce66390aa272be1
-rform default result b2fef56ef07c811b
-rform default result rad 2ebed9be4e1e0014
-rform R sin(x+a) result 44c3f09ef1e06ad7
-rform R sin(x+a) result rad 4b5a6b1e39329fc4
+rform default result 7200d97443b70180
+rform default result rad 7440ae0e9e91c74b
+rform R sin(x+a) result e23b5c1a90d51ea7
+rform R sin(x+a) result rad a0203d2f4be313b5
 transf default setup 1e3d63ce9feedd07
-transf default result 0a577b3828438cf2
-transf default result end e52c9053170f1b5b
-transf default result end rad 4e997fe13123573d
+transf default result 215cbf591c2d3401
+transf default result end 215cbf591c2d3401
+transf default result end rad 01095a16b7acc0a4
 transf tools swap b64d3ff63c9cab1d
-transf swapped: the other way 0e5610ac75d54c31
+transf swapped: the other way 5a63554e8be4d981
 param cartesian result ec6a69f239d39aa9
 param cartesian working 10faf6e4c97375b7
 param dydx setup eb9d161c9a47a5fe
-param dydx at T=-2 10c74e53add3bde4
-param dydx at T=-2 point 842e698d29275c6a
+param dydx at T=-2 567bbc674196c1da
+param dydx at T=-2 point 1be112df150f13d7
 param dydx no T 29d2d404be647bae
-de first order deg (OCR Y420 Jun22 Q12) 349d5d0f7943ad70
-de first order rad f08e7435ab811a7b
+de first order deg (OCR Y420 Jun22 Q12) f0e7d72ec9a146ab
+de first order rad 90f2e7ef246d96bf
 trace dy/dx deg 0197daf644e2ad23
 trace dy/dx deg vanilla 9d9310d98b783e79
 graph solve integral deg d9372af4bc3c4f85

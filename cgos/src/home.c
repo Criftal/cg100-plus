@@ -125,6 +125,19 @@ static void draw(void)
     dupdate();
 }
 
+/* the cell that was lit and the one lit now (the view has not scrolled) */
+static void cells(int was)
+{
+    for(int n = 0; n < 2; n++) {
+        int i = n ? sel : was, col = i % COLS, row = i / COLS - scroll;
+        int x = FR_X + CELL_W * col + FR_DR * col / (COLS - 1);
+        int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
+        if(i >= APP_COUNT) draw_addin(i - APP_COUNT, x, y, i == sel);
+        else draw_cell(i, x, y, i == sel);
+    }
+    dupdate();
+}
+
 int home_run(void)
 {
     /* speed: while the view does not scroll, a move draws two cells (each is
@@ -133,16 +146,7 @@ int home_run(void)
     key_wait_release();
     keep_visible();
     while(1) {
-        if(was >= 0 && was_scroll == scroll && !OS_SLOW) {
-            for(int n = 0; n < 2; n++) {
-                int i = n ? sel : was, col = i % COLS, row = i / COLS - scroll;
-                int x = FR_X + CELL_W * col + FR_DR * col / (COLS - 1);
-                int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
-                if(i >= APP_COUNT) draw_addin(i - APP_COUNT, x, y, i == sel);
-                else draw_cell(i, x, y, i == sel);
-            }
-            dupdate();
-        }
+        if(was >= 0 && was_scroll == scroll && !OS_SLOW) cells(was);
         else draw();
         was = sel; was_scroll = scroll;
         int k = key_wait();
@@ -159,9 +163,12 @@ int home_run(void)
         }
         for(int i = 0; i < APP_COUNT; i++)
             if(k == badge_keys[i]) {
+                int s0 = scroll;
+                was = sel;
                 sel = i;
                 keep_visible();
-                draw();
+                if(scroll == s0 && !OS_SLOW) cells(was);     /* PERF2: the two cells, as a move */
+                else draw();
                 return sel;
             }
 

@@ -124,6 +124,8 @@ bool cas_show_lower;
 bool cas_show_posfirst;                 /* PFIX1: Show That's Working: a sum leads with a positive term (21-θ, not -θ+21) */
 bool cas_show_work;                     /* PFIX1: a Working row: a fraction's bottom leads with a positive term, -60/(r²-r) is 60/(r-r²) */
 static bool in_den;                     /* PFIX1: showing a fraction's bottom (cas_show_work) */
+bool cas_show_tidy;                     /* UX9: a setup form's Result: e^(-x)(A cos x+B sin x), not (A cos x+B sin x)/e^x; sqrt(4-x^2), not sqrt(-x^2+4) */
+static bool in_root;                    /* UX9: showing what is under a root (cas_show_tidy) */
 static bool lt_num(cx a) { return c_type(a) == C_NUM || c_type(a) == C_FLT; }
 bool cas_show_fsign;                    /* HOMES3: a negative decimal factor in a term gives the term its sign */
 bool cas_show_paren;            /* HOMES2: lists as (1, 2, 3) (the Equation / Vector setups' Working) */
@@ -246,7 +248,10 @@ static void put_pow(cx b, cx e)
         if(!whole) {
             if(q == 2) m2_insert_sqrt(C);
             else { m2_insert_template(C, IT_NROOT); put_int(q); m2_right(C); }
+            bool was = in_root;
+            in_root = cas_show_tidy;
             show(inside);
+            in_root = was;
             m2_right(C);
             return;
         }
@@ -342,7 +347,7 @@ static void put_term(int64_t p, int64_t q, cx *f, int n)
     int nn = 0, nd = 0;
     for(int i = 0; i < n; i++) {
         if(c_type(f[i]) == C_POW && neg_exponent(c_arg(f[i], 1))
-           && !(cas_show_posfirst && c_type(c_arg(f[i], 0)) == C_SYM && c_kind(c_arg(f[i], 0)) == S_E && !lt_num(c_arg(f[i], 1))))   /* PFIX1: Ae^(-kt) as typed */
+           && !((cas_show_posfirst || cas_show_tidy) && c_type(c_arg(f[i], 0)) == C_SYM && c_kind(c_arg(f[i], 0)) == S_E && !lt_num(c_arg(f[i], 1))))   /* PFIX1: Ae^(-kt) as typed (UX9: in every form's Result) */
             den[nd++] = c_pow(c_arg(f[i], 0), c_neg(c_arg(f[i], 1)));
         else num[nn++] = f[i];
     }
@@ -415,7 +420,7 @@ static void put_sum(cx a)
     int key[n];
     for(int i = 0; i < n; i++) {
         t[i] = c_arg(a, i);
-        key[i] = (s >= 0) ? -degree(t[i], s) : (c_type(t[i]) == C_NUM ? -1 : 0);
+        key[i] = (s >= 0) ? -degree(t[i], s) : (c_type(t[i]) == C_NUM ? -1 : !c_free_of(t[i], S_I) ? 1 : 0);   /* UX9: sqrt3+i, not i+sqrt3 */
         if(s >= 0 && c_free_of(t[i], s)) key[i] = 1000 + (c_type(t[i]) == C_NUM ? 1 : 0);   /* constants last */
         if(cas_show_ascending && s >= 0) key[i] = c_free_of(t[i], s) ? -1000 : degree(t[i], s);   /* series: 1+3x+3x^2 */
         int sg;
@@ -453,7 +458,7 @@ static void put_sum(cx a)
                 if(signi > 0 && plain) { cx tt = t[i]; memmove(t + 1, t, i * sizeof *t); t[0] = tt; break; }
             }
     }
-    if((cas_show_posfirst || in_den) && n >= 2) {
+    if((cas_show_posfirst || in_den || in_root) && n >= 2) {
         /* PFIX1: a positive term leads (Show That's Working; a fraction's bottom in any Working) */
         int sg;
         int64_t p_, q_;

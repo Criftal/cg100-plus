@@ -100,6 +100,10 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "De
            ('dsolve()', 'Solve dy/dx = ...', ''), ('dsolve2()', "2nd-Order DE: y(0), y'(0)", ''), ('binomtest()', 'Binomial Test', 'BinomialCD(,)'),
            ('compsq()', 'Complete Square', ''), ('polydiv()', 'Poly Divide', ''), ('sumseries()', 'Series Sum', ''), ('newton()', 'Newton-Raphson', ''), ('trap()', 'Trapezium Rule', ''), ('implicit()', 'Implicit dy/dx', ''), ('paramdiff()', 'Parametric dy/dx', ''), ('verify()', 'Verify Identity', ''),
            ('limit()', 'Limit', ''), ('inverse()', 'Inverse Function', ''), ('texpand()', 'Trig Expand', ''), ('rationalise()', 'Rationalise', ''), ('logcombine()', 'Combine Logs', ''), ('signchange()', 'Sign Change', ''), ('showthat()', 'Show That', ''), ('statpts()', 'Stationary Points', ''), ('firstp()', 'First Principles', ''), ('factorthm()', 'Factor Theorem', ''), ('induct()', 'Induction (Sum)', ''), ('fnrange()', 'Range on Interval', ''), ('compose()', 'Composite gf(x)', ''), ('dtable()', 'Discrete Table E, Var', ''), ('cpdf()', 'Continuous pdf E, Var', ''), ('mdet()', 'Determinant (Letters)', ''), ('minv()', 'Inverse (Letters)', ''), ('vangle()', 'Angle Between Vectors', ''), ('vmeet()', 'Lines Meet?', ''), ('vplane()', 'Plane Through 3 Points', ''), ('vdist()', 'Point to Line Distance', ''), ('zsolve()', 'Solve in z and z*', ''), ('pcart()', 'Parametric to Cartesian', ''), ('parea()', 'Parametric Area', ''), ('fixedpt()', 'Fixed-Point Iteration', ''), ('transf()', 'Name a Transformation', ''), ('circle()', 'Circle: Centre, Radius', ''), ('circle3()', 'Circle Through 3 Points', ''), ('rth()', 'r-th Success on Trial n', ''), ('vtri()', 'Triangle From Vectors', ''), ('linmodel()', 'Linearise a Model', ''), ('leastn()', 'Least n (At Least One)', ''),
+           ('cosrule()', 'Cosine Rule: Side', ''), ('cosrulea()', 'Cosine Rule: 3 Sides', ''), ('trisin()', 'Half ab sin C', ''),
+           ('trigexact()', 'Exact sin, cos, tan (Acute)', ''), ('quadtp()', 'Quadratic From Turning Point', ''), ('gradpt()', 'Point With Gradient k', ''),
+           ('vmag()', 'Magnitude, Unit Vector', ''), ('vratio()', 'Divide AB in m:n', ''), ('vpar()', 'Parallel Vectors: Find k', ''),
+           ('vpgram()', 'Parallelogram: 4th Corner', ''), ('cexample()', 'Counter-Example (Prime)', ''), ('nproof()', 'Proof: Odd, Even, Multiple', ''),
            ('cis()', 'C+iS Series Sum', ''), ('cisbin()', 'C+iS Binomial Sum', ''), ('rootpat()', 'Root Pattern (Vieta)', ''),
            ('seriesx()', 'Series From Known Results', ''), ('binterm()', 'Binomial: Term in x^k', ''),
            ('dsolvec()', "2nd-Order DE: Any Conditions", ''), ('dsolvesys()', "Coupled DEs: dx/dt, dy/dt", ''),
@@ -108,11 +112,12 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "De
            ('deprop()', 'Form DE: Proportional', ''), ('detank()', 'Form DE: Tank', ''), ('deforce()', 'Form DE: Forces (F=ma)', ''), ('derates()', 'Form DE: Linked Rates', '')]
 # the category's rows, in the order calc.c had them
 ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'trigsolve()', 'simult()', 'partfrac()',
-             'compsq()', 'polydiv()', 'rform()', 'verify()', 'binomtest()', 'inverse()', 'compose()', 'texpand()', 'rationalise()', 'logcombine()', 'showthat()', 'factorthm()', 'induct()', 'dtable()', 'cpdf()', 'mdet()', 'minv()', 'vangle()', 'vmeet()', 'vplane()', 'vdist()', 'zsolve()', 'pcart()', 'transf()', 'circle()', 'circle3()', 'rth()', 'vtri()', 'linmodel()', 'leastn()', 'rootpat()']
+             'compsq()', 'polydiv()', 'rform()', 'verify()', 'binomtest()', 'inverse()', 'compose()', 'texpand()', 'rationalise()', 'logcombine()', 'showthat()', 'factorthm()', 'induct()', 'dtable()', 'cpdf()', 'mdet()', 'minv()', 'vangle()', 'vmeet()', 'vplane()', 'vdist()', 'zsolve()', 'pcart()', 'transf()', 'circle()', 'circle3()', 'rth()', 'vtri()', 'linmodel()', 'leastn()', 'rootpat()',
+             'cosrule()', 'cosrulea()', 'trisin()', 'trigexact()', 'quadtp()', 'vmag()', 'vratio()', 'vpar()', 'vpgram()', 'cexample()', 'nproof()']
 # CG100+'s second category
 CALC_ORDER = ['diff()', 'integrate()', 'binomial()', 'series()', 'sumseries()', 'dsolve()', 'dsolve2()', 'dsolvec()', 'dsolvesys()',
               'statpts()', 'fnrange()', 'firstp()', 'parea()', 'implicit()', 'paramdiff()', 'limit()', 'newton()', 'fixedpt()', 'trap()', 'signchange()', 'cis()', 'cisbin()', 'seriesx()', 'binterm()',
-              'intsub()', 'intparts()', 'intform()', 'meanval()', 'rmsval()', 'deprop()', 'detank()', 'deforce()', 'derates()', 'smallangle()']
+              'intsub()', 'intparts()', 'intform()', 'meanval()', 'rmsval()', 'deprop()', 'detank()', 'deforce()', 'derates()', 'smallangle()', 'gradpt()']
 # then the inequality signs: Symbol's own items under CG100+'s names
 ALG_SIGNS = [('Less Than (<)', '<'), ('Greater Than (>)', '>'), ('Less or Equal (\x10)', '\x10'),
              ('Greater or Equal (\x12)', '\x12')]
@@ -131,7 +136,7 @@ SQ, CU, P5, P6, TH, NE, RT = '\xe5\xc2', '\xe5\xc3', '\xe5\xc5', '\xe5\xc6', '\x
 VT = 'like t when there is no x'
 HELP = {
  'binomial': ('bracket:e:like (1+2x)' + P5 + ',?variable:s:' + VT + ',?up to:n:the highest power wanted: like 3', 'expansion power bracket'),
- 'diff': ('function:e:like x' + SQ + 'sin x,?variable:s:' + VT, 'differentiate gradient dy/dx'),
+ 'diff': ('function:e:like x' + SQ + 'sin x,?variable:s:' + VT + ',?order:v:2 gives d' + SQ + 'y/dx' + SQ, 'differentiate gradient dy/dx d2y/dx2'),
  'expand': ('expression:e:like (x+2)(x-3)' + SQ, 'brackets multiply out'),
  'factor': ('expression:e:like x' + CU + '-7x+6', 'factorise brackets'),
  'integrate': ('function:e:like x ln x,?variable:s:' + VT + ',?from:v:the lower limit: like 1,?to:v:the upper limit: like 2', 'integral area antiderivative'),
@@ -183,7 +188,19 @@ HELP = {
  'circle3': ('P:p,Q:p,R:p', 'three circumcircle equation centre radius'),
  'rth': ('r:n:successes,n:n:the trial of the r-th,p:v', 'negative binomial probability'),
  'vtri': ('A:c:a corner,B:c:a corner,C:c:a corner', 'area sides right angle isosceles'),
- 'linmodel': ('model:n:1 a power law  2 exponential,P:p:on the straight-line graph,Q:p:on the straight-line graph', 'log logarithm straight line reduce'),
+ 'linmodel': ('model:n:1 a power law  2 exponential,P:x:a point (x y) on the line or its gradient,Q:x:a point on the line or its intercept', 'log logarithm straight line reduce gradient intercept'),
+ 'cosrule': ('a:v:a side: like 7,b:v:the other side: like 8,C:v:the angle between them: like 60', 'cosine rule side'),
+ 'cosrulea': ('a:v:a side,b:v:a side,c:v:the side opposite the angle wanted', 'cosine rule sides largest obtuse'),
+ 'trisin': ('a:v:a side,b:v:the other side,C:v:the angle between them', 'triangle half sine'),
+ 'trigexact': ('equation:q:like cos x=5/6 for an acute x', 'exact sin cos tan acute identity surd'),
+ 'quadtp': ('turning point:p:the vertex (p q),point:p:a point on the curve', 'quadratic vertex turning point equation'),
+ 'gradpt': ('function:e:like x' + SQ + '-5x+3,gradient:v:like 3', 'point gradient dy/dx'),
+ 'vmag': ('vector:c:a or the point A,?B or length:x:B for |AB| or a length like 15', 'magnitude modulus unit vector length distance'),
+ 'vratio': ('A:c,B:c,m:v,n:v:P divides AB in the ratio m to n', 'ratio divides point'),
+ 'vpar': ('u:c:with a letter like K,v:c:the vector it is parallel to', 'parallel multiple find k'),
+ 'vpgram': ('A:c,B:c,C:c:ABCD in order', 'parallelogram fourth vertex corner'),
+ 'cexample': ('expression:e:in N (P: primes): like N' + SQ + '+N+41', 'counter example counterexample disprove prime proof'),
+ 'nproof': ('expression:e:in N: like (N+1)' + CU + '-N' + CU, 'proof odd even multiple integer divisible'),
  'leastn': ('p:v:chance of success each time,target:v:P(at least one) must pass this', 'probability smallest'),
  'cis': ('r-th term:e,counting letter:s,from:v,?to:v', 'complex cos sin de moivre'),
  'cisbin': ('r-th term:e,counting letter:s,n:v', 'complex cos sin de moivre'),

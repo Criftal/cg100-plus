@@ -39,6 +39,7 @@
 extern bopti_image_t img_eq_execute;
 bool keypad_type(cursor_t *c, int k);
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
+#include "working.h"
 extern char working_title[48];
 
 #define VALUE_Y 48
@@ -80,6 +81,7 @@ typedef struct {
 enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP,
        /* HOMES2: Calculate > Vector tab > TOOLS > Lines & Planes */
        X_VANGLE, X_VMEET, X_VPLANE, X_VDIST, X_VTRI,
+       X_VMAG, X_VAB, X_VDIV, X_VPAR, X_VPGRAM,          /* WK1: the AS vector questions, with their Working */
        /* HOMES2: Equation > Polynomial > TOOLS (the editor's coefficients) */
        X_DIVA, X_DIVL, X_DIVQ, X_FACTOR, X_RPK, X_RPPLUS, X_RPINV, X_RPSQ,
        /* HOMES2: Calculate > Matrix > TOOLS > With Letters (the result only) */
@@ -166,6 +168,25 @@ static form_t const forms[X_COUNT] = {
         VEC("Point A", "A", "A, B, C: the corners, each\nx, y, z (z empty: in 2D)"),
         VEC("Point B", "B", NULL),
         VEC("Point C", "C", "VARIABLE: a vector stored in\nthe Vector tab") } },
+    /* WK1 */
+    [X_VMAG] = { "Magnitude, Unit Vector", "Magnitude, Unit Vector", 5, {
+        VEC("Vector a", "a", "a: the vector, its x, y, z\n(z empty: a 2D vector)"),
+        { "Length=", F_NUM, D_NONE, 1, "Length: empty for |a| and the\nunit vector; a number for the\nvector that long along a", NULL } } },
+    [X_VAB] = { "Distance AB", "Distance AB", 8, {
+        VEC("Point A", "A", "A, B: the two points, each\nx, y, z (z empty: in 2D)"),
+        VEC("Point B", "B", "VARIABLE: a vector stored in\nthe Vector tab") } },
+    [X_VDIV] = { "Divide AB in m:n", "Divide AB in m:n", 10, {
+        VEC("Point A", "A", "A, B: the ends of the line,\neach x, y, z (z empty: in 2D)"),
+        VEC("Point B", "B", NULL),
+        { "m=", F_NUM, D_NONE, 0, "m, n: P divides AB with\nAP:PB = m:n", NULL },
+        { "n=", F_NUM, D_NONE, 0, NULL, NULL } } },
+    [X_VPAR] = { "Parallel Vectors: Find k", "Parallel: Find k", 8, {
+        VEC("Vector u (with a letter)", "u", "u: its parts with a letter,\ne.g. x=2, y=K (ALPHA K)"),
+        VEC("Vector v", "v", "v: the vector u is parallel to") } },
+    [X_VPGRAM] = { "Parallelogram: 4th Corner", "Parallelogram ABCD", 12, {
+        VEC("Point A", "A", "A, B, C: three corners of\nABCD, in order (z empty: 2D)"),
+        VEC("Point B", "B", NULL),
+        VEC("Point C", "C", "D is found") } },
     [X_DIVA] = { "By x-a", "Divide by (x-a)", 2, { FX,
         { "a=", F_NUM, D_NONE, 0, "a: divides by (x-a), e.g. 2\nfor (x-2), -3 for (x+3)", NULL } } },
     [X_DIVL] = { "By px+q", "Divide by (px+q)", 3, { FX,
@@ -265,7 +286,8 @@ static form_t const forms[X_COUNT] = {
         { "From=", F_NUM, D_NONE, 0, "From, To: the interval", NULL },
         { "To=", F_NUM, D_NONE, 0, NULL, NULL },
         { "Show it is=", F_NUM, D_NONE, 1, "Show it is: the answer the\nquestion gives (empty: none)", NULL } } },
-    [X_BINOM] = { "Binomial", "Binomial Expansion", 4, {
+    [X_BINOM] = { "Binomial", "Binomial Expansion", 5, {
+        { "(a+bx)^n", F_HEAD, D_NONE, 0, NULL, NULL },          /* UX9: the model line, as R Form's */
         { "a=", F_NUM, D_NONE, 0, "a, b: the bracket (a+bx),\ne.g. a=2, b=3 for (2+3x)", NULL },
         { "b=", F_NUM, D_NONE, 0, NULL, NULL },
         { "n=", F_NUM, D_NONE, 0, "n: the power, e.g. 5, -1 or 1/2", NULL },
@@ -463,9 +485,13 @@ typedef struct {
     expr_t *x, *d;              /* exact, decimal (NULL: the same); both NULL: a line of text */
     bool blue;
     char const *unit;           /* after the value ("" none) */
+    bool wrap;                  /* UX9: a headline sentence: wrapped in the Working's font, never scrolled */
 } row_t;
 static row_t rows[MAXR];
 static int nrows, res_first, res_shown;
+static int res_head = -1, res_hx;
+#define RES_X 18                        /* UX9: the Result tab's left edge and width */
+#define RES_W (at_right(374) - RES_X)      /* UX9: the headline's rows (-1: up to the first note), LEFT/RIGHT's offset */
 static bool res_more, res_dec, any_dec;
 static char const *res_unit = "";
 static expr_t **work_rows;
@@ -474,8 +500,10 @@ static expr_t *work_q;
 
 static void free_results(void)
 {
-    for(int i = 0; i < nrows; i++) { m2_free(rows[i].x); m2_free(rows[i].d); }
+    for(int i = 0; i < nrows; i++) { m2_free(rows[i].x); m2_free(rows[i].d); rows[i].wrap = false; }
     nrows = 0;
+    res_head = -1;
+    res_hx = 0;
     for(int i = 0; i < work_n; i++) m2_free(work_rows[i]);
     free(work_rows);
     work_rows = NULL;
@@ -518,22 +546,23 @@ static void put_unit(int y, uint16_t fg, char const *u)
     if(u[0]) eq_put(at_right(358) - os_text_width(OSF_MENU, u), y + 3, OSF_MENU, fg, u);
 }
 
-/* The line being typed, on a white patch (a fraction is taller than the row) */
-static void draw_typed(expr_t const *e, cursor_t const *c, int x, int y)
+/* PERF2: the height of a row being typed in: 24, or as tall as a fraction (or another tall
+   template) typed in it needs, so that the rows under it move down instead of being drawn over */
+static int edit_h(expr_t const *e)
 {
     int w, up, down;
     m2_measure(e, &w, &up, &down);
-    if(down < 24) down = 24;
-    int ly = y;
-    if(ly + down > at_bottom(192)) ly = at_bottom(192) - down;
-    if(ly - up < VALUE_Y - 6) ly = VALUE_Y - 6 + up;
-    if(up > 0 || down > 24 || ly != y) {
-        int x1 = x + w + 4 < at_right(377) ? x + w + 4 : at_right(377);
-        eq_bar(x, ly - up, x1, ly + down - 1, OS_WHITE);
-    }
-    m2_clip_x(x, at_right(377));
-    m2_draw(e, x, ly, c);
-    m2_clip_x(-1000, 1000);
+    return up > 6 || down > 24 ? up + (down > 24 ? down : 24) + 2 : 24;     /* (a power's few rows above fit, as before) */
+}
+
+/* The line being typed, in its row (top, rh: edit_h) between x and x1: it scrolls sideways
+   to keep the cursor in view and draws nothing outside the row (PERF2: it was drawn on a
+   white patch over the rows above and below, and ran off the right edge) */
+static void draw_typed(expr_t const *e, cursor_t const *c, int x, int top, int rh, int x1)
+{
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    field_line(e, c, x, x1, rh > 24 ? top + 1 + up : top, rh > 24 ? top : top - up, top + rh - 1);
 }
 
 static void pencil_at(int y)
@@ -565,25 +594,78 @@ static void draw_table(expr_t const *edit, cursor_t const *cur);
 void dist_blank(void);                  /* dist.c: white, with Distribution's status bar */
 static void xblank(void) { if(in_dist) dist_blank(); else eq_blank(); }
 
+/* UX9: a row with a fraction in it (n=1/2) is as tall as the fraction in the small font needs,
+   so that it no longer runs into the rows above and below; every other row 24 */
+static expr_t *small_field(int i)
+{
+    if(i >= form->nf || !fv[i]) return NULL;
+    int w, up, down;
+    m2_measure(fv[i], &w, &up, &down);
+    if(!(up > 0 || down > 24)) return NULL;
+    if(which < X_DE1 && !(up > 6 || down > 24)) return NULL;     /* PERF2: a fraction in every form (a power as before) */
+    expr_t *sm = m2_copy(fv[i], NULL, 0);
+    if(sm) m2_set_small(sm);
+    return sm;
+}
+static expr_t const *row_edit;      /* PERF2: the line being typed (row_h of the lit line) */
+static int row_h(int i)
+{
+    if(row_edit && i == line) return edit_h(row_edit);
+    expr_t *sm = small_field(i);
+    if(!sm) return 24;
+    int w, up, down;
+    m2_measure(sm, &w, &up, &down);
+    m2_free(sm);
+    return up + down > 24 ? up + down + 2 : 24;      /* x cubed fits its 24 rows as before; 1/2 does not */
+}
+static int row_y(int i)
+{
+    int y = 0;
+    for(int j = 0; j < i; j++) y += row_h(j);
+    return y;
+}
+/* UX9: a model line with a power, "(a+bx)^n", in the small maths font (blue), as the heading's text */
+static void head_maths(char const *s, int x, int y)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    if(!e) return;
+    cursor_t c = { e, 0 };
+    char t[40];
+    char const *p = strchr(s, '^');
+    int n = p ? (int)(p - s) : (int)strlen(s);
+    if(n >= (int)sizeof t) n = sizeof t - 1;
+    memcpy(t, s, n);
+    t[n] = 0;
+    m2_insert_string(&c, t);
+    if(p) { m2_insert_pow(&c, NULL); m2_insert_string(&c, p + 1); }
+    m2_set_small(e);
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    m2_draw_color(e, x, y + (24 - up - down) / 2 + up, EQ_BLUE);
+    m2_free(e);
+}
+
 static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
 {
     if(which == X_DTABLE) { draw_table(edit, cur); return; }
     xblank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, form->title);
-    int nf = form->nf, edit_x = 0, edit_y = 0;
-    if(line * 24 < off) off = line * 24;
-    int next = (line < nf ? line + 2 : line + 1) * 24;
+    row_edit = edit;
+    int nf = form->nf, edit_x = 0, edit_y = 0, edit_top = 0, edit_rh = 24;
+    if(row_y(line) < off) off = row_y(line);
+    int next = row_y(line < nf ? line + 2 : line + 1);
     if(next - off > WINDOW) off = next - WINDOW;
     for(int i = 0; i <= nf; i++) {
-        int y = VALUE_Y + 24 * i - off;
-        if(y < VALUE_Y || y + 24 > VALUE_Y + WINDOW) continue;
+        int y = VALUE_Y + row_y(i) - off, rh = row_h(i);
+        if(y < VALUE_Y || y + rh > VALUE_Y + WINDOW) continue;
+        y += (rh - 24) / 2;             /* UX9: a row as tall as its fraction: its label in the middle */
         bool lit = i == line && !edit;
         if(i == nf) {
             dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
             continue;
         }
         field_t const *f = &form->f[i];
-        if(f->kind == F_HEAD) { eq_put(6, y + 3, OSF_MENU, EQ_BLUE, f->name); continue; }
+        if(f->kind == F_HEAD) { if(strchr(f->name, '^')) head_maths(f->name, 6, y); else eq_put(6, y + 3, OSF_MENU, EQ_BLUE, f->name); continue; }
         if(f->kind == F_GIVEN) {
             int gx = put_label(18, y, f->name, OS_BLACK);
             if(given) {
@@ -594,10 +676,10 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             continue;
         }
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
-        if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+        if(lit) eq_bar(0, y - (rh - 24) / 2, at_right(378), y - (rh - 24) / 2 + rh - 1, OS_BLACK);
         int x = put_label(18, y, fname(f), fg);
         if(f->kind == F_EQ || f->kind == F_EXPR) x += 6;
-        if(edit && i == line) { edit_x = x; edit_y = y; continue; }
+        if(edit && i == line) { edit_x = x; edit_y = y; edit_top = y - (rh - 24) / 2; edit_rh = rh; continue; }
         if(f->kind == F_CHOICE) {
             char t[40];
             choice_text(f, ch[which][i], t, sizeof t);
@@ -609,7 +691,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             m2_clip_x(x, at_right(f->kind == F_ANGLE ? 340 : 358));
             int w, up, down;
             m2_measure(fv[i], &w, &up, &down);
-            expr_t *sm = which >= X_DE1 && (up > 0 || down > 24) ? m2_copy(fv[i], NULL, 0) : NULL;
+            expr_t *sm = (which >= X_DE1 ? up > 0 || down > 24 : up > 6 || down > 24) ? m2_copy(fv[i], NULL, 0) : NULL;
             if(sm) {
                 /* HOMES3: a fraction in a field in the small font, so that it fits its row */
                 m2_set_small(sm);
@@ -626,8 +708,9 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
         put_unit(y, fg, unit_of(f));
         if(lit) pencil_at(y);
     }
-    if(edit && edit_y) draw_typed(edit, cur, edit_x, edit_y);
-    if((nf + 1) * 24 > WINDOW) scroll_bar(off / 24, WINDOW / 24, nf + 1);
+    if(edit && edit_y) draw_typed(edit, cur, edit_x, edit_top, edit_rh, at_right(377));
+    if(row_y(nf + 1) > WINDOW) scroll_bar(off, WINDOW, row_y(nf + 1));     /* (in rows of 24 as before when every row is) */
+    row_edit = NULL;
     tabs(false);
 }
 
@@ -640,7 +723,7 @@ static void move_line(int d)
     int lines = form->nf + 1;
     do line = (line + lines + d) % lines; while(!selectable(line));
 }
-static bool is_vector_form(void) { return which >= X_VANGLE && which <= X_VTRI; }
+static bool is_vector_form(void) { return which >= X_VANGLE && which <= X_VPGRAM; }
 
 /* HOMES2: VARIABLE on a point's rows: a vector stored in the Vector tab fills its x, y, z */
 static void pick_vector(void)
@@ -680,7 +763,7 @@ static void pick_vector(void)
 static bool numeric_form(void)
 {
     return which == X_TRIG || which == X_CIRCLE3 || (which >= X_SIGN && which <= X_TRAP)
-        || (which >= X_VANGLE && which <= X_VTRI) || (which >= X_ISUB && which <= X_IRMS) || which == X_LINMOD;
+        || (which >= X_VANGLE && which <= X_VPGRAM && which != X_VPAR) || (which >= X_ISUB && which <= X_IRMS) || which == X_LINMOD;
 }
 
 //--- UX8: one f(x) for a family of screens ---------------------------------------------------
@@ -835,8 +918,10 @@ static expr_t *show(cx a)
     if(which >= X_ISUB) cas_show_paren = true;     /* HOMES4: (2, 3), not braces */
     cas_show_posfirst = which == X_SHOW;           /* PFIX1: Show That's lines lead with a positive term: 21-θ, 60/(r-r²) */
     cas_show_work = which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF;
+    extern bool cas_show_tidy;
+    cas_show_tidy = true;                          /* UX9 */
     cas_show(a, e);
-    cas_show_posfirst = cas_show_work = false;
+    cas_show_posfirst = cas_show_work = cas_show_tidy = false;
     cas_show_paren = was_paren;
     cas_show_ascending = false;
     cas_show_fsign = false;
@@ -1084,6 +1169,62 @@ static void x_to_X(char *s)
     }
 }
 
+/* UX9: Transformation's answer as one sentence for the headline: "Stretch parallel to the y-axis, scale
+   factor 2√3, then translation by the vector (60°, 4)" (the Working's lines that name a transformation) */
+static bool transf_move(char const *l)
+{
+    return l && (!strncmp(l, "Stretch", 7) || !strncmp(l, "Translation", 11) || !strncmp(l, "then ", 5) || !strncmp(l, "Reflection", 10));
+}
+static expr_t *show(cx a);
+static void transf_headline(row_t *r)
+{
+    expr_t *h = m2_new(NULL, 0, false);
+    if(!h) return;
+    cursor_t c = { h, 0 };
+    int k = 0;
+    for(int i = 0; i < cas_work_n(); i++) {
+        char const *l = cas_work_label(i);
+        if(!transf_move(l)) continue;
+        if(k++) m2_insert_string(&c, ", ");
+        m2_insert_string(&c, l);
+        cx e = cas_work_expr(i);
+        expr_t *s = e ? show(e) : NULL;
+        if(s) {
+            if(transf_trig && ev_angle == ANGLE_DEG && strstr(l, "vector")) deg_first(s);
+            m2_insert_char(&c, ' ');
+            m2_insert_expr(&c, s);
+            m2_free(s);
+        }
+    }
+    if(!k) { m2_free(h); return; }
+    m2_free(r->x);
+    r->x = h;
+    r->wrap = true;
+}
+/* UX9: decimals to sf significant figures (an angle in a headline that would not fit: 75.96) */
+static cx round_sf(cx a, int sf)
+{
+    int t = c_type(a), n = c_n(a);
+    if(t == C_FLT) {
+        double d = c_float(a);
+        if(d == 0 || !isfinite(d)) return a;
+        double p = pow(10, sf - 1 - (int)floor(log10(fabs(d))));
+        return c_flt(round(d * p) / p);
+    }
+    if(t == C_NUM || t == C_SYM || n > 16) return a;
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = round_sf(c_arg(a, i), sf);
+    switch(t) {
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_MUL: return c_prod(v, n);
+    case C_ADD: return c_sum(v, n);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    case C_LIST: return c_list(v, n);
+    }
+    return a;
+}
+
 static void (*err_behind)(void);        /* HOMES2: the screen under an error (NULL: the Setup) */
 static void error(char const *l1, char const *l2) { eq_error(l1, l2, err_behind ? err_behind : draw_setup); }
 static bool run_cmd(char const *cmd);
@@ -1098,7 +1239,7 @@ static bool execute(void)
     char const *head = NULL;
     for(int i = 0; i < form->nf; i++) {
         field_t const *f = &form->f[i];
-        if(f->kind == F_HEAD) head = f->name;
+        if(f->kind == F_HEAD) head = strchr(f->name, '^') ? NULL : f->name;     /* UX9: not "(a+bx)^n" in a message */
         if(f->kind == F_HEAD || f->kind == F_GIVEN) { a[i][0] = 0; continue; }
         if(f->kind == F_CHOICE) { snprintf(a[i], sizeof a[i], "%d", ch[which][i]); continue; }
         if(fv[i]) {
@@ -1125,14 +1266,22 @@ static bool execute(void)
     char const *letter = strstr(a[0], "theta") ? "theta" : "x";
     char const *P = given_ascii;
     switch(which) {
-    case X_VANGLE: case X_VMEET: case X_VPLANE: case X_VDIST: case X_VTRI: {
+    case X_VANGLE: case X_VMEET: case X_VPLANE: case X_VDIST: case X_VTRI:
+    case X_VMAG: case X_VAB: case X_VDIV: case X_VPAR: case X_VPGRAM: {
         /* (x,y,z) for each heading; 2D when every z is empty (a plane: z empty is 0) */
         bool three = which == X_VPLANE;
         for(int i = 0; i < form->nf; i++) if(form->f[i].name[0] == 'z' && a[i][0]) three = true;
-        static char const *const name[5] = { "vangle(", "vmeet(", "vplane(", "vdist(", "vtri(" };
+        static char const *const name[10] = { "vangle(", "vmeet(", "vplane(", "vdist(", "vtri(",
+                                              "vmag(", "vmag(", "vratio(", "vpar(", "vpgram(" };
         int len = snprintf(cmd, sizeof cmd, "%s", name[which - X_VANGLE]);
         for(int i = 0; i < form->nf; i++) {
-            if(form->f[i].kind != F_HEAD) continue;
+            if(form->f[i].kind != F_HEAD) {
+                /* WK1: a field after the points (Length, m, n): appended when filled */
+                bool coord = i >= 1 && (form->f[i - 1].kind == F_HEAD || (i >= 2 && form->f[i - 2].kind == F_HEAD)
+                                        || (i >= 3 && form->f[i - 3].kind == F_HEAD));
+                if(!coord && a[i][0]) len += snprintf(cmd + len, sizeof cmd - len, ",%s", a[i]);
+                continue;
+            }
             len += snprintf(cmd + len, sizeof cmd - len, "%s(%s,%s", i ? "," : "", a[i + 1], a[i + 2]);
             if(three) len += snprintf(cmd + len, sizeof cmd - len, ",%s", a[i + 3][0] ? a[i + 3] : "0");
             len += snprintf(cmd + len, sizeof cmd - len, ")");
@@ -1243,7 +1392,7 @@ static bool execute(void)
         if(a[3][0]) snprintf(cmd, sizeof cmd, "%s(%s,%s,%s,%s)", nm[which - X_IFORM], a[0], a[1], a[2], a[3]);
         else snprintf(cmd, sizeof cmd, "%s(%s,%s,%s)", nm[which - X_IFORM], a[0], a[1], a[2]);
         break; }
-    case X_BINOM: snprintf(cmd, sizeof cmd, "binomial(((%s)+(%s)x)^(%s),x,%s)", a[0], a[1], a[2], a[3]); break;
+    case X_BINOM: snprintf(cmd, sizeof cmd, "binomial(((%s)+(%s)x)^(%s),x,%s)", a[1], a[2], a[3], a[4]); break;
     case X_BTERM: snprintf(cmd, sizeof cmd, "binterm(%s,%s)", a[0], a[1]); break;
     case X_MACL: snprintf(cmd, sizeof cmd, "series(%s,x,%s)", a[0], a[1]); break;
     case X_SMALL: snprintf(cmd, sizeof cmd, "smallangle(%s,x)", a[0]); break;
@@ -1315,7 +1464,7 @@ static bool execute(void)
     }
     if(which == X_BINOM || which == X_MACL || which == X_KNOWN) {
         /* HOMES4: Terms 1 to 12, Up to power 1 to 12 (1 to 8 from known results) */
-        int i = which == X_BINOM ? 3 : 1, max = which == X_KNOWN ? 8 : 12;
+        int i = which == X_BINOM ? 4 : 1, max = which == X_KNOWN ? 8 : 12;
         double n = atof(a[i]);
         if(!(n >= 1 && n <= max && n == floor(n))) {
             line = i;
@@ -1603,12 +1752,16 @@ static bool run_cmd(char const *cmd)
         }
         if(which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF) {
             /* HOMES4: the word, then each step (the Working's own rows: what it says in blue, then the line) */
-            if(which == X_TRANSF && transf_reversed) add_wrapped(transf_note, true);      /* UX7 */
+            /* UX9: the word is the headline, the steps below it in the Working's font */
+            res_head = 1;
             row_t *r = &rows[nrows++];
             r->lab[0] = 0; r->x = out; out = NULL; r->d = NULL; r->blue = false; r->unit = "";
+            if(which == X_TRANSF) transf_headline(r);
+            if(which == X_TRANSF && transf_reversed) add_wrapped(transf_note, true);      /* UX7 */
             for(int i = 0; i < cas_work_n() && nrows < MAXR - 1; i++) {
                 char const *l = cas_work_label(i);
                 cx e = cas_work_expr(i);
+                if(which == X_TRANSF && r->wrap && transf_move(l)) continue;     /* UX9: in the headline */
                 /* a short label on the row (n=1: left side=1), a long one above it */
                 /* UX7: Transformation of a trig graph in Degree: its shifts and alpha are angles (60°, (60°, 4)) */
                 bool ang = which == X_TRANSF && transf_trig && ev_angle == ANGLE_DEG && e && l
@@ -1648,7 +1801,25 @@ static bool run_cmd(char const *cmd)
         cx sol = many ? c_arg(v, 0) : v;
         int dep = 24;
         if(which == X_DE1F) { sol = cas_de_back(sol, f_dep, f_ind); dep = f_dep; }
-        if(c_type(sol) == C_REL && c_type(c_arg(sol, 0)) == C_SYM && c_kind(c_arg(sol, 0)) == dep)
+        cx ex = 0;
+        if(c_type(sol) == C_REL && c_type(c_arg(sol, 0)) == C_SYM && c_kind(c_arg(sol, 0)) == dep && expr_width(c_arg(sol, 1)) + 40 > RES_W) {
+            /* UX9: an answer wider than the screen (y=(e^-x(60sin x+55cos x)+10sin 2x-5cos 2x)/25: 21 RIGHTs) is
+               expanded and set out a few terms a row, each row starting with its sign, as a series is */
+            ex = cas_expand(c_arg(sol, 1));
+            if(!ex || cas_error || c_type(ex) != C_ADD || c_n(ex) > 24) { cas_error = 0; ex = 0; }
+        }
+        if(ex) {
+            char lt[8];
+            snprintf(lt, sizeof lt, "%s", which == X_DE1F ? f_lab[2] : "y=");
+            lt[strlen(lt) - 1] = 0;                 /* y (eq_rows puts the =) */
+            expr_t *lhs = m2_new(NULL, 0, false);
+            if(lhs) { cursor_t c = { lhs, 0 }; m2_insert_string(&c, lt); }
+            eq_rows(lhs, ex, false);
+            m2_free(lhs);
+            m2_free(paste_x); m2_free(paste_d);
+            paste_x = paste_d = NULL;
+        }
+        else if(c_type(sol) == C_REL && c_type(c_arg(sol, 0)) == C_SYM && c_kind(c_arg(sol, 0)) == dep)
             add_row(which == X_DE1F ? f_lab[2] : "y=", c_arg(sol, 1));
         else if(c_type(sol) == C_REL) {
             /* an implicit answer: each side on its own row */
@@ -1680,6 +1851,12 @@ static bool run_cmd(char const *cmd)
                 }
             }
             cas_error = 0;
+            /* UX9: then the complementary function and the particular integral (the Working's rows) */
+            for(int i = 0; i < cas_work_n() && nrows < MAXR - 2; i++) {
+                char const *l = cas_work_label(i);
+                cx e = cas_work_expr(i);
+                if(l && e && (!strncmp(l, "CF", 2) || !strncmp(l, "PI", 2))) { add_row(l, e); m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
+            }
         }
         else if(work_has("Separate")) add_text("Separate the variables", true);
         else if(work_has("Linear")) {
@@ -1760,21 +1937,21 @@ static bool run_cmd(char const *cmd)
         if(lhs && which == X_BINOM) {
             cursor_t c = { lhs, 0 };
             char bt[24] = "";
-            linear(fv[1], bt, sizeof bt);
+            linear(fv[2], bt, sizeof bt);
             m2_insert_char(&c, '(');
-            m2_insert_expr(&c, fv[0]);
+            m2_insert_expr(&c, fv[1]);
             if(bt[0] != '-' && (uint8_t)bt[0] != 0x87) m2_insert_char(&c, '+');
-            if(strcmp(bt, "1")) m2_insert_expr(&c, fv[1]);
+            if(strcmp(bt, "1")) m2_insert_expr(&c, fv[2]);
             m2_insert_string(&c, "x)");
             m2_insert_pow(&c, NULL);
-            m2_insert_expr(&c, fv[2]);
+            m2_insert_expr(&c, fv[3]);
             m2_right(&c);
         }
         cx s = many ? c_arg(v, 0) : v;
         bool more = which != X_BINOM;
         if(which == X_BINOM && c_type(s) == C_ADD) {
             /* a whole power n: the CAS gives every term; keep the first Terms (rising powers) */
-            int keep = atoi(a[3]);
+            int keep = atoi(a[4]);
             cx acc = 0, co[13];
             for(int i = 0; i < c_n(s); i++) {
                 cx t = c_arg(s, i);
@@ -1864,7 +2041,11 @@ static bool run_cmd(char const *cmd)
     case X_RFORM: {
         /* 5sin(x+tan-1(4/3)), R=, alpha= (FORMAT: in decimals), where the max and min are */
         set_paste(v);
-        add_row("", v);
+        {   /* UX9: an angle to 4 s.f. in a headline that would not fit (the full value is the alpha row) */
+            cx hv = c_has_float(v) && expr_width(v) > RES_W ? round_sf(v, 4) : v;
+            if(!hv || cas_error) { cas_error = 0; hv = v; }
+            add_row("", hv);
+        }
         {   /* UX7: Best fit names the form; a picked form with no acute alpha says which form fits */
             static char const *const fname[5] = { "", "R sin(x+" AL ")", "R sin(x-" AL ")", "R cos(x+" AL ")", "R cos(x-" AL ")" };
             if(!ch[which][3] && cas_rform_used >= 1 && cas_rform_used <= 4) {
@@ -1961,6 +2142,7 @@ static bool run_cmd(char const *cmd)
                 }
             for(int i = 0; i < n; i++) add_row("", el[i]);
         }
+        res_head = nrows;           /* UX9: every solution is the answer (Solution 2 in the big font too) */
         {   /* PFIX4: each surd the other way, 2 sqrt 2 = sqrt 8 (a question asking for x = +-sqrt n reads it off) */
             int64_t done[4];
             int nd = 0;
@@ -2019,6 +2201,22 @@ static bool run_cmd(char const *cmd)
         break; }
     case X_VDIST:
         add_row("Distance=", v);
+        break;
+    case X_VMAG:                                    /* WK1 */
+        if(c_type(v) == C_LIST) point_row("Vector=", v);
+        else add_row("|a|=", v);
+        break;
+    case X_VAB:
+        add_row("|AB|=", v);
+        break;
+    case X_VDIV:
+        point_row("P=", v);
+        break;
+    case X_VPAR:
+        add_row("", v);
+        break;
+    case X_VPGRAM:
+        point_row("D=", v);
         break;
     case X_VTRI: {
         add_row("Area=", v);
@@ -2236,38 +2434,153 @@ static int put_label(int x, int y, char const *s, uint16_t fg)
     return x;
 }
 
+/* UX9: the Result tab's layout, one function for every setup form (mech1 and proof1 build on it):
+   - the headline first: rows 0 to head-1 (res_head, or any blue caption and then the rows up to the next
+     blue note), the answer, in the
+     big maths font as before; a row wider than the screen is never cut silently: LEFT/RIGHT scroll it
+     24 px at a time with Calculate's blue marks; a sentence (wrap, or text too wide) is wrapped in the
+     Working viewer's font instead; a dotted rule in the headline's last pixel row when more follows
+   - then everything else (explanation, steps, the other values) as the Working viewer draws it: menu
+     font text, small maths, wrapped at spaces and before + - =, notes in blue, about twice the lines
+   - UP/DOWN move one screen line; the scrollbar counts screen lines */
+#define RES_END at_right(359)                   /* a scrolled row is cut here, its mark after it (as Calculate) */
+#define RL_MAX 120
+typedef struct { int row, kind, h, up, w; wvline_t l; uint16_t fg; } rline_t;   /* kind 0 big value, 1 big text, 2 small line, 3 big scrolled */
+static rline_t rl[RL_MAX];
+static int rl_n, rl_npool, res_hmax;
+static expr_t *rl_pool[MAXR];
+
+static int head_rows(void)
+{
+    if(res_head >= 0) return res_head < nrows ? res_head : nrows;
+    /* a blue caption first (Every root in 0<=x<=2pi:) stays with the headline: the first answers after it */
+    int h = 0;
+    while(h < nrows && rows[h].blue) h++;
+    while(h < nrows && !rows[h].blue) h++;
+    return h;
+}
+
+static int label_w(char const *s)
+{
+    int w = 0;
+    char part[40];
+    while(*s) {
+        int n = 0, sub = 0;
+        while(s[n]) {
+            if((uint8_t)s[n] == 0xe5 && (uint8_t)s[n + 1] >= 0xd1 && (uint8_t)s[n + 1] <= 0xd3) { sub = 2; break; }
+            if((uint8_t)s[n] == 0xe7 && s[n + 1] >= '0' && s[n + 1] <= '9') { sub = 2; break; }
+            n++;
+        }
+        n += sub;
+        if(n >= (int)sizeof part) n = sizeof part - 1;
+        memcpy(part, s, n);
+        part[n] = 0;
+        w += os_text_width(OSF_MATH, part) - (sub ? 6 : 0);
+        s += n;
+    }
+    return w;
+}
+
+/* row r (exact or decimal as FORMAT shows it) as one expression: its label, the value, its unit */
+static expr_t *row_expr(row_t const *r, expr_t const *e)
+{
+    expr_t *s = m2_new(NULL, 0, false);
+    if(!s) return NULL;
+    cursor_t c = { s, 0 };
+    if(r->lab[0]) m2_insert_string(&c, r->lab);
+    size_t n = strlen(r->lab);
+    char z = n ? r->lab[n - 1] : 0;
+    if(e && ((z >= 'a' && z <= 'z') || (z >= 'A' && z <= 'Z'))) m2_insert_char(&c, ' ');     /* "when x=150", not "whenx" */
+    if(e) m2_insert_expr(&c, e);
+    if(e && r->unit[0] && !r->blue) m2_insert_string(&c, r->unit);
+    return s;
+}
+
+static void result_layout(void)
+{
+    for(int i = 0; i < rl_npool; i++) m2_free(rl_pool[i]);
+    rl_n = rl_npool = res_hmax = 0;
+    int head = head_rows();
+    for(int i = 0; i < nrows && rl_n < RL_MAX; i++) {
+        row_t const *r = &rows[i];
+        expr_t const *e = res_dec && r->d ? r->d : r->x;
+        uint16_t fg = r->blue ? EQ_BLUE : OS_BLACK;
+        if(i < head && !r->wrap) {
+            if(!e && os_text_width(OSF_MENU, r->lab) <= RES_W) { rl[rl_n++] = (rline_t){ i, 1, 24, 0, 0, { 0 }, fg }; continue; }
+            if(e) {
+                int w, up, down;
+                m2_measure(e, &w, &up, &down);
+                if(up < 0) up = 0;
+                int h = up + (down > 24 ? down : r->blue ? down + 4 : 24);
+                int uw = r->unit[0] && !r->blue ? os_text_width(OSF_MATH, r->unit) : 0, tw = label_w(r->lab) + w + uw;
+                if(RES_X + tw <= at_right(r->unit[0] ? 364 : 379)) {      /* (a glyph's last 2 columns are its gap: Integral=18.23333333 fits) */ rl[rl_n++] = (rline_t){ i, 0, h, up, w, { 0 }, fg }; continue; }
+                /* wider than the screen: label, value and unit as one row that LEFT/RIGHT scroll */
+                expr_t *s = rl_npool < MAXR ? row_expr(r, e) : NULL;
+                if(s) {
+                    rl_pool[rl_npool++] = s;
+                    m2_measure(s, &w, &up, &down);
+                    if(up < 0) up = 0;
+                    int over = RES_X + w - RES_END;
+                    over = (over + 23) / 24 * 24;
+                    if(over > res_hmax) res_hmax = over;
+                    rl[rl_n++] = (rline_t){ i, 3, up + (down > 24 ? down : 24), up, w, { s, 0, 0, 0, 0, 0, false }, fg };
+                    continue;
+                }
+            }
+        }
+        /* the Working's lines: menu font, small maths, wrapped */
+        expr_t *s = rl_npool < MAXR ? row_expr(r, e) : NULL;
+        if(!s) continue;
+        rl_pool[rl_npool++] = s;
+        m2_set_small(s);
+        wvline_t L[12];
+        int n = wv_wrap(s, L, 0, 12, RES_W);
+        for(int k = 0; k < n && rl_n < RL_MAX; k++) rl[rl_n++] = (rline_t){ i, 2, wv_line_h(&L[k]), 0, 0, L[k], i < head ? OS_BLACK : fg };
+    }
+    if(res_hx > res_hmax) res_hx = res_hmax;
+}
+
 static void draw_result(void)
 {
     xblank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, form->title);
-    int top = VALUE_Y;
+    result_layout();
+    int top = VALUE_Y, bottom = VALUE_Y + WINDOW, head = head_rows();
+    if(res_first >= rl_n) res_first = rl_n ? rl_n - 1 : 0;
     res_more = false;
     res_shown = 0;
-    for(int i = res_first; i < nrows; i++) {
-        row_t const *r = &rows[i];
-        expr_t const *e = res_dec && r->d ? r->d : r->x;
-        if(!e) {
-            if(top + 24 > VALUE_Y + WINDOW) { res_more = true; break; }
-            eq_put(18, top + 3, OSF_MENU, r->blue ? EQ_BLUE : OS_BLACK, r->lab);
-            top += 24;
-            res_shown++;
-            continue;
+    for(int i = res_first; i < rl_n; i++) {
+        rline_t const *l = &rl[i];
+        row_t const *r = &rows[l->row];
+        if(res_shown && top + l->h > bottom) { res_more = true; break; }
+        if(l->kind == 1) eq_put(RES_X, top + 3, OSF_MENU, l->fg, r->lab);
+        else if(l->kind == 2) wv_draw_at(&l->l, RES_X, top, l->fg, VALUE_Y, bottom);
+        else if(l->kind == 3) {
+            int s = res_hx, L = top + l->up;
+            m2_clip_x(RES_X - 2, RES_END);
+            m2_whole_chars = true;
+            if(r->blue) m2_draw_color(l->l.e, RES_X - s, L, EQ_BLUE);
+            else m2_draw(l->l.e, RES_X - s, L, NULL);
+            m2_whole_chars = false;
+            m2_clip_x(-1000, 1000);
+            if(s > 0) wv_scroll_mark(2, L, true);
+            if(RES_X + l->w - s > RES_END) wv_scroll_mark(at_right(361), L, false);
         }
-        int w, up, down;
-        m2_measure(e, &w, &up, &down);
-        if(up < 0) up = 0;
-        int h = up + (down > 24 ? down : r->blue ? down + 4 : 24);
-        if(res_shown && top + h > VALUE_Y + WINDOW) { res_more = true; break; }
-        int x = put_label(18, top + up, r->lab, OS_BLACK);
-        m2_clip_x(x, at_right(r->unit[0] ? 362 : 377));
-        if(r->blue) m2_draw_color(e, x, top + up, EQ_BLUE);
-        else m2_draw(e, x, top + up, NULL);
-        m2_clip_x(-1000, 1000);
-        if(r->unit[0] && !r->blue) eq_put(x + w, top + up, OSF_MATH, OS_BLACK, r->unit);      /* x=30 then the degree sign, as written */
-        top += h;
+        else {
+            expr_t const *e = res_dec && r->d ? r->d : r->x;
+            int x = put_label(RES_X, top + l->up, r->lab, OS_BLACK);
+            m2_clip_x(x, at_right(r->unit[0] ? 362 : 377));
+            if(r->blue) m2_draw_color(e, x, top + l->up, EQ_BLUE);
+            else m2_draw(e, x, top + l->up, NULL);
+            m2_clip_x(-1000, 1000);
+            if(r->unit[0] && !r->blue) eq_put(x + l->w, top + l->up, OSF_MATH, OS_BLACK, r->unit);      /* x=30 then the degree sign, as written */
+        }
+        if(i + 1 < rl_n && l->row < head && rl[i + 1].row >= head)          /* the rule under the headline */
+            for(int x = RES_X; x < at_right(372); x += 2) eq_bar(x, top + l->h - 1, x, top + l->h - 1, OS_BLACK);     /* (its last row of pixels: no height added) */
+        top += l->h;
         res_shown++;
     }
-    if(res_first || res_more) scroll_bar(res_first, res_shown, nrows);
+    if(res_first || res_more) scroll_bar(res_first, res_shown, rl_n);
     tabs(true);
 }
 
@@ -2291,11 +2604,14 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
     eq_put(COL1 + 12, VALUE_Y + 3, OSF_MENU, EQ_BLUE, "P(X=x)");
     eq_bar(0, VALUE_Y + 23, at_right(378), VALUE_Y + 23, OS_BLACK);
     int nr = table_rows(), nl = (nr < TMAX ? nr + 1 : nr) + 1, vis = WINDOW / 24 - 1;
+    int extra = edit ? edit_h(edit) - 24 : 0;       /* PERF2: the row being typed in grows; the rows under it move down */
     if(line < t_top) t_top = line;
     if(line >= t_top + vis) t_top = line - vis + 1;
-    int ex = 0, ey = 0;
+    while(extra && t_top < line && 24 * (line - t_top + 1) + extra > 24 * vis) t_top++;
+    int ex = 0, ey = 0, ex1 = 0;
     for(int i = t_top; i < nl && i < t_top + vis; i++) {
-        int y = VALUE_Y + 24 + 24 * (i - t_top);
+        int y = VALUE_Y + 24 + 24 * (i - t_top) + (i > line ? extra : 0), h = i == line ? 24 + extra : 24;
+        if(y + h > VALUE_Y + 24 + 24 * vis) break;
         if(i == nl - 1) {
             dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, i == line && !edit ? 24 : 0, 90, 24, DIMAGE_NONE);
             continue;
@@ -2305,7 +2621,7 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
             bool lit = i == line && c == tcol && !edit;
             uint16_t fg = lit ? OS_WHITE : OS_BLACK;
             if(lit) eq_bar(x0, y, x1, y + 23, OS_BLACK);
-            if(edit && i == line && c == tcol) { ex = x0 + 12; ey = y; continue; }
+            if(edit && i == line && c == tcol) { ex = x0 + 12; ey = y; ex1 = x1 - 2; continue; }
             if(tcell[i][c]) {
                 m2_clip_x(x0 + 12, x1 - 2);
                 m2_draw_color(tcell[i][c], x0 + 12, y, fg);
@@ -2313,8 +2629,11 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
             }
         }
     }
-    eq_bar(COL1 - 2, VALUE_Y, COL1 - 2, VALUE_Y + 24 + 24 * (nl - 1 - t_top < vis ? nl - 1 - t_top : vis) - 1, OS_BLACK);
-    if(edit && ey) draw_typed(edit, cur, ex, ey);
+    int rows = nl - 1 - t_top < vis ? nl - 1 - t_top : vis;
+    int bot = 24 * rows + (line - t_top < rows ? extra : 0);
+    if(bot > 24 * vis) bot = 24 * vis;
+    eq_bar(COL1 - 2, VALUE_Y, COL1 - 2, VALUE_Y + 24 + bot - 1, OS_BLACK);
+    if(edit && ey) draw_typed(edit, cur, ex, ey, 24 + extra, ex1);
     if(nl > vis) scroll_bar(t_top, vis, nl);
     tabs(false);
 }
@@ -2447,6 +2766,8 @@ static bool result_screen(void)
         }
         else if(k == K_UP && res_first) res_first--;
         else if(k == K_DOWN && res_more) res_first++;
+        else if(k == K_LEFT && res_hx > 0) res_hx -= 24;           /* UX9: a headline wider than the screen */
+        else if(k == K_RIGHT && res_hx < res_hmax) res_hx += 24;
     }
 }
 
@@ -2651,9 +2972,11 @@ bool xq_dist_tool(int k, double p, void (*behind)(void))
 bool xq_vectors(void (*behind)(void))
 {
     static int last;
-    static popitem_t const it[5] = { { "Angle Between Vectors", NULL, 0 }, { "Lines Meet?", NULL, 0 },
-        { "Plane Through 3 Points", NULL, 0 }, { "Point to Line Distance", NULL, 0 }, { "Triangle From Vectors", NULL, 0 } };
-    int r = popup_list("Lines & Planes", it, 5, last, behind);
+    static popitem_t const it[10] = { { "Angle Between Vectors", NULL, 0 }, { "Lines Meet?", NULL, 0 },
+        { "Plane Through 3 Points", NULL, 0 }, { "Point to Line Distance", NULL, 0 }, { "Triangle From Vectors", NULL, 0 },
+        { "Magnitude, Unit Vector", NULL, 0 }, { "Distance AB", NULL, 0 }, { "Divide AB in m:n", NULL, 0 },    /* WK1 */
+        { "Parallel Vectors: Find k", NULL, 0 }, { "Parallelogram: 4th Corner", NULL, 0 } };
+    int r = popup_list("Lines & Planes", it, 10, last, behind);
     if(r < 0) return false;
     last = r;
     return run_form(X_VANGLE + r);

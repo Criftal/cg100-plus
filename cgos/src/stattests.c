@@ -254,21 +254,22 @@ void st_open(int f, bool interval)
         /* the matrices A to Z (the OS's own picker: not captured) */
         static char s[27][16];
         char const *items[27];
-        for(int i = 0; i < 26; i++) {
-            snprintf(s[i], sizeof s[i], "Mat %c", 'A' + i);
-            items[i] = s[i];
-        }
         int *m = c == 'O' ? &mat_obs : &mat_exp;
-        /* CG100+ (UX6): a last row types the Observed table here, in Calculate's matrix
-           editor (its size first when it is empty), then comes back to this form */
-        int ed = os_extras && c == 'O';
-        if(ed) { snprintf(s[26], sizeof s[26], "Edit Mat %c", 'A' + *m); items[26] = s[26]; }
-        r = choose_of(c == 'O' ? "Observed:" : "Expected:", items, 26 + ed, *m, *m);
-        if(ed && r == 26) {
+        /* CG100+ (UX6): a row types the table here, in Calculate's matrix editor (its size first
+           when it is empty), then comes back to this form. UX9: the first row, Observed and
+           Expected alike (it was the 27th, under Mat Z, Observed only) */
+        int ed = os_extras ? 1 : 0;
+        if(ed) { snprintf(s[0], sizeof s[0], "Edit Mat %c", 'A' + *m); items[0] = s[0]; }
+        for(int i = 0; i < 26; i++) {
+            snprintf(s[i + ed], sizeof s[i + ed], "Mat %c", 'A' + i);
+            items[i + ed] = s[i + ed];
+        }
+        r = choose_of(c == 'O' ? "Observed:" : "Expected:", items, 26 + ed, *m + ed, *m + ed);
+        if(ed && r == 0) {
             if(mat_ui_list_key(false, *m, K_OK, stat_draw_form)) stat_go_home = true;
             break;
         }
-        if(r >= 0) *m = r;
+        if(r >= 0) *m = r - ed;
         break;
     }
     case 'H': {

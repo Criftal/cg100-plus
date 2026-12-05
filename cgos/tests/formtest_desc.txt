@@ -99,7 +99,8 @@ p: distance of support X from end
 q: distance of support Y from end
   Q
 
-W\xe5\xd1: a load on the beam
+W\xe5\xd1: a load on the beam; 0 if there
+  is none
 
 d\xe5\xd1: distance of W\xe5\xd1 from end P
 

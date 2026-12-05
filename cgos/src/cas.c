@@ -19,6 +19,8 @@ static cnode *N;
 static uint16_t *K;
 static cnum *Q;
 static int nn, nk, nq, NMAX, KMAX, QMAX;
+int cas_mem_hit;
+int cas_gen;                        /* PERF2: counts cas_reset()s: a kept cx is good while this is the same */                    /* PERF2: set (never cleared here) when the arena ran out: gt_exact_points redoes that point alone */
 int cas_error;
 char const *cas_why;            /* UX3: what the first CAS_MATH was, where it is known (1/0, 0^0, ln 0, tan 90) */
 #define MATH_WHY(w) (cas_error ? 0 : (cas_why = (w))), cas_error = CAS_MATH
@@ -50,7 +52,7 @@ bool cas_init(int nodes, int kids, int nums)
 
 static cx mk(int type, int sub, int n, cx const *ch)
 {
-    if(nn >= NMAX || nk + n > KMAX) { cas_error = CAS_MEMORY; return ZERO; }
+    if(nn >= NMAX || nk + n > KMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
     N[nn].type = type; N[nn].sub = sub; N[nn].n = n; N[nn].a = nk;
     for(int i = 0; i < n; i++) K[nk++] = ch[i];
     return nn++;
@@ -58,7 +60,7 @@ static cx mk(int type, int sub, int n, cx const *ch)
 
 static cx mknum(int64_t p, int64_t q)
 {
-    if(nn >= NMAX || nq >= QMAX) { cas_error = CAS_MEMORY; return ZERO; }
+    if(nn >= NMAX || nq >= QMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
     N[nn].type = C_NUM; N[nn].sub = 0; N[nn].n = 0; N[nn].a = nq;
     Q[nq].p = p; Q[nq].q = q; nq++;
     return nn++;
@@ -68,6 +70,7 @@ void cas_reset(void)
 {
     if(!N && !cas_init(0, 0, 0)) return;
     nn = 1; nk = 0; nq = 0;
+    cas_gen++;
     cas_error = CAS_OK;
     cas_why = NULL;
     mknum(0, 1); mknum(1, 1); mknum(-1, 1); mknum(2, 1); mknum(1, 2);
@@ -127,7 +130,7 @@ cx c_int(int64_t n) { return c_rat(n, 1); }
 
 cx c_flt(double d)
 {
-    if(nn >= NMAX || nq >= QMAX) { cas_error = CAS_MEMORY; return ZERO; }
+    if(nn >= NMAX || nq >= QMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
     N[nn].type = C_FLT; N[nn].sub = 0; N[nn].n = 0; N[nn].a = nq;
     memcpy(&Q[nq].p, &d, sizeof d); Q[nq].q = 1; nq++;
     return nn++;
@@ -809,7 +812,7 @@ static cx load(int *at)
         double d; memcpy(&d, &q.p, sizeof d); return c_flt(d);
     }
     if(t == C_SYM) return c_sym(sub);
-    if(n > 64) { cas_error = CAS_MEMORY; return ZERO; }
+    if(n > 64) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
     cx v[64];
     for(int i = 0; i < n; i++) v[i] = load(at);
     switch(t) {
@@ -832,7 +835,7 @@ bool cas_ans_symbolic(void) { return ans_len != -1; }
 static cx ans(void)
 {
     if(ans_len >= 0) { int at = 0; return load(&at); }
-    if(ans_len == -2 || !cas_number_ans) { cas_error = CAS_MEMORY; return ZERO; }
+    if(ans_len == -2 || !cas_number_ans) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
     return cas_number_ans();
 }
 
@@ -918,6 +921,20 @@ static cx p_primary(void)
         close_paren();
         if(root) return c_pow(b, c_pow(a, MINUS1));
         return c_div(c_fn(F_LN, b), c_fn(F_LN, a));
+    }
+    if(eat("integ(")) {
+        /* AS2: Casio's integral template inside an equation (the integral from 1 to k of 2x+1 = 18): F(b) - F(a) */
+        cx f = p_rel();
+        if(*ps != ',') { syntax(); return ZERO; }
+        ps++;
+        cx lo = p_rel();
+        if(*ps != ',') { syntax(); return ZERO; }
+        ps++;
+        cx hi = p_rel();
+        close_paren();
+        cx F = cas_error ? 0 : cas_integrate(f, S_X);
+        if(!F) { if(!cas_error) cas_error = CAS_MATH; return ZERO; }
+        return c_sub(cas_subst(F, S_X, hi), cas_subst(F, S_X, lo));
     }
     if(eat("mixed(")) {
         cx a = p_rel();

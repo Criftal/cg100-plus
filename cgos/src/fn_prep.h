@@ -10,6 +10,7 @@
    rewrites those forms in m2_to_ascii's output (fn_solve.c); the names it
    makes start with a backquote, which nothing can type. */
 void fn_prep(char *ascii, int size);
+char const *fn_slot_text(int i);      /* PERF2: the text fn_prep put aside as number i, or NULL */
 
 /* The OS's own text for one of these packages' errors, or NULL */
 char const *fn_error_name(char const *reason);

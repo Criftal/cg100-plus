@@ -626,6 +626,26 @@ static void mixed_(cx a, bool in, bool *bare, bool *fn)
     for(int i = 0; i < c_n(a); i++) mixed_(c_arg(a, i), in || t == C_FN, bare, fn);
 }
 
+/* PERF2: gt_exact_points works out several points in one CAS session: each equation's
+   solutions (per period for trig) are kept here while it runs (npc >= 0) */
+enum { PC_MAX = 8 };
+static struct { cx eq; int pass; int64_t n; cx sol; int err; } pc[PC_MAX];
+static int npc = -1;
+void (*gt_exact_slow)(void);        /* PERF2: called once before a slow solve (gt_graph.c puts the decimals on the screen) */
+
+/* f at x = xe, simplified; in Degree (or Gradian) sin x means sin(x pi/180) (PERF2: it was
+   simplified as radians, so no exact y was ever found for a trig graph in Degree) */
+static cx value_at(cx f, cx xe)
+{
+    if(V->trig && ev_angle != ANGLE_RAD) {
+        int was = cas_angle_unit;
+        cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : 2;
+        f = cas_trig_radians(f);
+        cas_angle_unit = was;
+    }
+    return cas_simplify(cas_subst(f, S_X, xe));
+}
+
 /* the solution of eq (in x) that is the number x, or 0 */
 static cx pick(cx eq, double x)
 {
@@ -646,12 +666,20 @@ static cx pick(cx eq, double x)
     for(int pass = 0; pass < 2; pass++) {
         cx sol = 0;
         int e0 = cas_error, w0 = cas_work_n();
-        if(pass == 0) sol = cas_solve_more(eq, S_X);
-        else if(V->trig) {
-            double half = ev_angle == ANGLE_DEG ? 180 : ev_angle == ANGLE_GRA ? 200 : M_PI;
-            cx h = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
-            int64_t n = (int64_t)floor(x / (2 * half));
-            sol = cas_trigsolve(eq, S_X, c_mul(c_int(2 * n), h), c_mul(c_int(2 * n + 2), h), h);
+        double half = ev_angle == ANGLE_DEG ? 180 : ev_angle == ANGLE_GRA ? 200 : M_PI;
+        int64_t n = pass ? (int64_t)floor(x / (2 * half)) : 0;
+        int hit = -1;
+        for(int i = 0; i < npc && hit < 0; i++)
+            if(pc[i].pass == pass && pc[i].n == n && !c_cmp(pc[i].eq, eq)) hit = i;
+        if(hit >= 0) { sol = pc[hit].sol; cas_error = pc[hit].err; }
+        else {
+            if(pass == 0) sol = cas_solve_more(eq, S_X);
+            else if(V->trig) {
+                if(gt_exact_slow) { void (*f)(void) = gt_exact_slow; gt_exact_slow = NULL; f(); }
+                cx h = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
+                sol = cas_trigsolve(eq, S_X, c_mul(c_int(2 * n), h), c_mul(c_int(2 * n + 2), h), h);
+            }
+            if(npc >= 0 && npc < PC_MAX && (pass == 0 || V->trig)) pc[npc++] = (typeof(pc[0])){ eq, pass, n, sol, cas_error };
         }
         if(sol && !cas_error && c_type(sol) == C_LIST)
             for(int i = 0; i < c_n(sol); i++) {
@@ -732,12 +760,12 @@ static void poi_text(poi_t *p)
                 ex = exact_text(xe, p->x, xs, sizeof xs);
                 if(ex) {
                     cas_work("x=", xe);
-                    ye = p->kind == P_ROOT ? c_int(0) : cas_simplify(cas_subst(f, S_X, xe));
+                    ye = p->kind == P_ROOT ? c_int(0) : value_at(f, xe);
                     ey = exact_text(ye, p->y, ys, sizeof ys);
                     /* a surd under a fraction, or the other curve's simpler y */
                     for(int alt = 0; alt < 2 && p->kind != P_ROOT && !cas_error; alt++) {
                         char as[24];
-                        cx ya = alt ? (g ? cas_simplify(cas_subst(g, S_X, xe)) : 0) : cas_rationalise(ye);
+                        cx ya = alt ? (g ? value_at(g, xe) : 0) : cas_rationalise(ye);
                         if(ya && !cas_error && exact_text(ya, p->y, as, sizeof as) && (!ey || strlen(as) < strlen(ys))) {
                             memcpy(ys, as, sizeof ys); ye = ya; ey = true;
                         }
@@ -1359,6 +1387,7 @@ static cx nice_number(double v)
    2 minimum, 3 intersection with graph fb, 5 y-intercept, 6 x-Cal, 7 y-Cal), worked
    out by the CAS as Explore's labels are: xs and ys get the exact text of each
    coordinate, or stay empty where there is none (or it is just the number shown). */
+static bool ex_keep;
 void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size)
 {
     static clear_t view;                /* pick() reads the angle rule from the view */
@@ -1375,7 +1404,8 @@ void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char
     V = &view;
     cas_work_reset();
     if(cas_init(0, 0, 0)) {
-        cas_reset();
+        if(ex_keep) { cas_error = 0; cas_why = NULL; }      /* PERF2: the session of the points before (gt_exact_points) */
+        else cas_reset();
         cx f = cas_parse(txt), g = 0, xe = 0, ye = 0;
         if(f && !cas_error) {
             if(kind == 0) xe = pick(c_rel(R_EQ, f, c_int(0)), x);
@@ -1395,12 +1425,12 @@ void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char
             else if(kind == 7) xe = nice_number(x);
             if(xe && !cas_error && exact_text(xe, x, xs, size)) {
                 if(kind == 0) ye = c_int(0);
-                else if(!ye) ye = cas_simplify(cas_subst(f, S_X, xe));
+                else if(!ye) ye = value_at(f, xe);
                 if(!(ye && !cas_error && exact_text(ye, y, ys, size))) ys[0] = 0;
                 cas_error = 0;
                 for(int alt = 0; alt < 2 && kind != 0 && ye; alt++) {      /* a surd under a fraction, or the other curve's simpler y */
                     char as[24];
-                    cx ya = alt ? (g ? cas_simplify(cas_subst(g, S_X, xe)) : 0) : cas_rationalise(ye);
+                    cx ya = alt ? (g ? value_at(g, xe) : 0) : cas_rationalise(ye);
                     if(ya && !cas_error && exact_text(ya, y, as, sizeof as) && (int)strlen(as) < size
                        && (!ys[0] || strlen(as) < strlen(ys))) snprintf(ys, size, "%s", as);
                     cas_error = 0;
@@ -1420,4 +1450,28 @@ void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char
     num_text(y, 10, d, sizeof d);
     bool samey = !ys[0] || !strcmp(d, ys);
     if(samex && samey) xs[0] = ys[0] = 0;
+}
+
+/* PERF2: gt_exact_point for the results of one Graph Solve, one at a time as each is shown,
+   in one CAS session: each equation is solved once (once per period for trig), not once per
+   point. The text is the same as gt_exact_point's alone: a point that ran out of room in the
+   shared session is worked out again alone, and the session is only kept while nothing else
+   has emptied the arena (cas_gen). */
+static int kept_gen = -1, kept_npc;
+void gt_exact_begin(void) { kept_gen = -1; }
+void gt_exact_one(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size)
+{
+    ex_keep = kept_gen >= 0 && kept_gen == cas_gen;
+    npc = ex_keep ? kept_npc : 0;
+    cas_mem_hit = 0;
+    gt_exact_point(kind, fi, fb, x, y, xs, ys, size);
+    if(cas_mem_hit && ex_keep) {                    /* alone, in a fresh arena */
+        npc = 0;
+        ex_keep = false;
+        gt_exact_point(kind, fi, fb, x, y, xs, ys, size);
+    }
+    kept_gen = cas_gen;
+    kept_npc = npc;
+    ex_keep = false;
+    npc = -1;
 }

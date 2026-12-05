@@ -1,10 +1,10 @@
 q12a range setup: From, To empty cdf14485cceb2d00
 q12a range descriptions 516ef50db5d814a6
-q12a range result: all real x ac573a29443e2c8d
-q12a range result, down a7dfe55023ca8ce6
+q12a range result: all real x a0fb739403ed15a7
+q12a range result, down 9fbc836faa40eefe
 q12a range working 78f220676b864a87
-q09 range from 0 to 1 result ce19a0a718bc8791
-q09 range from 0 to 1 result, down e81ce29e9393e781
+q09 range from 0 to 1 result 6a035a06c0d7113e
+q09 range from 0 to 1 result, down 7ab6d984abaf00db
 q09 range from 1 to 0: the true reason 72153e3493b080f1
 q09 minimum value + on: past the asymptote f308a13fcb9e3c60
 q09 minimum value + off: Casio 902437fd5a454d89
@@ -19,12 +19,12 @@ q12b inverse working 68d091459e1c1967
 q12b inverse tools: Draw 5ff5f9ed6fd509f9
 q12b inverse draw: graph 25371138cfd29957
 q12b inverse draw: the new row dcdaf6cd24e25c6a
-q12c inverse of sqrt x 9d964ed72a25a92e
+q12c inverse of sqrt x 2d8b18306ff11460
 q12c inverse of sqrt x draw 3a8d0e5ca22d5c29
 q12d composite setup: g = y2, f = y1 52f143e5ce806ac7
 q12d composite descriptions d99c5ceb035bf5e9
-q12d composite result 79f2a67d80f744c6
-q12d composite result, down cc4e2079210b9e29
+q12d composite result d9649036a7ed876b
+q12d composite result, down 97fe0160f4f628a6
 q12d composite draw 1fd53e98529d7197
 typed inverse Q12b 58926fb394205af4
 typed inverse Q12b working 9365303899f9e468

@@ -920,6 +920,67 @@ static int showthat_logs(cx l, cx r)
     return -1;
 }
 
+/* AS2: cos^2 -> 1 - sin^2 (the other way to sin2_out), for a target in sin only */
+static cx cos2_out(cx a)
+{
+    int n = c_n(a);
+    if(!n || n > 16) return a;
+    int64_t k;
+    if(c_type(a) == C_POW && c_type(c_arg(a, 0)) == C_FN && c_kind(c_arg(a, 0)) == F_COS
+       && c_integer(c_arg(a, 1), &k) && k >= 2 && k % 2 == 0)
+        return c_powi(c_sub(ONE, c_powi(c_fn(F_SIN, c_arg(c_arg(a, 0), 0)), 2)), (int)(k / 2));
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = cos2_out(c_arg(a, i));
+    switch(c_type(a)) {
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_prod(v, n);
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    case C_LIST: return c_list(v, n);
+    }
+    return a;
+}
+
+static bool any_trig(cx a);
+static bool fn_in(cx a, int f)
+{
+    if(c_type(a) == C_FN && c_kind(a) == f) return true;
+    for(int i = 0; i < c_n(a); i++) if(fn_in(c_arg(a, i), f)) return true;
+    return false;
+}
+
+/* AS2: a trig equation to a quadratic in cos (or sin): tan = sin/cos, times the bottom, sin^2 = 1 - cos^2,
+   all on one side, then the target up to a constant factor (3 sin x tan x = 5 cos x - 2 to (4cos x-3)(2cos x+1) = 0) */
+static int showthat_trig_eq(cx l, cx r, int s)
+{
+    int e0 = cas_error;
+    cx t = tan_out(l);
+    cx L = c_sub(c_arg(t, 0), c_arg(t, 1)), R = cas_expand(c_sub(c_arg(r, 0), c_arg(r, 1)));
+    cx nu, de;
+    frac_split(cas_together(cas_expand(L)), &nu, &de);
+    bool to_sin = !fn_in(R, F_COS) && fn_in(R, F_SIN);
+    cx n2 = cas_expand(to_sin ? cos2_out(nu) : sin2_out(nu));
+    /* the constant factor: n2/R where R is not 0 (x = 0, then 1/2, 1/3, 1/4 of a half turn), then n2 - kR must expand to 0 */
+    cx k = 0;
+    for(int i = 1; i < 5 && !k && !cas_error; i++) {
+        cx at = i > 1 ? c_div(cas_trig_half(), c_int(i)) : ZERO;
+        cx rv = cas_simplify(cas_trig_exact_values(cas_subst(R, s, at)));
+        if(!cas_error && rv && !c_is(rv, 0) && !cas_has_letter(rv)) k = cas_simplify(c_div(cas_simplify(cas_trig_exact_values(cas_subst(n2, s, at))), rv));
+    }
+    if(cas_error || !k || c_is(k, 0) || cas_has_letter(k) || !c_is(cas_expand(c_sub(n2, c_mul(k, R))), 0)) { cas_error = e0; return -1; }
+    cas_work("Start:", l);
+    if(c_cmp(t, l)) cas_work("tan = sin/cos:", t);
+    cx nf = cas_expand(nu);
+    if(!c_is(de, 1)) { cas_work("Multiply by", de); cas_work("All on one side:", c_rel(R_EQ, nf, ZERO)); }
+    else if(c_cmp(c_rel(R_EQ, nf, ZERO), l)) cas_work("All on one side:", c_rel(R_EQ, nf, ZERO));
+    if(c_cmp(n2, nf)) cas_work(to_sin ? "Use cos\xe5\xc2=1-sin\xe5\xc2:" : "Use sin\xe5\xc2=1-cos\xe5\xc2:", c_rel(R_EQ, n2, ZERO));
+    if(!c_is(k, 1)) { cas_work("Divide by", k); cas_work("", c_rel(R_EQ, R, ZERO)); }
+    if(c_cmp(c_rel(R_EQ, R, ZERO), r)) cas_work("Factorise:", r);
+    cas_work("As required", 0);
+    return 1;
+}
+
 int cas_showthat(cx l, cx r, int s, double *where)
 {
     if(c_type(l) == C_REL || c_type(r) == C_REL) {
@@ -931,6 +992,11 @@ int cas_showthat(cx l, cx r, int s, double *where)
         cx k = cas_simplify(c_div(L, R));
         bool letters = false;
         for(int q = 0; q < S_PI; q++) if(!c_free_of(k, q)) letters = true;
+        if((cas_error || letters || c_is(k, 0)) && (any_trig(l) || any_trig(r))) {       /* AS2 */
+            cas_error = e0;
+            int v = showthat_trig_eq(l, r, s);
+            if(v >= 0) return v;
+        }
         if(cas_error || letters || c_is(k, 0)) { cas_error = e0; return showthat_logs(l, r); }      /* PFIX1 */
         cas_work("Start:", l);
         cas_work("All on one side:", c_rel(R_EQ, L, ZERO));

@@ -1,5 +1,5 @@
-type list: Trig Solve lit c37666fe4dcdcb19
-type list: last row lit 7b76f7c8813f3b6a
+type list: Trig Solve lit bb53460026fe048b
+type list: last row lit 4f50ee46fe808633
 trig setup, Radian (0 to 2pi) 9239f04b36e41000
 trig setup, Degree (0 to 360) f436a571690740b9
 trig typing 567f08cb7c921028
@@ -8,8 +8,8 @@ trig tools 98b5296c50fdc857
 trig input descriptions 71d70967e07dd6c5
 trig input descriptions, down 3 c227fd20bc404c61
 trig result sin2x=cos x 9534304d2b81a628
-trig result rejected 0 and 360 82796da50e794e33
-trig result rejected, FORMAT 82796da50e794e33
+trig result rejected 0 and 360 67777fe19ada863c
+trig result rejected, FORMAT 67777fe19ada863c
 trig result Radian exact ca556acbe54c9374
 trig result Radian decimal 49bbf6e8fa23b30e
 trig result theta, -180 to 180 1a438d313ee4522e
@@ -22,8 +22,8 @@ simultaneous setup fef936349b161724
 simultaneous descriptions 9dc6d25d3e8a5e70
 simultaneous line and circle b6b1ec44bb170dd1
 simultaneous surds 0126fb32674e20aa
-simultaneous surds, FORMAT fbce32de934bb179
-circle popup 0450375d195f804b
+simultaneous surds, FORMAT ae0db0a920669c30
+circle popup 8bfa38f463f5d027
 circle 3 points setup 94736bc32cb0e0ce
 circle 3 points descriptions 535a52fc735892a9
 circle 3 points result f07bd80123b60229
@@ -31,18 +31,18 @@ circle 3 points on a line 18db09add487262b
 circle equation result 340371a942c0dac1
 circle equation surd radius 43485137406ecee5
 circle equation surd radius, FORMAT 539880c708970bc9
-numerical popup 237c8701fd254fb9
+numerical popup 4546dfef6c5faf64
 sign change setup ed708ec3e95ddf67
 sign change descriptions a16c20d3313756db
-sign change root dc931c87342e31b7
-sign change none 9e0327d8be72fd0d
+sign change root 9886fc9eefd9ac4d
+sign change none 25e4bf12dc793d5b
 newton setup 5880b8f2f61fa7c2
 newton descriptions 0a84e8693437c7b6
 newton result 2929b5569e0b3faf
 newton working 0583a2522f2cca82
 newton steps out of range 8de8a5fbab0d90ce
-fixed point result e401f0d749cc3594
+fixed point result a70ad6f8689e5a8a
 fixed point descriptions be410615912703b9
 trapezium setup 312d3c17093e3fb3
 trapezium descriptions a8297b63a772d503
-trapezium result ae1aa53d8eeccf05
+trapezium result c11235bdbbc7c3a0

@@ -1,13 +1,13 @@
 vector list tools 2bd4f0c7e0192433
-lines and planes popup 7eed3f788c8eaef8
+lines and planes popup 41e4fb07830a16c1
 angle setup 20b0496bdfd0939f
 angle descriptions 266528bd891a4f1d
 angle typing 8a3a15b3295e103c
 angle setup filled f4ba158913e83db0
 angle result 355cfac306c2ffd6
-angle result FORMAT f22d3d8efcae1406
+angle result FORMAT 63d331ce5f0a48aa
 angle working 19c2bd53a40dd8ca
-angle 2D perpendicular 1382be1c5472fcb9
+angle 2D perpendicular cb0d70a85db6e9bc
 angle missing value 3039fc26958901cc
 angle VARIABLE none stored 1df3b5de3ef97043
 angle VARIABLE list 0ada68ef92a1d06e
@@ -16,8 +16,8 @@ meet setup 1a24957ecc9e1813
 meet descriptions c135e5ded62f8697
 meet result f5876b6de7c445c3
 meet working 7f10325956b2e150
-meet skew 36fe6c8ad6f5f160
-meet parallel 35a4fd400261011a
+meet skew 8b6ea00dec7482ad
+meet parallel eb93a2a72b48db86
 plane setup 54abb60dca9057c4
 plane result a521f464a87b957c
 plane working 3c20db99c3c958e9
@@ -25,20 +25,20 @@ distance setup 77f468c0cbef65f1
 distance result 9b811c95520843c1
 distance result FORMAT 7f2b68135ba692e9
 triangle setup 6cdd55b4cb0d9307
-triangle result 07047d058ab5eff6
+triangle result 169810c7c1df759c
 triangle working b85f97f4f9bd1cfb
 matrix editor tools 77efc52291013e4f
 with letters editor ce3edec92be3d41f
 with letters x typed fe795ed6379b0297
 with letters typing 165d9792eb32f74c
 with letters tools 73423b92ac104e85
-determinant result 28fc96fa77acfd70
+determinant result 5a5707b566333aa0
 determinant working 3eabcfd5a6b6fbc8
 inverse result 90615dc9f4740078
 inverse FORMAT 758dac58ce2c99aa
 inverse working 52ad6cc24def6250
 inverse 3x3 09e277a4c2eee2d6
-inverse 3x3 FORMAT 968fb48494b9a52a
+inverse 3x3 FORMAT eed3e810634ed1fe
 inverse det 0 d3708e9c6d2b50cb
 with letters not square 91fdaa088b9fecbf
 polynomial tools 3dceef420f100a0e
@@ -46,15 +46,15 @@ divide popup d01e51934f3042cf
 divide x-a setup 5d5e7c20519a965c
 divide x-a descriptions 6c6059191b70984f
 divide x-a result 382121f5e9089d81
-divide x-a factor dc39f850b3491275
+divide x-a factor 692b4500d3a439db
 divide x-a working c532002bc48d65eb
 divide px+q result 355842f577d45324
 divide quadratic setup 62a9ec4d534852e1
 divide quadratic result 60bbb6142f81adc3
 factor setup 9006e8830de3e977
 factor descriptions 87ed386ae6e5ee1f
-factor yes 65bcb614d21943b2
-factor no 993898c13ad9ae13
+factor yes efc18c6c9c55957a
+factor no 1d1200a96050f214
 factor working 3727af88e0a1e299
 factor missing a fe7760bb5ce213df
 root patterns popup b93e6bf575a14065

@@ -296,7 +296,7 @@ int cat_hint_find(expr_t const *line, cursor_t const *cur, int *arg)
     int pos = cur->pos, d = 0;
     while(e->parent) { pos = e->parent_item; e = e->parent; }
     if(e != line) return -1;
-    struct { int8_t help; uint8_t arg; bool comma; } st[16];
+    struct { int16_t help; uint8_t arg; bool comma; } st[16];      /* WK1: 136 help rows now (int8_t wrapped past 127) */
     bool tuple = false;                 /* the item before was the ")" of a group with a comma */
     for(int i = 0; i < pos && i < line->n; i++) {
         item_t const *it = &line->it[i];
@@ -309,7 +309,7 @@ int cat_hint_find(expr_t const *line, cursor_t const *cur, int *arg)
         if(fn || k == '(' || k == '{' || k == '[') {
             if(!fn && was && d && st[d - 1].arg < 255) st[d - 1].arg++;       /* (6,2)(-1,1): the next value */
             if(d == 16) return -1;
-            st[d].help = (int8_t)h; st[d].arg = 0; st[d].comma = false;
+            st[d].help = (int16_t)h; st[d].arg = 0; st[d].comma = false;
             d++;
         }
         else if(k == ')' || k == '}' || k == ']') {

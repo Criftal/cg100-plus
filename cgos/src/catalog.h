@@ -50,6 +50,10 @@ extern bool catalog_fields;         /* UX8: set while a setup field searches (no
    other key as Calculate's line (keypad_type: SHIFT/ALPHA, templates, Ans, cursor keys).
    behind: the screen under the popups. True: the key was used. CLIP/PASTE belong here. */
 bool field_type(cursor_t *c, int k, void (*behind)(void));
+/* PERF2: the typed line of a field, between x0 and x1 with its top line at L, drawn only in
+   rows y0..y1: it scrolls sideways to keep the cursor in view (24 px at a time, as Calculate's
+   line) with Calculate's blue ◀ ▶ where there is more, and never draws outside the field */
+void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y0, int y1);
 /* UX8: a key that opens a popup in a field (CATALOG, VARIABLE): on a lit field that is
    not being typed in, it starts the typing as a typed key does */
 bool field_popup_key(int k);

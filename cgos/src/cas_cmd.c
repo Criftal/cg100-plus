@@ -13,7 +13,8 @@
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
        OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE, OP_SHOWTHAT, OP_STATPTS, OP_FIRSTP, OP_FACTORTHM, OP_INDUCT, OP_FNRANGE, OP_COMPOSE, OP_DTABLE, OP_CPDF, OP_MDET, OP_MINV, OP_VANGLE, OP_VMEET, OP_VPLANE, OP_VDIST, OP_ZSOLVE, OP_PCART, OP_PAREA, OP_FIXEDPT, OP_TRANSF, OP_CIRCLE, OP_CIRCLE3, OP_RTH, OP_VTRI, OP_LINMODEL, OP_LEASTN, OP_CIS, OP_CISBIN, OP_ROOTPAT, OP_SERIESX, OP_BINTERM, OP_DSOLVEC, OP_DSOLVESYS,
-       OP_INTSUB, OP_INTPARTS, OP_INTFORM, OP_MEANVAL, OP_RMSVAL, OP_DEPROP, OP_DETANK, OP_DEFORCE, OP_DERATES, OP_ROOTMAP, OP_SMALLANGLE };
+       OP_INTSUB, OP_INTPARTS, OP_INTFORM, OP_MEANVAL, OP_RMSVAL, OP_DEPROP, OP_DETANK, OP_DEFORCE, OP_DERATES, OP_ROOTMAP, OP_SMALLANGLE,
+       OP_COSRULE, OP_COSRULEA, OP_TRISIN, OP_TRIGEXACT, OP_QUADTP, OP_GRADPT, OP_VMAG, OP_VRATIO, OP_VPAR, OP_VPGRAM, OP_CEXAMPLE, OP_NPROOF };   /* WK1 (cas_wk1.c) */
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
     { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
@@ -24,6 +25,8 @@ static struct { char const *name; int op; } const cmds[] = {
     { "cis(", OP_CIS }, { "cisbin(", OP_CISBIN }, { "rootpat(", OP_ROOTPAT }, { "rootmap(", OP_ROOTMAP }, { "seriesx(", OP_SERIESX }, { "binterm(", OP_BINTERM }, { "dsolvec(", OP_DSOLVEC }, { "dsolvesys(", OP_DSOLVESYS },
     { "smallangle(", OP_SMALLANGLE }, { "intsub(", OP_INTSUB }, { "intparts(", OP_INTPARTS }, { "intform(", OP_INTFORM }, { "meanval(", OP_MEANVAL }, { "rmsval(", OP_RMSVAL },
     { "deprop(", OP_DEPROP }, { "detank(", OP_DETANK }, { "deforce(", OP_DEFORCE }, { "derates(", OP_DERATES },
+    { "cosrule(", OP_COSRULE }, { "cosrulea(", OP_COSRULEA }, { "trisin(", OP_TRISIN }, { "trigexact(", OP_TRIGEXACT }, { "quadtp(", OP_QUADTP },
+    { "gradpt(", OP_GRADPT }, { "vmag(", OP_VMAG }, { "vratio(", OP_VRATIO }, { "vpar(", OP_VPAR }, { "vpgram(", OP_VPGRAM }, { "cexample(", OP_CEXAMPLE }, { "nproof(", OP_NPROOF },
 };
 
 static bool typed_logs;          /* PFIX4: the line has log( or log_a( typed: answers keep logs (cas_show_logb) */
@@ -162,6 +165,41 @@ static void log_solve(cx a, int v)
 {
     cx f = c_type(a) == C_REL ? c_sub(c_arg(a, 0), c_arg(a, 1)) : a, c[4];
     int d = cas_poly(f, v, c, 3);
+    if(d < 0) {         /* AS2: exponential equations: ln of both sides, or a quadratic in a^x */
+        cx t = cas_ln_both(a, v), c4[5];
+        if(t) { cas_work("Take ln of both sides:", t); return; }
+        if(cas_exp_working(f, v)) return;
+        if(cas_poly(f, v, c4, 4) == 4 && c_is(c4[1], 0) && c_is(c4[3], 0) && !c_is(c4[2], 0)) {
+            /* a quadratic in x^2: x^4 - 5x^2 + 4 = 0 */
+            cx U = c_sym(20);
+            cx g = cas_expand(c_add(c_add(c_mul(c4[4], c_powi(U, 2)), c_mul(c4[2], U)), c4[0]));
+            cas_work("Let U =", c_powi(c_sym(v), 2));
+            cas_work("A quadratic in U:", c_rel(R_EQ, g, c_int(0)));
+            cx fac = cas_factor(g);
+            if(fac && !cas_error && (c_type(fac) == C_MUL || c_type(fac) == C_POW)) cas_work("Factorise:", c_rel(R_EQ, fac, c_int(0)));
+            return;
+        }
+        /* k ln(g) = c (a log of any base): undo the log, g = e^(c/k) */
+        if(c_type(a) == C_REL) {
+            cx L = c_arg(a, 0), R = c_arg(a, 1);
+            if(c_free_of(L, v)) { cx t2 = L; L = R; R = t2; }
+            cx g = 0, k = c_int(1);
+            int nl = 0;
+            for(int i = 0; c_free_of(R, v) && i < (c_type(L) == C_MUL ? c_n(L) : 1); i++) {
+                cx q = c_type(L) == C_MUL ? c_arg(L, i) : L;
+                if(c_type(q) == C_FN && c_kind(q) == F_LN && !c_free_of(c_arg(q, 0), v)) { g = c_arg(q, 0); nl++; }
+                else if(c_free_of(q, v)) k = c_mul(k, q);
+                else nl = 9;
+            }
+            if(g && nl == 1) {
+                int e0 = cas_error;
+                cx val = cas_simplify(c_pow(c_sym(S_E), c_div(R, k)));
+                if(!cas_error && val) cas_work("Undo the log:", c_rel(R_EQ, g, val));
+                cas_error = e0;
+            }
+        }
+        return;
+    }
     if(d < 2) return;
     cx fac = cas_factor(f);
     bool split = c_type(fac) == C_MUL || (c_type(fac) == C_POW && c_type(c_arg(fac, 1)) == C_NUM);
@@ -366,6 +404,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     cx a = cas_parse_arg(&s), r = 0;
+    if(a && cas_angle_unit == 1) a = cas_trig_exact_values(a);     /* AS2: cos(60) = 1/2 in Degree */
     char const *typed_why = cas_error ? cas_why : NULL;    /* UX3: 1/0 in what was typed: a known cause */
     if(a) {
         switch(op) {
@@ -381,7 +420,27 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             break;
         case OP_TOGETHER: r = cas_together(a); break;
-        case OP_FACTOR: r = cas_factor(a); break;
+        case OP_FACTOR: {
+            int64_t n;
+            if(c_integer(a, &n) && n > 1 && n < 1000000000000LL && (!*s || !strcmp(s, ")"))) {
+                /* AS2: a whole number as its prime factors (a counter-example: 2047 = 23 x 89) */
+                char t[160];
+                int k = 0;
+                int64_t m = n;
+                for(int64_t p = 2; p * p <= m && k < 120; p++) {
+                    int e = 0;
+                    while(m % p == 0) { m /= p; e++; }
+                    if(e) k += snprintf(t + k, sizeof t - k, e > 1 ? "%s%lld^(%d)" : "%s%lld", k ? "\xA9" : "", (long long)p, e);
+                }
+                if(m > 1) k += snprintf(t + k, sizeof t - k, "%s%lld", k ? "\xA9" : "", (long long)m);
+                if(m == n) snprintf(t, sizeof t, "%lld is Prime", (long long)n);
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, t);
+                *code = EV_OK;
+                return true;
+            }
+            r = cas_factor(a);
+            break; }
         case OP_SOLVE: {
             int v = arg_symbol(&s, cas_main_symbol(a));
             if(v >= 0 && c_type(a) == C_REL && c_kind(a) != R_EQ) {
@@ -455,7 +514,18 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
+            int64_t nd = 1;
+            if(v >= 0 && *s == ',') {           /* AS2: diff(f, x, 2): the second derivative */
+                s++;
+                cx nn = cas_parse_arg(&s);
+                if(!nn || !c_integer(nn, &nd) || nd < 1 || nd > 5) { *code = EV_MATH; ev_reason = "diff(f, x, n): n is 1 to 5"; return true; }
+            }
             if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
+            for(int i = 1; i < nd && r && !cas_error; i++) {
+                cas_work("dy/dx=", r);
+                r = cas_diff(cas_simplify(r), v);
+                if(r && !cas_error) { r = cas_simplify(r); cas_work(i == 1 ? "Differentiate again: d\xe5\xc2y/dx\xe5\xc2=" : "Differentiate again:", r); }
+            }
             if(r && !cas_error && c_type(a) != C_ADD) r = cas_top_common(cas_one_fraction(r), v);     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
             break; }
         case OP_SMALLANGLE: {
@@ -648,8 +718,27 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(cas_error) break;
             int64_t k = 0;
             if(ne == 2 && op == OP_VTRI) r = cas_vtri(a, e[0], e[1]);
-            if(ne == 2 && op == OP_LINMODEL && c_integer(a, &k) && (k == 1 || k == 2)) r = cas_linmodel((int)k, e[0], e[1]);
+            if(ne == 2 && op == OP_LINMODEL && c_integer(a, &k) && (k == 1 || k == 2))
+                r = c_type(e[0]) != C_LIST && c_type(e[1]) != C_LIST ? cas_linmodel_mc((int)k, e[0], e[1]) : cas_linmodel((int)k, e[0], e[1]);  /* WK1: gradient, intercept */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_VTRI ? "vtri((a,b,c),(a,b,c),(a,b,c))" : "linmodel(1: y=ax^n or 2: y=ab^x, (x,y), (x,y))"; return true; }
+            break; }
+        case OP_COSRULE: case OP_COSRULEA: case OP_TRISIN: case OP_TRIGEXACT: case OP_QUADTP: case OP_GRADPT:
+        case OP_VMAG: case OP_VRATIO: case OP_VPAR: case OP_VPGRAM: case OP_CEXAMPLE: case OP_NPROOF: {
+            /* WK1: the AS tools whose point is the Working (cas_wk1.c) */
+            cx e[4] = { 0 };
+            int ne = 0;
+            while(*s == ',' && ne < 4) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            char word[48];
+            r = cas_wk1(op - OP_COSRULE, a, e, ne, word, sizeof word);
+            if(!r && word[0] && !cas_error) {
+                if(*s == ')') s++;
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, word);
+                *code = EV_OK;
+                return true;
+            }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_wk1_usage[op - OP_COSRULE]; return true; }
             break; }
         case OP_RTH: {
             cx e[2] = { 0 };
@@ -1092,6 +1181,17 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     *code = EV_OK;
                     return true;
                 }
+                if(!r && !cas_error && st != 3 && (cas_has_letter(lo) || cas_has_letter(hi))) {
+                    /* AS2: a letter as a limit (the integral from 1 to k = 18): F(k) - F(1) */
+                    cx F = cas_integrate(a, v);
+                    if(F && !cas_error) {
+                        cas_work("F(x)=", F);
+                        r = cas_simplify(c_sub(cas_subst(F, v, hi), cas_subst(F, v, lo)));
+                        if(r && !cas_error) r = cas_simplify(cas_tidy(r));
+                        cas_work("F(b)-F(a)=", r);
+                        break;
+                    }
+                }
                 if(!r && !cas_error) {
                     *code = EV_MATH;
                     ev_reason = st == 3 ? "The function is undefined between the limits" : "No exact integral found";
@@ -1466,7 +1566,18 @@ bool cas_expr_decimal(expr_t const *in, expr_t *out)
 bool cas_keep_ans;
 cx cas_last;
 
+/* WK1: vectors and points as (1, 2), not braces, in the answer and the Working */
+static bool cas_line_main(char const *ascii, expr_t *out, int *code);
 bool cas_line(char const *ascii, expr_t *out, int *code)
+{
+    static char const *const paren[] = { "vmag(", "vratio(", "vpar(", "vpgram(", "quadtp(", "gradpt(" };
+    bool was = cas_show_paren;
+    for(unsigned i = 0; i < sizeof paren / sizeof *paren; i++) if(!strncmp(ascii, paren[i], strlen(paren[i]))) cas_show_paren = true;
+    bool r = cas_line_main(ascii, out, code);
+    cas_show_paren = was;
+    return r;
+}
+static bool cas_line_main(char const *ascii, expr_t *out, int *code)
 {
     typed_logs = strstr(ascii, "logb(") || strstr(ascii, "log(");      /* PFIX4 */
     cas_show_logb = false;

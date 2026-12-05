@@ -1,0 +1,34 @@
+isect two graphs: first 356e3421e09945c0
+isect two graphs: RIGHT, exact Y in Degree 8aa794ed6f7b54d3
+isect two graphs: OK coordinates b0501d3e764fc96b
+isect three graphs asks d8c4e405da215e57
+isect three graphs second d334238c6ee33c8f
+integral intersection two graphs 6a3c70c2f049411e
+root trig Degree 128f6ccc464b70d7
+root trig Degree RIGHT f13c0186a9db10a0
+isect two graphs + off 3916828a2c7ebfb0
+trig solve long typed 9c61c96ed7d9b64d
+trig solve long LEFT x12 dd6519e4f64f0215
+trig solve long to the start 002149903b603dae
+trig solve long DEL x5 ae7db84bcd01b15c
+trig solve long stored c6569cf8d4fd61d3
+trig solve fraction typed 1d7c34f8bd114d48
+trig solve fraction RIGHT 622dd51236111f30
+trig solve fraction stored 6c28260c14178fbb
+trig solve fraction edited again 622dd51236111f30
+trig solve CATALOG BACK ea01091210a25a67
+trig solve VARIABLE BACK ea01091210a25a67
+trig solve power typed 651b68ba17979965
+formula solver fraction typed 30985d88005c19f8
+polynomial cell long eeee2caf945a194d
+solver line long d7fd65e774ad31c4
+solver x2=2 exact e43ae07288ef7c45
+solver x2=2 + off 4bc8d548d0c79790
+solver x2+x-1=0 exact 42f93151a33dfddb
+solver x2=9 whole 465fc27f2ab782e7
+solver x2=9 + off 465fc27f2ab782e7
+SolveN x2+x-1 exact fb7ab15dcd09c377
+SolveN x2+x-1 FORMAT 269ab00dcc3ed01d
+SolveN x2+x-1 FORMAT FORMAT fb7ab15dcd09c377
+SolveN x2+x-1 + off 269ab00dcc3ed01d
+SolveN cubic no exact 0d75f4eb0336d44d

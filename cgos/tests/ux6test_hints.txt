@@ -111,8 +111,8 @@ vtri 1	vtri(A, B, C) | B: a corner, typed (a,b,c)
 vtri 2	vtri(A, B, C) | C: a corner, typed (a,b,c)
 vtri 3	vtri(A, B, C) | Too many values: it takes 3
 linmodel 0	linmodel(model, P, Q) | model: 1 a power law  2 exponential
-linmodel 1	linmodel(model, P, Q) | P: on the straight-line graph, typed (x,y)
-linmodel 2	linmodel(model, P, Q) | Q: on the straight-line graph, typed (x,y)
+linmodel 1	linmodel(model, P, Q) | P: a point (x y) on the line or its gradient
+linmodel 2	linmodel(model, P, Q) | Q: a point on the line or its intercept
 linmodel 3	linmodel(model, P, Q) | Too many values: it takes 3
 leastn 0	leastn(p, target) | p: chance of success each time
 leastn 1	leastn(p, target) | target: P(at least one) must pass this
@@ -120,9 +120,46 @@ leastn 2	leastn(p, target) | Too many values: it takes 2
 rootpat 0	rootpat(polynomial, roots, ...) | polynomial: a cubic or quartic
 rootpat 1	rootpat(polynomial, roots, ...) | roots: like A then 1/A then B
 rootpat 2	rootpat(polynomial, roots, ...) | Root Pattern (Vieta)
-diff 0	diff(function, then, if you like: variable) | function: like x\xe5\xc2sin x
-diff 1	diff(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
-diff 2	diff(function, then, if you like: variable) | Too many values: it takes 2
+cosrule 0	cosrule(a, b, C) | a: a side: like 7
+cosrule 1	cosrule(a, b, C) | b: the other side: like 8
+cosrule 2	cosrule(a, b, C) | C: the angle between them: like 60
+cosrule 3	cosrule(a, b, C) | Too many values: it takes 3
+cosrulea 0	cosrulea(a, b, c) | a: a side
+cosrulea 1	cosrulea(a, b, c) | b: a side
+cosrulea 2	cosrulea(a, b, c) | c: the side opposite the angle wanted
+cosrulea 3	cosrulea(a, b, c) | Too many values: it takes 3
+trisin 0	trisin(a, b, C) | a: a side
+trisin 1	trisin(a, b, C) | b: the other side
+trisin 2	trisin(a, b, C) | C: the angle between them
+trisin 3	trisin(a, b, C) | Too many values: it takes 3
+trigexact 0	trigexact(equation) | equation: like cos x=5/6 for an acute x
+trigexact 1	trigexact(equation) | Too many values: it takes 1
+quadtp 0	quadtp(turning point, point) | turning point: the vertex (p q), typed (x,y)
+quadtp 1	quadtp(turning point, point) | point: a point on the curve, typed (x,y)
+quadtp 2	quadtp(turning point, point) | Too many values: it takes 2
+vmag 0	vmag(vector, then, if you like: B or length) | vector: a or the point A, typed (a,b,c)
+vmag 1	vmag(vector, then, if you like: B or length) | B or length: B for |AB| or a length like 15
+vmag 2	vmag(vector, then, if you like: B or length) | Too many values: it takes 2
+vratio 0	vratio(A, B, m, n) | A: a vector, typed (a,b,c)
+vratio 1	vratio(A, B, m, n) | B: a vector, typed (a,b,c)
+vratio 2	vratio(A, B, m, n) | m: a number
+vratio 3	vratio(A, B, m, n) | n: P divides AB in the ratio m to n
+vratio 4	vratio(A, B, m, n) | Too many values: it takes 4
+vpar 0	vpar(u, v) | u: with a letter like K, typed (a,b,c)
+vpar 1	vpar(u, v) | v: the vector it is parallel to, typed (a,b,c)
+vpar 2	vpar(u, v) | Too many values: it takes 2
+vpgram 0	vpgram(A, B, C) | A: a vector, typed (a,b,c)
+vpgram 1	vpgram(A, B, C) | B: a vector, typed (a,b,c)
+vpgram 2	vpgram(A, B, C) | C: ABCD in order, typed (a,b,c)
+vpgram 3	vpgram(A, B, C) | Too many values: it takes 3
+cexample 0	cexample(expression) | expression: in N (P: primes): like N\xe5\xc2+N+41
+cexample 1	cexample(expression) | Too many values: it takes 1
+nproof 0	nproof(expression) | expression: in N: like (N+1)\xe5\xc3-N\xe5\xc3
+nproof 1	nproof(expression) | Too many values: it takes 1
+diff 0	diff(function, then, if you like: variable, order) | function: like x\xe5\xc2sin x
+diff 1	diff(function, then, if you like: variable, order) | variable: like t when there is no x (can leave out)
+diff 2	diff(function, then, if you like: variable, order) | order: 2 gives d\xe5\xc2y/dx\xe5\xc2 (can leave out)
+diff 3	diff(function, then, if you like: variable, order) | Too many values: it takes 3
 integrate 0	integrate(function, if you like: variable, from, to) | function: like x ln x
 integrate 1	integrate(function, if you like: variable, from, to) | variable: like t when there is no x (can leave out)
 integrate 2	integrate(function, if you like: variable, from, to) | from: the lower limit: like 1 (can leave out)
@@ -259,6 +296,9 @@ derates 4	derates(relation, known, rate, if you like: more) | Too many values: i
 smallangle 0	smallangle(function, then, if you like: variable) | function: with sin cos tan of kx
 smallangle 1	smallangle(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
 smallangle 2	smallangle(function, then, if you like: variable) | Too many values: it takes 2
+gradpt 0	gradpt(function, gradient) | function: like x\xe5\xc2-5x+3
+gradpt 1	gradpt(function, gradient) | gradient: like 3
+gradpt 2	gradpt(function, gradient) | Too many values: it takes 2
 GCD(,) 0	GCD(a, b) | a: a whole number
 GCD(,) 1	GCD(a, b) | b: a whole number
 GCD(,) 2	GCD(a, b) | Too many values: it takes 2

@@ -629,10 +629,16 @@ static cx rewrite_exp(cx a, cx base, cx rest, cx u)
     int n = c_n(a);
     if(n == 0) return a;
     if(c_type(a) == C_POW && c_cmp(c_arg(a, 0), base) == 0) {
-        cx e = c_arg(a, 1), k = c_int(1), r = e;
+        cx e = c_arg(a, 1), k = c_int(1), r = e, c0 = 0;
         int64_t p, q;
+        if(c_type(e) == C_ADD) {        /* AS2: b^(2x+1) = b u^2 */
+            cx v = ZERO;
+            c0 = ZERO;
+            for(int i = 0; i < c_n(e); i++) { if(cas_has_letter(c_arg(e, i))) v = c_add(v, c_arg(e, i)); else c0 = c_add(c0, c_arg(e, i)); }
+            e = r = v;
+        }
         if(c_type(e) == C_MUL && c_rational(c_arg(e, 0), &p, &q)) { k = c_arg(e, 0); r = c_div(e, k); }
-        if(c_cmp(r, rest) == 0) return c_pow(u, k);
+        if(c_cmp(r, rest) == 0) return c0 ? c_mul(c_pow(base, c0), c_pow(u, k)) : c_pow(u, k);
     }
     cx v[n];
     for(int i = 0; i < n; i++) v[i] = rewrite_exp(c_arg(a, i), base, rest, u);
@@ -653,7 +659,13 @@ static cx exp_unit(cx f, int s, cx *rewritten)
     cx k = find_kernel(f, s);
     int64_t p, q;
     if(!k || c_type(k) != C_POW || !c_free_of(c_arg(k, 0), s)) return 0;
-    cx base = c_arg(k, 0), e = c_arg(k, 1), rest = e;
+    cx base = c_arg(k, 0), e = c_arg(k, 1);
+    if(c_type(e) == C_ADD) {            /* AS2: the constant in 3^(2x+1) is a factor 3, not part of the unit */
+        cx v = ZERO;
+        for(int i = 0; i < c_n(e); i++) if(cas_has_letter(c_arg(e, i))) v = c_add(v, c_arg(e, i));
+        if(!c_is(v, 0)) e = v;
+    }
+    cx rest = e;
     if(c_type(e) == C_MUL && c_rational(c_arg(e, 0), &p, &q)) rest = c_div(e, c_arg(e, 0));
     *rewritten = rewrite_exp(f, base, rest, c_sym(S_K3));
     return c_pow(base, rest);
@@ -759,6 +771,78 @@ static cx hyp_exp(cx a, int s, bool *ch)
 }
 
 /* Solve eq (lhs = rhs, or an expression = 0) for s: a list of the values */
+/* AS2: ln of a product of positive numbers and powers of positive numbers, by the log laws; 0 otherwise */
+static cx ln_side(cx a, int s)
+{
+    if(c_free_of(a, s)) return cas_eval(a, NULL) > 0 ? c_fn(F_LN, a) : 0;
+    if(c_type(a) == C_POW && c_free_of(c_arg(a, 0), s) && cas_eval(c_arg(a, 0), NULL) > 0)
+        return c_type(c_arg(a, 0)) == C_SYM && c_kind(c_arg(a, 0)) == S_E ? c_arg(a, 1) : c_mul(c_arg(a, 1), c_fn(F_LN, c_arg(a, 0)));
+    if(c_type(a) != C_MUL) return 0;
+    int n = c_n(a);
+    cx v[n];
+    for(int i = 0; i < n; i++) if(!(v[i] = ln_side(c_arg(a, i), s))) return 0;
+    cx t = v[0];
+    for(int i = 1; i < n; i++) t = c_add(t, v[i]);
+    return t;
+}
+
+/* AS2: ln of both sides when each is a product of positive numbers and powers of them (3^x = 20: x ln 3 = ln 20), or 0 */
+cx cas_ln_both(cx eq, int s)
+{
+    if(c_type(eq) != C_REL || c_kind(eq) != R_EQ) return 0;
+    int e0 = cas_error;
+    cx l = ln_side(c_arg(eq, 0), s), r = l ? ln_side(c_arg(eq, 1), s) : 0;
+    if(cas_error || !l || !r) { cas_error = e0; return 0; }      /* (not simplified: ln 20 stays ln 20) */
+    return c_rel(R_EQ, l, r);
+}
+
+/* AS2: the Working of an equation in exponentials of one base (2^(2x) - 5 2^x + 4 = 0): u = 2^x, the
+   quadratic in u, its roots. false when it is not one */
+static cx split_exp(cx a, int s)      /* b^(e + c) -> b^c b^e (3^(2x+1) = 3 3^(2x)) */
+{
+    int n = c_n(a);
+    if(!n || n > 16) return a;
+    if(c_type(a) == C_POW && c_free_of(c_arg(a, 0), s) && c_type(c_arg(a, 1)) == C_ADD) {
+        cx e = c_arg(a, 1), k = ZERO, r = ZERO;
+        for(int i = 0; i < c_n(e); i++) { if(c_free_of(c_arg(e, i), s)) k = c_add(k, c_arg(e, i)); else r = c_add(r, c_arg(e, i)); }
+        if(!c_is(k, 0) && !c_is(r, 0)) return c_mul(c_pow(c_arg(a, 0), k), c_pow(c_arg(a, 0), r));
+        return a;
+    }
+    cx v[16];
+    bool ch = false;
+    for(int i = 0; i < n; i++) { v[i] = split_exp(c_arg(a, i), s); if(v[i] != c_arg(a, i)) ch = true; }
+    if(!ch) return a;
+    switch(c_type(a)) {
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_prod(v, n);
+    }
+    return a;
+}
+
+bool cas_exp_working(cx f, int s)
+{
+    int e0 = cas_error;
+    cx rw, g, gd;
+    f = cas_expand(split_exp(f, s));
+    cx unit = exp_unit(f, s, &rw);
+    if(!unit || cas_error) { cas_error = e0; return false; }
+    numden(rw, &g, &gd);
+    g = cas_expand(g);
+    if(cas_error || !c_free_of(g, s)) { cas_error = e0; return false; }
+    cx U = c_sym(20), c[PD + 1];             /* the letter U */
+    g = cas_expand(replace(g, c_sym(S_K3), U));
+    if(cas_error || cas_poly(g, 20, c, PD) < 2) { cas_error = e0; return false; }
+    cas_work("Let U =", unit);
+    cas_work("A quadratic in U:", c_rel(R_EQ, g, ZERO));
+    cx fac = cas_factor(g);
+    if(!cas_error && fac && (c_type(fac) == C_MUL || c_type(fac) == C_POW)) cas_work("Factorise:", c_rel(R_EQ, fac, ZERO));
+    cx us = cas_error ? 0 : cas_solve(c_rel(R_EQ, g, ZERO), 20);
+    if(us && !cas_error) cas_work("U =", us);
+    cas_work("Then each U =", unit);
+    cas_error = e0;
+    return true;
+}
+
 cx cas_solve(cx eq, int s)
 {
     cx f = eq;
@@ -775,6 +859,15 @@ cx cas_solve(cx eq, int s)
         bool ch = false;
         cx g = hyp_exp(f, s, &ch);
         if(ch) { cas_error = 0; nsols = 0; solve_expr(g, s, 0); }
+    }
+    if(cas_error && !e0 && c_type(eq) == C_REL) {
+        /* AS2: a^(px+q) = b^(rx+s): ln of both sides, then linear (2^x = 3^(x-1): ln 3/(ln 3 - ln 2)) */
+        cx l = ln_side(c_arg(eq, 0), s), r = l ? ln_side(c_arg(eq, 1), s) : 0;
+        if(l && r) {
+            cx d = c_sub(l, r);         /* the side with more x first: a positive x term, ln 3/(ln 3 - ln 2) */
+            if(cas_eval(cas_subst(d, s, c_int(1)), NULL) < cas_eval(cas_subst(d, s, c_int(0)), NULL)) d = c_sub(r, l);
+            cas_error = 0; nsols = 0; solve_expr(d, s, 0);
+        }
     }
     if(cas_error) return 0;
     /* in increasing order when they are numbers */

@@ -24,6 +24,9 @@ G = 'XTT SQUARE MINUS 2 XTT MINUS 3 EXE SIN XTT RPAR EXE 2 XTT PLUS 1 EXE'
 GR = G + ' NEXTTAB OK'
 ST = '1 EXE 2 EXE 3 EXE 4 EXE 5 EXE 6 EXE 7 EXE 8 EXE 9 EXE 1 0 EXE 1 1 EXE 1 2 EXE'
 CA = '1 PLUS 2 EXE 3 FRAC 4 RIGHT PLUS 5 EXE SQRT 8 EXE 2 POW 1 0 EXE 7 MUL 8 EXE 9 DIV 4 EXE'
+TG = 'SIN XTT RPAR EXE COS XTT RPAR EXE TAN XTT RPAR EXE'           # PERF2: trig graphs (Degree: costtest has no SIM_RAD)
+SC = 'SIN XTT RPAR EXE COS XTT RPAR EXE NEXTTAB 2 2 1'                  # sin and cos drawn in the Trig preset
+TS = 'DOWN DOWN DOWN EXE'                                               # Equation > Trig Solve
 SEQ = [
     ('gt-func',          'gt', G, 'DOWN UP UP TOOLS DOWN DOWN UP OK DOWN BACK BACK SETTINGS DOWN DOWN DOWN DOWN DOWN DOWN UP OK DOWN BACK BACK'),
     ('gt-func-catalog',  'gt', G, 'CATALOG DOWN DOWN OK DOWN DOWN BACK BACK VARIABLE DOWN DOWN BACK'),
@@ -61,6 +64,21 @@ SEQ = [
     ('numineq',          'numineq', '', 'DOWN DOWN UP OK DOWN UP BACK'),
     ('home',             'home', '', 'RIGHT RIGHT DOWN DOWN LEFT UP DOWN DOWN DOWN DOWN UP PGDOWN PGDOWN PGUP TOOLS DOWN UP BACK RIGHT'),
     ('system',           'sys', '', 'DOWN DOWN DOWN UP OK DOWN DOWN BACK'),
+    # PERF2: Sayer's 2 Dec notes (trig graphs, Graph Solve on trig curves, opening and leaving apps)
+    ('trig-plot',        'gt', TG, 'NEXTTAB OK'),
+    ('trig-view',        'gt', TG, 'NEXTTAB 2 2 1'),
+    ('trig-isect',       'gt', SC, 'TOOLS 2 4 RIGHT RIGHT LEFT BACK'),      # two graphs: no picking (PERF2; main: 4 OK OK)
+    ('trig-root',        'gt', SC, 'TOOLS 2 1 OK RIGHT RIGHT LEFT BACK'),
+    ('trig-solve',       'equation', TS, 'SIN 2 XTT RPAR SHIFT LPAR COS XTT RPAR EXE NEXTTAB TOOLS BACK PREVTAB'),
+    ('os-calc',          'os', '1 ' + CA, 'HOME 1 HOME'),
+    ('os-equation',      'os', '2', 'HOME 2 HOME'),
+    ('os-dist',          'os', '3', 'HOME 3 HOME'),
+    ('os-stat',          'os', '4 ' + ST, 'HOME 4 HOME'),
+    ('os-gt',            'os', '5 ' + GR, 'HOME 5 HOME'),
+    ('os-gt-trig',       'os', '5 ' + SC, 'HOME 5 HOME'),
+    ('os-numineq',       'os', '6', 'HOME 6 HOME'),
+    ('os-recur',         'os', '7', 'HOME 7 HOME'),
+    ('os-sys',           'os', 'SIN', 'HOME SIN HOME'),
 ]
 
 def run(app, keys, extra=None):
@@ -148,16 +166,17 @@ def main():
                     print('DIFFERENT %s after %s' % (name, ' '.join(keys[:i][-6:])))
             continue
         print('%s  (SIM_APP=%s, after: %s)' % (name, app, ' '.join(setup) or '-'))
-        print('  %3s %-8s %10s %6s %6s %7s %6s %7s' % ('', 'key', 'cost', 'evals', 'glyphs', 'changed', 'frames', 'base'))
+        print('  %3s %-8s %10s %6s %6s %7s %6s %7s %7s' % ('', 'key', 'cost', 'evals', 'glyphs', 'changed', 'frames', 'written', 'base'))
         for i, (k, r) in enumerate(zip(keys, rows)):
             ins, px, changed, glyph, meas, ev, img, frames, copy = [int(x) for x in r[2:11]]
+            wrote = int(r[11]) if len(r) > 11 else 0      # PERF2: bytes written to storage (a flash write on the calculator)
             cost = ins + copy
             key = (name, '%d:%s' % (i + 1, k))
             b = base.get(key)
             flag = ''
             if b is not None and cost > b * 1.15 and cost > b + 30000: flag = '  SLOWER'; bad += 1
             if frames > 1: flag += '  %d frames' % frames
-            print('  %3d %-8s %10d %6d %6d %7d %6d %7s%s' % (i + 1, k, cost, ev, glyph, changed, frames, b if b is not None else '-', flag))
+            print('  %3d %-8s %10d %6d %6d %7d %6d %7d %7s%s' % (i + 1, k, cost, ev, glyph, changed, frames, wrote, b if b is not None else '-', flag))
             out.append('%s %s %d' % (key[0], key[1], cost))
     if check:
         print('costtest --check: %d of %d frames the same' % (total - differ, total))

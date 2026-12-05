@@ -2100,6 +2100,13 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
     dupdate();
 }
 
+/* PERF2: the result with its decimals only, while its exact values are worked out */
+static int ss_fi;
+static double ss_x, ss_y;
+static bool ss_coords;
+static char const *ss_what;
+static void show_decimals(void) { show_result(ss_fi, ss_x, ss_y, ss_coords, ss_what); }
+
 /* Ask for a number in the entry dialog; false if cancelled or not a number */
 bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
 {
@@ -2563,6 +2570,17 @@ static bool near_asymptote(int fi, double c, double h, double *ax)
     return true;
 }
 
+/* PERF2: exactly two y= graphs to pick from: the first and the second (as the OS: its graph
+   flashes for picking "if there are multiple graphs"; with two, Intersection goes straight to
+   the leftmost intersection, Software User's Guide 2.00 p. 82) */
+static bool two_graphs(int *a, int *b)
+{
+    int n = 0;
+    for(int i = 0; i < gt_nfn; i++)
+        if(gt_yfn(i)) { if(n == 0) *a = i; else if(n == 1) *b = i; n++; }
+    return n == 2;
+}
+
 void gt_gsolve(int kind)
 {
     static char const *const names[8] = { "ROOT", "MAX", "MIN", "INTSECT", INTDX,
@@ -2581,20 +2599,26 @@ void gt_gsolve(int kind)
         isub = popup_list("Tools > Graph Solve > \xe6\xbb" "d\x90", sub, 4, 0, gt_behind_graph);
         if(isub < 0) return;
         if(isub > 0) {
-            int a = pick_graph(first, ivname[isub], isub >= 2 ? "Select first graph" : NULL, -1);
-            if(a < 0) return;
-            int b = -1;
-            if(isub >= 2 && (b = pick_second(a, ivname[isub])) < 0) return;
+            int a, b = -1;
+            if(isub >= 2 && two_graphs(&a, &b)) picked = a;
+            else {
+                a = pick_graph(first, ivname[isub], isub >= 2 ? "Select first graph" : NULL, -1);
+                if(a < 0) return;
+                if(isub >= 2 && (b = pick_second(a, ivname[isub])) < 0) return;
+            }
             integral_between(isub, a, b);
             return;
         }
     }
-    int fi = pick_graph(first, names[kind], kind == 3 ? "Select first graph" : NULL, -1);
-    if(fi < 0) return;
-    int fb = -1;
-    if(kind == 3) {
-        fb = pick_second(fi, names[kind]);
-        if(fb < 0) return;
+    int fi, fb = -1;
+    if(kind == 3 && two_graphs(&fi, &fb)) picked = fi;
+    else {
+        fi = pick_graph(first, names[kind], kind == 3 ? "Select first graph" : NULL, -1);
+        if(fi < 0) return;
+        if(kind == 3) {
+            fb = pick_second(fi, names[kind]);
+            if(fb < 0) return;
+        }
     }
     double xs[64], ys[64];
     int n = 0;
@@ -2668,17 +2692,25 @@ void gt_gsolve(int kind)
     }
     int cur = 0, exact_of = -1;
     bool coords = false;
-    /* CG100+: the exact values, worked out once here so that stepping between the results costs nothing
-       more (the first GS_KEPT of them; any beyond, when shown) */
+    /* CG100+: the exact values, each worked out the first time its result is shown (PERF2: the
+       decimals are on the screen first; the CAS session and each equation's solutions are kept
+       between results, gt_exact_one), and kept so that stepping back costs nothing more */
     enum { GS_KEPT = 12 };
     static char kept_x[GS_KEPT][24], kept_y[GS_KEPT][24];
-    for(int i = 0; os_extras && i < n && i < GS_KEPT; i++)
-        gt_exact_point(kind, fi, fb, xs[i], ys[i], kept_x[i], kept_y[i], 24);
+    bool kept[GS_KEPT] = { false };
+    gt_exact_begin();
     gt_label2 = fb;                   /* an intersection names both graphs */
     while(1) {
         if(os_extras && exact_of != cur) {
-            if(cur < GS_KEPT) { memcpy(gs_xs, kept_x[cur], 24); memcpy(gs_ys, kept_y[cur], 24); }
-            else gt_exact_point(kind, fi, fb, xs[cur], ys[cur], gs_xs, gs_ys, sizeof gs_xs);
+            if(cur < GS_KEPT && kept[cur]) { memcpy(gs_xs, kept_x[cur], 24); memcpy(gs_ys, kept_y[cur], 24); }
+            else {
+                gs_xs[0] = gs_ys[0] = 0;
+                ss_fi = fi; ss_x = xs[cur]; ss_y = ys[cur]; ss_coords = coords; ss_what = names[kind];
+                gt_exact_slow = show_decimals;      /* the OS's decimals first when a trig solve is to come */
+                gt_exact_one(kind, fi, fb, xs[cur], ys[cur], gs_xs, gs_ys, sizeof gs_xs);
+                gt_exact_slow = NULL;
+                if(cur < GS_KEPT) { memcpy(kept_x[cur], gs_xs, 24); memcpy(kept_y[cur], gs_ys, 24); kept[cur] = true; }
+            }
             exact_of = cur;
         }
         show_result(fi, xs[cur], ys[cur], coords, names[kind]);
