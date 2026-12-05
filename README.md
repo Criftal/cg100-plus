@@ -6,7 +6,7 @@
 
 <img src="docs/img/home.png" width="600" alt="HOME screen">
 
-[Install with Casio Unlocked](https://casio-unlocked.pages.dev) · [Notice](NOTICE.md) · [Developing](docs/DEVELOPING.md) · [Contributing](AGENTS.md)
+[Install with Casio Unlocked](https://casio-unlocked.pages.dev) · [Notice](NOTICE.md) · [Developing](docs/DEVELOPING.md) · [Plan](docs/PLAN.md) · [Contributing](AGENTS.md)
 
 </div>
 

@@ -2,6 +2,10 @@
 
 Read this before changing anything here. It is for coding agents and for people; CLAUDE.md points here.
 
+## The plan
+
+Read docs/PLAN.md first: the goal (an A on a real AQA A-level paper by someone with zero maths knowledge, using only this calculator), the rules every change follows, and the lanes. AQA only for now.
+
 ## What this is
 
 CG100+: CASIO's fx-CG100 OS 02.20 redrawn as an add-in, pixel for pixel, with A-level maths added inside the apps.
@@ -70,7 +74,7 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
 
 ## Working through the queue (autonomous agents)
 
-Open work is in issues labelled `agent-ready`. Each one says what to change, where, and how to check it without a
+Open work is in issues labelled `agent-ready`. If there are none, work in the contributor lane of docs/PLAN.md: open an issue for the paper question you take, then fix it. Each one says what to change, where, and how to check it without a
 calculator or the OS frames. Unless your person gave you a specific task, work like this:
 
 1. `gh issue list -R PointOfPressure/cg100-plus --label agent-ready --state open`. Skip any issue that is assigned,
