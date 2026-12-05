@@ -68,7 +68,24 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
   dependencies without a reason in the PR.
 - Unsure whether something is safe on a calculator? Ask in the PR rather than guess.
 
+## Working through the queue (autonomous agents)
+
+Open work is in issues labelled `agent-ready`. Each one says what to change, where, and how to check it without a
+calculator or the OS frames. Unless your person gave you a specific task, work like this:
+
+1. `gh issue list -R PointOfPressure/cg100-plus --label agent-ready --state open`. Skip any issue that is assigned,
+   has an open PR, or has a "Taking this" comment from the last 7 days. Prefer `good first issue` on a first run.
+2. Comment "Taking this" on the one you pick, so nobody else does it twice. One issue at a time.
+3. Fork, branch `issue-N-short-name`, set up and build as above, then make the change.
+4. Check it the way the issue says, plus everything in "Done means" you can run. Add or update a test when the
+   issue touches maths or a screen.
+5. Open a PR with the template filled in and "Closes #N" in it. Say what was run and what wasn't.
+6. Stuck, or the issue turns out wrong or bigger than it says? Comment on the issue with what you found and stop.
+   Don't widen the scope or start a second issue in the same PR.
+
+No `agent-ready` issues left? Open an issue describing a bug you can reproduce in the simulator, or a missing
+feature, instead of a PR nobody asked for.
+
 ## Where to ask
 
-Issues here, the [Casio Unlocked Discord](https://discord.gg/RHapgDBtj7) (#dev), or the
-[Planète Casio thread](https://www.planet-casio.com/Fr/forums/topic19785-1-casio-unlocked-jailbreak-de-la-fx-cg100-graph-math-windows-et-linux.html).
+Issues here, or the [Casio Unlocked Discord](https://discord.gg/RHapgDBtj7) (#dev).

@@ -1,0 +1,26 @@
+name: Task
+description: A piece of work small enough for one PR. Label it agent-ready when an agent can check it without a calculator.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What to change
+      description: The behaviour wanted, in the OS's own words where it has them.
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where
+      description: Files, app, menu or test suite involved.
+  - type: textarea
+    id: check
+    attributes:
+      label: How to check it
+      description: Without the OS image or a calculator - simulator steps, a test to add, SymPy values to match.
+    validations:
+      required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
