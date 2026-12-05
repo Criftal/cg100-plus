@@ -149,7 +149,7 @@ HELP = {
  'rform': ('expression:e:like 3sin x+4cos x,?variable:s:' + VT + ',?form:n:1 Rsin(x+a) 2 Rsin(x-a) 3 Rcos(x+a) 4 Rcos(x-a)', 'harmonic rsin rcos'),
  'dsolve': ('dy/dx:x:typed with Y: like xY/(4-x' + SQ + '),?start x:v:y(0)=1 gives 0,?start y:v:y(0)=1 gives 1', 'differential equation ode separable first order'),
  'dsolve2': ("a:v:the number in front of y'',b:v:the number in front of y',c:v:the number in front of y,?right side:e:what ay''+by'+cy equals: like 3x+2,?y(0):v:y when x=0,?y'(0):v:y' when x=0", 'second order differential ode'),
- 'binomtest': ('x:n:successes seen: like 21,n:n:trials: like 25,p:v:p if H0 is true: like 0.7,level:v:like 0.05 for 5%,?H1:n:1 p' + NE + ' 2 p< 3 p> (none: from x)', 'hypothesis critical region significance'),
+ 'binomtest': ('x:n:successes seen: like 21,n:n:trials: like 25,p:v:p if H0 is true: like 0.7,level:v:like 0.05 for 5%,H1:n:1 changed 2 decreased 3 increased', 'hypothesis critical region significance'),
  'compsq': ('quadratic:e:like 2x' + SQ + '-12x+5,?variable:s:' + VT, 'completing vertex turning point'),
  'polydiv': ('polynomial:e:like x' + CU + '+2x-5,divisor:e:like x-2 or x' + SQ + '+1', 'division quotient remainder algebraic'),
  'sumseries': ('r-th term:e:like 3r+2,counting letter:s:like r,from:v:like 1,to:v:like 20 or N', 'sigma'),

@@ -1722,8 +1722,8 @@ static void key_setup(int k)
         }
         if(r >= 0 && r == ih) {
             setup_t const *s = &st[dsel];
-            int tail = s->tail == TAIL_GE ? 2 : s->tail == TAIL_LE ? 1 : -1;
-            if(stat_binom_from(s->tail == TAIL_RANGE ? s->lo : s->x, s->p[0], s->p[1], tail)) go_home = true;
+            /* H1 is the question's ("changed", "increased"), not the Tail row's: it starts at p not equal */
+            if(stat_binom_from(s->tail == TAIL_RANGE ? s->lo : s->x, s->p[0], s->p[1], 0)) go_home = true;
             return;
         }
         if(r >= 0 && r == ic) {

@@ -554,9 +554,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             ascending = true;
             break; }
         case OP_BINOMTEST: {
-            /* binomtest(x, n, p0, alpha, tail) (STH01, STH02). UX3: tail as Statistics > Binomial Test's
-               p row: 1 p!=p0, 2 p<p0, 3 p>p0 (before UX3: 1 <, 2 >, 3 both). Left out: the side x is
-               on (x > np0: p > p0; x < np0: p < p0; x = np0: both), said in the first Working line. */
+            /* binomtest(x, n, p0, alpha, H1) (STH01, STH02). UX3: H1 as Statistics > Binomial Test's
+               H1 row: 1 p!=p0 (changed), 2 p<p0 (decreased), 3 p>p0 (increased). H1 must be given:
+               it comes from the question's words, never from the side x is on. */
             double v[5] = { cas_eval(a, NULL), 0, 0, 0, 0 };
             int nv = 1;
             while(*s == ',' && nv < 5) { s++; cx t = cas_parse_arg(&s); if(!t) break; v[nv++] = cas_eval(t, NULL); }
@@ -564,16 +564,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             binom_result_t br;
             int n = (int)v[1], tl = 0;                  /* tl: 1 <, 2 >, 3 both (as the Working below) */
             char const *why = NULL;
-            if(*s || nv < 4) why = "binomtest needs x, n, p, level (and the tail)";
+            if(*s || nv < 5) why = "binomtest needs x, n, p, level and H1";
             else if(v[1] != n || n < 1 || n > BINOM_MAXN) why = "n must be a whole number from 1 to 2000";
             else if(v[0] != (int)v[0] || v[0] < 0 || v[0] > n) why = "x must be a whole number from 0 to n";
             else if(!(v[2] >= 0 && v[2] <= 1)) why = "p must be from 0 to 1";
             else if(!(v[3] > 0 && v[3] < 1)) why = "The level must be between 0 and 1, like 0.05";
-            else if(nv == 5 && v[4] != 1 && v[4] != 2 && v[4] != 3) why = "Tail: 1 for p\x11, 2 for p<, 3 for p>";
+            else if(v[4] != 1 && v[4] != 2 && v[4] != 3) why = "H1: 1 changed, 2 decreased, 3 increased";
             double *w = why ? NULL : malloc((n + 1) * sizeof *w);
             if(!why && !w) why = "Not enough memory for this n";
             if(!why) {
-                tl = nv == 5 ? (v[4] == 1 ? 3 : v[4] == 2 ? 1 : 2) : v[0] > n * v[2] ? 2 : v[0] < n * v[2] ? 1 : 3;
+                tl = v[4] == 1 ? 3 : v[4] == 2 ? 1 : 2;
                 if(!binom_test((int)v[0], n, v[2], v[3], tl == 1 ? -1 : tl == 2 ? 1 : 2, &br, w)) why = "These values do not make a binomial test";
             }
             if(why) {
@@ -586,13 +586,6 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             char t[80], a1[24], a2[24], a3[24];
             static char const *const h1[3] = { "<", ">", "\x11" };
             ev_num_text(v[2], 6, '-', a1, sizeof a1);
-            if(nv < 5) {
-                /* no tail given: say which one is tested and why */
-                ev_num_text(n * v[2], 6, '-', a2, sizeof a2);
-                snprintf(t, sizeof t, "x = %d %s np = %s: testing H1: p%s%s", (int)v[0], tl == 1 ? "<" : tl == 2 ? ">" : "=", a2,
-                         h1[tl - 1], a1);
-                cas_work(t, 0);
-            }
             snprintf(t, sizeof t, "X~B(%d,%s)", n, a1);
             cas_work(t, 0);
             snprintf(t, sizeof t, "H0: p=%s", a1);

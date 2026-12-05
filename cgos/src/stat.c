@@ -2599,10 +2599,11 @@ static void key_form(int k)
         break;
     case F_TTYPE: st_choose(false); break;
     case F_MU: {
-        static char tb[3][32];      /* UX6: "p>0.7", with the form's p */
+        static char tb[3][40];      /* UX6: "p>0.7", with the form's p; named by the question's word */
+        static char const *const said[3] = { "changed", "decreased", "increased" };
         char pv[24];
         fit_text(bin_p, 10, pv, sizeof pv);
-        for(int i = 0; i < 3; i++) snprintf(tb[i], sizeof tb[i], "p%s%s", i == 0 ? "\x11" : i == 1 ? "<" : ">", pv);
+        for(int i = 0; i < 3; i++) snprintf(tb[i], sizeof tb[i], "%s (p%s%s)", said[i], i == 0 ? "\x11" : i == 1 ? "<" : ">", pv);
         char const *const tp[3] = { tb[0], tb[1], tb[2] };
         int r = pick("H1:", tp, 3, tdata_tail, 0, tdata_tail, draw_form);
         if(r >= 0) tdata_tail = r;

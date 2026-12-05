@@ -5,8 +5,10 @@ Run without SIM_VANILLA (all of it is extras); the vanilla checks set SIM_VANILL
   1. hints: every command of tools/mkcatalog.py's HELP (picked from the Catalog) and OSHELP (picked by the search),
      each argument in turn and one past the last: the hint bar's two rows (SIM_TEXTLOG=1) against ux6test_hints.txt,
      checked by hand; no [ ], no argument named f, letter, term, x0, y0, p0; nothing cut (no dots).
-  2. Distribution > Binomial > TOOLS > Hypothesis Test: Statistics' Binomial Test with x, n, p put in and H1 from the
-     tail (AQA 7357/3 Jun23 Q17: 21 of 25, p=0.7, 2.5%): P(X>=21)=0.09047191, CR X>=23. Frames in ux6_frames/.
+  2. Distribution > Binomial > TOOLS > Hypothesis Test: Statistics' Binomial Test with x, n, p put in; H1 starts at
+     p not equal and is picked by the question's word, never taken from the Tail row or x (AQA 7357/3 Jun23 Q17: 21 of
+     25, p=0.7, 2.5%, "increase"): P(X>=21)=0.09047191, CR X>=23; the same keys from HOME, and binomtest() typed.
+     Frames in ux6_frames/.
   3. chi-squared Two-Way: "Edit Mat A" at the end of the Observed list, the matrix typed in place, the Expected and
      Contribution tables (OCR Y422 Jun22 Q10: chi2=6.45080815, E 9.0667, (O-E)^2/E 1.8240); Level on every test form.
   4. Recursion: the x note, First Term u1 moves the Table Start to 1, Error Reasons name the setting; Graph&Table's
@@ -62,6 +64,14 @@ def texts(app, keys, vanilla=False, store=None):
         m = re.match(r'TEXT (-?\d+) (-?\d+) (.*)', l)
         if m: out.append((int(m.group(1)), int(m.group(2)), m.group(3)))
     return out
+
+def work_rows(app, keys):
+    """the Working viewer's rows (its WORK lines in the log), after its last WORKQ"""
+    r = run(app, keys, False, True)
+    if not r: return None
+    log = r.stderr.decode('latin-1').split('\n')
+    at = max([i for i, l in enumerate(log) if l.startswith('WORKQ ')] or [-1])
+    return [l[5:] for l in log[at + 1:] if l.startswith('WORK ')] if at >= 0 else None
 
 def screen_text(app, keys, vanilla=False, store=None):
     t = texts(app, keys, vanilla, store)
@@ -151,18 +161,48 @@ for w, cmd in (('CUBIC ROOTS', 'solve'), ('COMPLEX ROOTS', 'zsolve'), ('HARMONIC
 
 # ---- 2. the binomial test from Distribution ---------------------------------------------------------------
 BT = 'OK OK 3 DOWN DOWN 2 1 EXE 2 5 EXE 0 DOT 7 EXE'             # Binomial, P(X>=21), n 25, p 0.7
-BTF = BT + ' TOOLS 3'
+BTF = BT + ' TOOLS 3 OK 3'                                      # H1: 3 increased (the question's word)
 BTR = BTF + ' DOWN DOWN DOWN DOWN 0 DOT 0 2 5 EXE NEXTTAB'      # Level 0.025, Execute
 frame('dist-tools', 'dist', BT + ' TOOLS')
 frame('dist-binom-form', 'dist', BTF)
 frame('dist-binom-result', 'dist', BTR)
 frame('dist-binom-back', 'dist', BTR + ' BACK BACK')
-has('binomial form: H1 from the tail, p put in', 'dist', BTF, 'p>0.7')
+has('binomial form: H1 increased picked, p put in', 'dist', BTF, 'p>0.7')
+has('binomial form: H1 not from the X>= tail, starts at p not equal', 'dist', BT + ' TOOLS 3', 'p\\x110.7')
+lacks('binomial form: no p>0.7 before H1 is picked', 'dist', BT + ' TOOLS 3', 'p>0.7', vanilla=False)
 has('binomial form: x put in', 'dist', BTF, '21')
 has('binomial result: P(X>=21) named', 'dist', BTR, 'P(X\\x1221)')
 has('binomial result: the value', 'dist', BTR, '0.09047191')
 has('binomial result: the CR', 'dist', BTR, 'CR: X\\x1223')
 lacks('vanilla: no Hypothesis Test in Distribution', 'dist', BT + ' TOOLS', 'Hypothesis Test')
+# Q17 played from HOME by the zero-knowledge student (critique jun23-B, R1): H1 comes from the question's words, not from
+# the data or the Tail row (X<= here). Values from python3 math.comb: P(X>=21)=0.090472, P(X>=23)=0.0089605,
+# P(X<=11)=0.0059940, so two-tailed at 2.5%: CR X<=11 or X>=23, actual level 0.014955.
+NOV = 'HOME RIGHT RIGHT OK OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN OK'   # Binomial n 25 p 0.7 > Hypothesis Test
+NOVR = ' DOWN DOWN 2 1 EXE DOWN 0 DOT 0 2 5 EXE NEXTTAB'                               # x 21, Level 0.025, Execute
+has('Q17 from HOME: binomial H1 starts at p not equal, not p< from the Tail', 'os', NOV, 'H1 | : | p\\x110.7')
+lacks('Q17 from HOME: binomial H1 not one-sided before it is picked', 'os', NOV, 'p<0.7', vanilla=False)
+for i, w in enumerate(('changed (p\\x110.7)', 'decreased (p<0.7)', 'increased (p>0.7)')):
+    has('Q17 from HOME: binomial H1 list in words, %d %s' % (i + 1, w.split()[0]), 'os', NOV + ' OK', w)
+Q17 = NOV + ' OK 3' + NOVR                                                              # 3: increased
+has('Q17 from HOME: binomial increased, H1 p>0.7', 'os', Q17, 'p | > | 0.7')
+has('Q17 from HOME: binomial increased, P(X>=21)', 'os', Q17, 'P(X\\x1221) | = | 0.09047191')
+has('Q17 from HOME: binomial increased, CR X>=23', 'os', Q17, 'CR: X\\x1223')
+has('Q17 from HOME: binomial increased, do not reject H0', 'os', Q17, 'Do not reject H0')
+TWO = NOV + NOVR                                                                        # H1 left alone: changed, two-tailed
+has('Q17 from HOME: binomial left at the default, H1 p not equal', 'os', TWO, 'p | \\x11 | 0.7')
+has('Q17 from HOME: binomial left at the default, CR in both tails', 'os', TWO, 'CR: X\\x1011 or X\\x1223')
+has('Q17 from HOME: binomial left at the default, actual level', 'os', TWO, 'Sig | = | 0.01495451')
+has('Q17 from HOME: binomial left at the default, do not reject H0', 'os', TWO, 'Do not reject H0')
+# the typed route (search "significan" -> binomtest()): H1 asked for in words, and never guessed from x
+BTT = 'HOME OK SHIFT CATALOG MUL COS COMMA 8 COS EXP COS SQRT XTT 8 EXE 2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA 0 DOT 0 2 5 COMMA'
+has('Q17 from HOME: binomtest H1 hint in words', 'os', BTT, 'H1: 1 changed 2 decreased 3 increased')
+has('Q17 from HOME: binomtest without H1 is refused', 'os', BTT[:-len(' COMMA')] + ' EXE', 'binomtest needs 5 values:')
+if want('Q17 from HOME: binomtest Working'):
+    wr = work_rows('os', BTT + ' 3 EXE TOOLS DOWN DOWN DOWN DOWN OK')
+    for row in ('H0: p=0.7', 'H1: p>0.7', 'P(X\\x1221)=0.090472', 'Compare with the level: 0.025', 'Critical region: X\\x1223',
+                'Not in the critical region: do not reject H0.'):
+        check('Q17 from HOME: binomtest Working ' + row, wr is not None and row in wr, '-> %s' % wr)
 HT = 'NEXTTAB PGUP PGUP OK 3'
 frame('stat-test-tools', 'stat', HT + ' TOOLS')
 has('Statistics Tools > Binomial Test opens it', 'stat', HT + ' TOOLS 3', 'Binomial Test')
