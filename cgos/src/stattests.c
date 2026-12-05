@@ -510,7 +510,12 @@ static void test_head(int kd, char const *name, st_test_t const *r, int dist, do
 static void conclusion(double p)
 {
     if(!os_extras || !(tlevel > 0 && tlevel < 1)) return;
-    stat_line("", 0, p <= tlevel ? "p<Level" : "p>Level");
+    /* issue 3: the level used, written out ("p=0.03564899<0.05"); p as Casio's p line above */
+    char pt[40], lt[24], t[40];
+    result_text(p, pt, sizeof pt);
+    stat_fit_text(tlevel, 10, lt, sizeof lt);
+    snprintf(t, sizeof t, "p=%s%c%s", pt, p <= tlevel ? '<' : '>', lt);
+    stat_line("", 0, t);
     stat_line("", 0, p <= tlevel ? "Reject H0" : "Do not reject H0");
     stat_line("", 0, p <= tlevel ? "Evidence for H1" : "No evidence for H1");
 }

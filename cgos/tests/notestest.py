@@ -50,7 +50,7 @@ CASES = [
     ('nrm-data-fit', 'dist', NRM % ('4 6', '5 4', '5 0', '3'), 'data inside xbar 3s', ('stat', one_list(['47', '44', '49', '50', '50', '51', '53', '56']) + CALC1)),
     ('geo', 'dist', GEO % digits('0.2'), 'geometric', None),
     ('test-1prop', 'stat', HT + ' PGUP PGUP DOWN OK 1 3 DOWN DOWN ' + digits('0.5') + ' EXE 1 5 EXE 2 0 EXE NEXTTAB TOOLS 2', '1-Prop Z', None),
-    ('test-t1-jun19q16c', 'stat', HT + ' PGUP PGUP DOWN OK 2 1 PGDOWN DOWN DOWN ' + digits('0.1') + ' EXE NEXTTAB TOOLS 2', 'a3 Jun19 Q16c', None),
+    ('test-t1-jun19q16c', 'stat', HT + ' PGUP PGUP DOWN OK 2 1 PGDOWN DOWN ' + digits('0.1') + ' EXE NEXTTAB TOOLS 2', 'a3 Jun19 Q16c', None),
     ('test-z2', 'stat', HT + ' PGUP PGUP DOWN OK 1 2 NEXTTAB TOOLS 2', '2-Sample Z', None),
     ('int-z1', 'stat', L + ' NEXTTAB PGUP PGUP OK 4 NEXTTAB TOOLS 2', '1-Sample Z Interval', None),
     ('test-linreg', 'stat', HT + ' PGUP PGUP DOWN OK 2 3 NEXTTAB TOOLS 4', 'pmcc test', None),

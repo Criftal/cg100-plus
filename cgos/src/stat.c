@@ -769,8 +769,12 @@ static int form_lines(int *k)
     }
     else {
         n = st_lines(stype == ST_INTERVAL, k);
-        if(os_extras && stype == ST_TEST)
-            k[n++] = F_LEVEL;                   /* CG100+: for the conclusion line (UX6: on every test) */
+        if(os_extras && stype == ST_TEST) {     /* CG100+: for the conclusion line (UX6: on every test) */
+            /* issue 3: above Casio's Color, so the cursor lands on it after the last number;
+               under Color it was off screen and the last test's Level went unseen */
+            if(k[n - 1] == ST_FIELD + 'C') { k[n] = k[n - 1]; k[n - 1] = F_LEVEL; n++; }
+            else k[n++] = F_LEVEL;
+        }
     }
     if(!(screen == SC_SUB && graphs[gsel].type == G_NONE)) k[n++] = F_EXEC;
     return n;
