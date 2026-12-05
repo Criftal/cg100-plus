@@ -14,7 +14,7 @@ CG100+ redraws CASIO's OS 02.20 pixel for pixel, so the apps, menus and keys wor
 On top of that it adds exact answers, step-by-step Working, and A-level setups in the apps you already use.
 Turn the + off in SETTINGS and it behaves like the stock calculator.
 
-For revision and homework. Add-ins don't run in Exam Mode.
+For revision and homework. If you have an exam, it's your responsibility to remove the jailbreak with the Casio Unlocked app first.
 
 ## Screens
 
