@@ -860,7 +860,9 @@ static cat_screen_t const screens[] = {
     /* G3a: AQA Paper 3's words (no moment, product, coefficient, independent: Paper 1/2 and mechanics use them) */
     { "Hypothesis Test", "significance level evidence investigate", SC_TOPIC, 0, 0,
       "Statistics, Setup tab: top row >", "Hypothesis Test" },
-    { "Mean, SD, quartiles  1-Variable", "standard deviation median interquartile iqr outliers", SC_TOPIC, 0, 0,
+    /* Jun25 Q17(b) "find the variance" of a data list: its Comment line gives sigma^2 and s^2. "variances" finds
+       VARIANCE too, above dtable() and cpdf() (help keys); VAR..VARIA already list the row by its label */
+    { "Mean, SD, quartiles  1-Variable", "standard deviation variances median interquartile iqr outliers", SC_TOPIC, 0, 0,
       "Statistics: data in List 1, then", "Results tab: TOOLS > Comment" },
     /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one.
        Jun24 Q14(b): sigma, divide by n, as both mark schemes do (400 only; Jun22's 0.265 is root(2.81/40), /39 allowed).

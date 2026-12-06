@@ -65,6 +65,12 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    lines with the bars read from the paper: (a)(i) 340 x 9.5 / 17 = 190 (or 340 x 19 / 34 in big squares), (a)(ii) the
    exact distances are unknown, (b) the long tail is on the left: negative, (c) the class widths differ, as the mark scheme
    and python on the bars (frequencies, mean below the median).
+18. Jun25 Q17(b) ("find the variance" of 2 4 3 1 4 5 2 3; the 1-Variable Comment gives sigma^2 and s^2): VARIANCE, VARIAN,
+   VARIANC, VARIANCES list the 1-Variable row first, VARIANCE dtable() and cpdf() second and third (they were first and
+   second: dtable() needs probabilities, Q17 gives none); VAR, VARI, VARIA (the label's "1-Variable"), VARIABLE and VARIED
+   keep their page; EXE, also from HOME (the novice's keys); + off: no row. Q17's eight values through the row's lines from
+   HOME (Statistics, List 1, Results tab): n=8, mean 3, sigma x and sx as python's statistics gets them, whose squares are the
+   mark scheme's 1.5 (divide by n) and 12/7 (AWRT 1.7); TOOLS > Comment then opens these data's Comment.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -146,6 +152,8 @@ TOT1, TOT2, TOT3 = "1 = P(A) + P(A')", 'A table of probabilities adds to 1,', "s
 HIST1, HIST1B, HIST1C = 'Histogram: frequency density', 'Used as the class widths differ', 'Long tail on the left: negative skew'
 HIST2, HIST2B, HIST2C = 'Histogram: number from a to b', '= total %s area a to b %s all area' % (TIMES, DIV), 'An estimate: exact values unknown'
 CPDF, MACL = 'cpdf()  Continuous pdf E, Var', 'Maclaurin  Expansions'
+# Jun25 Q17(b): the 1-Variable row's lines, the route to its Comment (sigma^2 and s^2 there)
+ONEVAR2, ONEVAR3 = 'Statistics: data in List 1, then', 'Results tab: TOOLS > Comment'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -223,6 +231,13 @@ LIST = [
     ('H', 'showthat()  Show That', 'listed'), ('H', 'factorthm()  Factor Theorem', 'listed'), ('H', HIST1, 'not listed'),
     ('DEN', 'rationalise()  Rationalise', 'first'), ('DEN', BINTERM, 'listed'), ('FR', 'partfrac()  Partial Fractions', 'listed'),
     ('W', 'vangle()  Angle Between Vectors', 'listed'), ('SK', VMEET, 'second'),
+    # Jun25 Q17(b): the question's word, its prefixes and plural list 1-Variable first; dtable() (a distribution's table) and
+    # cpdf() one row down. VAR..VARIA already had the row first by its label, and keep their page; VARIABLE and VARIED
+    # (Paper 1/2's words) too, VARIED (Compare two groups first, above) without the row
+    ('VARIANCE', ONEVAR, 'first'), ('VARIANCE', DTABLE, 'second'), ('VARIANCE', CPDF, 'third'), ('VARIAN', ONEVAR, 'first'),
+    ('VARIAN', DTABLE, 'second'), ('VARIANC', ONEVAR, 'first'), ('VARIANCES', ONEVAR, 'first'),
+    ('VAR', ONEVAR, 'first'), ('VAR', CMP, 'second'), ('VAR', FREQT, 'third'), ('VARI', CMP, 'second'), ('VARIA', FREQT, 'third'),
+    ('VARIABLE', ONEVAR, 'first'), ('VARIABLE', FREQT, 'second'), ('VARIED', ONEVAR, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -249,6 +264,7 @@ POP = [
     ('COMPLEMENT', [VSYM, VSYM2, VSYM3]),
     ('FREQUENCY', [FREQT, FREQT2, FREQT3]),                                                             # Jun24 Q12
     ('HISTOGRAM', [HIST1, HIST1B, HIST1C]), ('WIDTH', [HIST1, HIST1B, HIST1C]), ('GROUPED', [HIST2, HIST2B, HIST2C]),   # Jun25 Q16
+    ('VARIANCE', [ONEVAR, ONEVAR2, ONEVAR3]), ('VARIANCES', [ONEVAR, ONEVAR2, ONEVAR3]),                                # Jun25 Q17(b)
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -324,6 +340,16 @@ with ThreadPoolExecutor(16) as ex:
     hist2 = said(run(SEARCH('HISTOGRAM') + ' DOWN EXE'))
     off12 = said(run(SEARCH('HISTOGRAM') + ' EXE', True))
     off13 = said(run(SEARCH('HISTOGRAM') + ' DOWN EXE', True))
+    # Jun25 Q17(b): the novice's keys, HOME CATALOG VARIANCE (the question's word), EXE; then what the lines say, from HOME:
+    # Statistics (HOME 4), the eight values typed into List 1, the Results tab, TOOLS > Comment (> Describe)
+    VR = ' '.join(LETTER[c] for c in 'VARIANCE')
+    var_rows = rows(run('HOME CATALOG ' + VR))
+    var_home = said(run('HOME CATALOG ' + VR + ' EXE'))
+    off14 = said(run(SEARCH('VARIANCE') + ' EXE', True))
+    Q17 = [2, 4, 3, 1, 4, 5, 2, 3]
+    Q17K = 'HOME 4 ' + ' '.join(' '.join(str(x)) + ' EXE' for x in Q17) + ' NEXTTAB NEXTTAB'
+    q17_res = run(Q17K)
+    q17_com = said(run(Q17K + ' TOOLS OK OK'))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -954,4 +980,27 @@ widths16 = [b - a for (a, b), h in Q16]
 check('Jun25 Q16(c) E1: "%s": the bars\' widths %s are not all equal (the mark scheme: class widths are different)'
       % (HIST1B, [dec16(w) for w in widths16]), any(l == 'Used as the class widths differ' for l in hist1_home)
       and len(set(widths16)) > 1, '-> %r' % hist1_home)
+# 18. Jun25 Q17: "In a random sample of eight Wednesdays, the number of students who attended is 2 4 3 1 4 5 2 3".
+# (a) the mean, (b) "Find the variance of these eight values": B1 1.5, accept AWRT 1.7; (c) R1 needs (b)'s variance. Written
+# by hand from the paper and the mark scheme; the values from python's statistics module, not from the screens
+check('Jun25 Q17(b) the novice\'s keys: HOME CATALOG VARIANCE lists the 1-Variable row first (dtable(), cpdf() after it), EXE:'
+      ' its label and both lines', var_rows[:3] == [ONEVAR, DTABLE, CPDF] and all(l in var_home for l in (ONEVAR, ONEVAR2, ONEVAR3)),
+      '-> %r %r' % (var_rows, var_home))
+check('+ off: VARIANCE EXE draws no row or line', not any(n in t for t in off14 for n in (ONEVAR, ONEVAR2, ONEVAR3, 'Search')),
+      '-> %r' % off14)
+res = {t: v for x1, y1, t in q17_res for x2, y2, v in q17_res if x1 == 18 and x2 == 126 and y1 == y2}   # Results: name = value
+sg17, s17 = res.get(SG + 'x', ''), res.get('sx', '')
+check('Jun25 Q17 the lines\' route from HOME (Statistics, the eight values in List 1, Results tab): n=8, %s=3, %sx=%s, sx=%s'
+      ' (python: statistics.mean, pstdev, stdev to 9 significant figures)' % (XB, SG, sg17, s17),
+      res.get('n') == '8' and res.get(XB) == '%g' % statistics.mean(Q17) and sg17 == '%.9g' % statistics.pstdev(Q17)
+      and s17 == '%.9g' % statistics.stdev(Q17), '-> %r' % res)
+pv17, sv17 = statistics.pvariance([Fraction(x) for x in Q17]), statistics.variance([Fraction(x) for x in Q17])
+try: sq17 = (float(sg17) ** 2, float(s17) ** 2)
+except ValueError: sq17 = (0, 0)
+check('Jun25 Q17(b) B1: the variance is %sx%s = %.9g (%s n) or sx%s = %.9g (%s (n-1)): python\'s pvariance %s and variance %s, the'
+      ' mark scheme\'s 1.5 and AWRT 1.7' % (SG, SQ2, sq17[0], DIV, SQ2, sq17[1], DIV, pv17, sv17),
+      pv17 == Fraction(3, 2) and sv17 == Fraction(12, 7) and abs(sq17[0] - 1.5) < 1e-7 and abs(sq17[1] - 12 / 7) < 1e-7
+      and round(sq17[1], 1) == 1.7, '-> %r' % (sq17,))
+check('Jun25 Q17: TOOLS > Comment, as the row\'s line 3 says: the Comment of these eight values (n=8)',
+      'Comment: 1-Variable' in q17_com and any(t.startswith('n=8,') for t in q17_com), '-> %r' % q17_com[:4])
 print('passed %d of %d' % (passed, total))
