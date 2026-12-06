@@ -865,8 +865,10 @@ static cat_screen_t const screens[] = {
     /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one */
     { "Mean, SD from sums", "estimates summarised summary sums sxx unbiased", SC_TOPIC, 0, 0,
       "\xc2 = \xe5\x51x \xb9 n,  s = \x86(Sxx \xb9 (n-1))", "Sxx = \xe5\x51(x-\xc2)\xe5\xc2 or \xe5\x51x\xe5\xc2 - (\xe5\x51x)\xe5\xc2 \xb9 n" },
+    /* Jun22 Q11: N(14, 0.35) gives the variance second, so the SD is root 0.35, not 0.35. No room left for
+       "Distribution > Normal": the label names the app */
     { "Normal  Distribution", "normally distributed standard deviation", SC_TOPIC, 0, 0,
-      "Distribution > Normal: \xe6\x4b = mean,", "\xe6\x51 = standard deviation" },
+      "N(\xe6\x4b, \xe6\x51\xe5\xc2): \xe6\x4b = mean, \xe6\x51\xe5\xc2 = variance,", "\xe6\x51 = standard deviation = \x86(2nd)" },
     { "Binomial  Distribution", "assumption", SC_TOPIC, 0, 0,
       "Distribution > Binomial", "Assumptions: TOOLS > Conditions" },
     { "Sampling methods", "sample quota stratified systematic opportunity cluster", SC_TOPIC, 0, 0,

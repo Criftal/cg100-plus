@@ -15,7 +15,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    they agree with counting two picks and with the conditional test;
 8. Jun22 Q18(d) (compare, no data lists): COMPARE, SPREAD, VARIED (and AVERAGE, meanval() second) list the row first;
    its rule with Summer's 1.78, 0.23 and (c)'s 1.73, 0.268 (or 0.265) picks the groups the mark scheme does, and the
-   sentences have its words and none it refuses.
+   sentences have its words and none it refuses;
+9. Jun22 Q11 (X ~ N(14, 0.35), circle the standard deviation): STANDARD, the Normal row (found by its text), EXE, from
+   Calculate and from HOME (the novice's keys): the row lines N(mu, sigma^2) up with the question, so 0.35 is the
+   variance, and its root(2nd) typed in Calculate gives 0.5916 -> 0.59 (the mark scheme's circle; python's sqrt).
 Prints 'passed N of M'."""
 import math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -37,17 +40,18 @@ def check(name, ok, info=''):
 LETTER = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
 SEARCH = lambda w: 'HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in w[:10])
 
-def run(keys, vanilla=False):
+def run(keys, vanilla=False, maths=False):
     e = dict(os.environ)
-    for k in ('SIM_VANILLA', 'SIM_APP'): e.pop(k, None)
+    for k in ('SIM_VANILLA', 'SIM_APP', 'SIM_MATHLOG'): e.pop(k, None)
     e.update(SIM_APP='os', SIM_TEXTLOG='1')
     if vanilla: e['SIM_VANILLA'] = '1'
+    if maths: e['SIM_MATHLOG'] = '1'      # Calculate's answers are maths, not text
     p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=60, env=e)
     log = p.stderr.decode('latin-1')
     last = log[log.rfind('KEY '):] if 'KEY ' in log else log
     out = []                                # (x, y, text) drawn after the last key
     for l in last.split('\n'):
-        m = re.match(r'TEXT (-?\d+) (-?\d+) (.*)$', l)
+        m = re.match(r'(?:TEXT|MATH) (-?\d+) (-?\d+) (.*)$', l)
         if m:
             t = re.sub(r'\\x([0-9a-f]{2})', lambda g: chr(int(g.group(1), 16)), m.group(3))
             out.append((int(m.group(1)), int(m.group(2)), t))
@@ -70,6 +74,9 @@ INDEP2, INDEP3 = 'P(A and B) = P(A) %s P(B)' % TIMES, 'If not equal: not indepen
 # Jun22 Q18(d), written from the mark scheme: the bigger mean is higher "on average", the bigger SD "more varied"/"spread"
 CMP, MEANVAL = 'Compare two groups', 'meanval()  Mean Value of f'
 CMP2, CMP3 = 'Bigger mean: higher on average', 'Bigger SD: more varied (spread)'
+# Jun22 Q11, written from the question and mark scheme: in N(mu, sigma^2) the 2nd number is the variance, the SD its root
+NRM2 = 'N(%s, %s%s): %s = mean, %s%s = variance,' % (MU, SG, SQ2, MU, SG, SQ2)
+NRM3 = '%s = standard deviation = %s(2nd)' % (SG, ROOT)
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -109,7 +116,7 @@ POP = [
     ('GIVEN', [GIVEN, 'P(A given B) = P(A and B)%sP(B)' % DIV, 'A, knowing that B has happened']),
     ('SIGNIFICANCE', [HYP, 'Statistics, Setup tab: top row >', 'Hypothesis Test']),
     ('OUTLIER', [ONEVAR, 'Statistics: data in List 1, then', 'Results tab: TOOLS > Comment']),
-    ('NORMAL', [NORMAL, 'Distribution > Normal: %s = mean,' % MU, '%s = standard deviation' % SG]),
+    ('NORMAL', [NORMAL, NRM2, NRM3]),                                                   # Jun22 Q11
     ('ASSUMPTION', [BINOM, 'Distribution > Binomial', 'Assumptions: TOOLS > Conditions']),
     ('QUOTA', [SAMP, 'Statistics, List Editor: TOOLS >', 'Sampling (the last row)']),
     ('ESTIMATE', [SUMS, SUMS2, SUMS3]), ('SUMMARISED', [SUMS, SUMS2, SUMS3]),           # Jun22 Q18(c)
@@ -121,7 +128,7 @@ ROUTES = [
     ('Hypothesis Test: Statistics, Setup tab, top row', 'HOME 4 NEXTTAB OK', ['Select Type:', 'Hypothesis Test']),
     ('1-Variable: data in List 1, Results tab, TOOLS > Comment', 'HOME 4 1 EXE 2 EXE 7 EXE NEXTTAB NEXTTAB TOOLS OK',
      ['Describe']),
-    ('Normal: Distribution > Normal, its mu and sigma rows', 'HOME 3 DOWN OK', ['Normal', MU, SG]),
+    ('Normal: the label\'s Distribution (HOME 3) > Normal, its mu and sigma rows', 'HOME 3 DOWN OK', ['Normal', MU, SG]),
     ('Binomial: Distribution > Binomial > TOOLS > Conditions', 'HOME 3 OK TOOLS', ['Conditions']),
     ('Sampling: Statistics, List Editor, TOOLS, the last row', 'HOME 4 TOOLS UP', ['Sampling']),
 ]
@@ -134,6 +141,13 @@ with ThreadPoolExecutor(16) as ex:
     off = said(run(SEARCH('NORMAL'), True))
     off2 = said(run(SEARCH('BOTH') + ' EXE', True))
     off3 = said(run(SEARCH('COMPARE') + ' EXE', True))
+    # Jun22 Q11: STANDARD lists 1-Variable first; the student goes down to the Normal row by its text
+    STD = ' '.join(LETTER[c] for c in 'STANDARD')
+    home_rows = rows(run('HOME CATALOG ' + STD))
+    down = lambda r: ' DOWN' * (r.index(NORMAL) if NORMAL in r else 0)
+    std = said(run(SEARCH('STANDARD') + down(lists['STANDARD']) + ' EXE'))
+    std_home = said(run('HOME CATALOG ' + STD + down(home_rows) + ' EXE'))
+    off4 = said(run(SEARCH('STANDARD') + ' DOWN EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -270,4 +284,34 @@ check('Q18(d): no word the mark scheme refuses ("range", "variety", "general") o
 S_, W_ = statistics.NormalDist(1.78, 0.23), statistics.NormalDist(1.73, math.sqrt(2.81 / 39))
 check('Q18(d) model: P(|W - 1.73| > k) > P(|S - 1.78| > k) for k = 0.01 .. 1, and S\'s median > W\'s',
       all(2 * W_.cdf(1.73 - k / 100) > 2 * S_.cdf(1.78 - k / 100) for k in range(1, 101)) and S_.median > W_.median)
+
+# 9. Jun22 Q11: X ~ N(14, 0.35); circle the SD: 0.12 / 0.35 / 0.59 / 1.78 (mark scheme B1: 0.59)
+check('Jun22 Q11: STANDARD, the Normal row (row %d), EXE: N(mu, sigma^2), sigma^2 = variance, sigma = root(2nd)'
+      % (lists['STANDARD'].index(NORMAL) + 1 if NORMAL in lists['STANDARD'] else 0),
+      all(l in std for l in (NORMAL, NRM2, NRM3)), '-> %r' % std)
+check('Jun22 Q11 the novice\'s keys: HOME CATALOG STANDARD, the Normal row, EXE: the same lines', NORMAL in home_rows and
+      all(l in std_home for l in (NORMAL, NRM2, NRM3)), '-> %r %r' % (home_rows, std_home))
+check('+ off: STANDARD DOWN EXE draws no Normal line', not any(n in t for t in off4 for n in (NRM2, NRM3, 'Search')),
+      '-> %r' % off4)
+# the screen's N(...) lined up with the question's, place by place; what each place is, read from the same line
+nform = next((l for l in std if l.startswith('N(')), '')
+m = re.match(r'N\(([^,]+), ([^)]+)\): (.*)$', nform)
+slots, says = ([m.group(1), m.group(2)], dict(p.split(' = ', 1) for p in m.group(3).rstrip(',').split(', ') if ' = ' in p)) if m else ([], {})
+put = dict(zip(slots, ('14', '0.35')))
+check('Jun22 Q11: N(14, 0.35) on N(%s, %s%s): 14 is the mean, 0.35 is %s%s = the variance (not %s)' % (MU, SG, SQ2, SG, SQ2, SG),
+      put == {MU: '14', SG + SQ2: '0.35'} and says.get(MU) == 'mean' and says.get(SG + SQ2) == 'variance', '-> %r %r' % (put, says))
+# what the student types for sigma: the screen's root(2nd) with the 2nd number put in, as Calculate's keys
+rule = next((l for l in std if l.startswith(SG + ' = standard deviation = ')), '')
+typed = rule.split(' = ')[-1].replace('2nd', put.get(slots[1], '') if slots else '')
+mm = re.fullmatch(re.escape(ROOT) + r'\(([0-9.]+)\)', typed)
+keys = 'HOME OK SQRT ' + ' '.join({'.': 'DOT'}.get(ch, ch) for ch in mm.group(1)) + ' EXE' if mm else ''
+got = [t for x, y, t in run(keys, maths=True) if re.fullmatch(r'\d+\.\d+', t)] if keys else []
+sd = float(got[-1]) if got else 0
+circles = [0.12, 0.35, 0.59, 1.78]
+check('Jun22 Q11 B1: %s(0.35) typed in Calculate = %s = math.sqrt(0.35) -> 0.59, the only circle it rounds to' % (ROOT, got[-1] if got else '?'),
+      typed == ROOT + '(0.35)' and abs(sd - math.sqrt(0.35)) < 1e-9 and [c for c in circles if c == round(sd, 2)] == [0.59],
+      '-> %r %r %r' % (typed, keys, got))
+nd = statistics.NormalDist(14, math.sqrt(0.35))
+check('Jun22 Q11: 0.35 is the variance of N(14, 0.35), not its SD (an SD of 0.35 is a variance of 0.1225 -> the 0.12 circle)',
+      math.isclose(nd.variance, 0.35) and round(nd.stdev, 2) == 0.59 and round(0.35 ** 2, 2) == 0.12 != 0.35)
 print('passed %d of %d' % (passed, total))
