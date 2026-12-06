@@ -32,6 +32,8 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
 #define GE "\x12"
 #define NE "\x11"
 #define H0 "H\xe5\xd0"
+#define H1 "H\xe5\xd1"
+#define RHO "\xe6\x50"
 #define TM "\xa9"
 #define RT "\x86"
 
@@ -200,33 +202,12 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(S_FL3,     "Results may not be independent (e.g. the same teaching)") \
     X(S_FL4,     "The sample size is too small") \
     X(S_OUTL,    "Outlier: check it; remove it if an error, keep it if real") \
-    /* PG13 which test */ \
-    X(W_NEEDT,   "A t test needs the population to be Normal") \
-    X(W_NPPS,    "The Normal probability plot is roughly straight") \
-    X(W_NPPN,    "The Normal probability plot is not roughly straight") \
-    X(W_KSH,     "The K-S p-value %1 is not low") \
-    X(W_KSL,     "The K-S p-value %1 is low") \
-    X(W_KSH0,    "K-S: " H0 " the Normal distribution fits the data") \
-    X(W_BOTHY,   "Both suggest the data may be from a Normal distribution") \
-    X(W_BOTHN,   "Both suggest the data do not come from a Normal distribution") \
-    X(W_ONEY,    "This suggests the data may be from a Normal distribution") \
-    X(W_ONEN,    "This suggests the data may not come from a Normal distribution") \
-    X(W_MIX,     "They disagree: a Wilcoxon test is safer") \
-    X(W_USET,    "So use a t test (sample small, population variance unknown)") \
-    X(W_USEW,    "So use a Wilcoxon signed rank test (population median)") \
-    X(W_WSYM,    "Wilcoxon needs a symmetrical population") \
-    X(W_IFL,     "If p were low (below 5%): Wilcoxon instead") \
-    X(W_IFH,     "If the plot were straight and p not low: t test") \
-    X(W_RAND,    "Either test needs a random sample") \
-    X(W_ELL,     "The scatter diagram is roughly elliptical") \
-    X(W_BIVY,    "So the population may be bivariate Normal: a pmcc test is valid") \
-    X(W_NELL,    "The scatter diagram does not appear to be elliptical%1") \
-    X(W_BIVN,    "No evidence of a bivariate Normal population: a pmcc test is not valid") \
-    X(W_NLIN,    "No linear relationship: the pmcc measures a linear one") \
-    X(W_SPEAR,   "Use Spearman's rank: it tests association") \
-    X(W_CTRL,    "x was chosen, not random: not random on random") \
-    X(W_CTRL2,   "So test for association (Spearman's), not correlation") \
-    X(W_RANDP,   "Needs a random sample of pairs")
+    /* PG13 which test: AQA 7357's three (O1-O3) */ \
+    X(W_BIN,     "On this form: Tools > Binomial Test") \
+    X(W_Z,       "On this form: 2nd row > Z Test > 1-Sample Z Test") \
+    X(W_ZVAR,    "Data: Variable; " SG " = standard deviation = " RT "variance") \
+    X(W_R,       "Compare the r given with the critical value given: nothing to calculate") \
+    X(W_RDEC,    "r further from 0, on " H1 "'s side, or p < level: reject " H0 ": " RHO "=0")
 
 #define X_ID(id, s) id,
 enum { NOTES(X_ID) N_NOTES };
@@ -938,50 +919,17 @@ void sn_sampling(int col, void (*behind)(void))
 
 //--- PG13: Hypothesis Test form > Tools > Which Test? ------------------------------------
 
+/* AQA A-level's tests only, picked by what the question is about: the proportion in a
+   binomial (O2), the mean of a Normal with sigma known (O3), correlation (O1: r and its
+   critical value or p are given, calculating r is excluded, so there is nothing to run) */
 void sn_which_test(void (*behind)(void))
 {
-    popitem_t const it[2] = { { "Normal Probability Plot", NULL, 0 }, { "Scatter Diagram", NULL, 0 } };
+    popitem_t const it[3] = { { "Proportion or probability", NULL, 0 }, { "Mean (Normal)", NULL, 0 },
+        { "Correlation (pmcc)", NULL, 0 } };
     reset();
-    int r = popup_list("Tools > Which Test?", it, 2, 0, behind);
-    if(r == 0) {
-        popitem_t const pl[2] = { { "Roughly Straight", NULL, 0 }, { "Not Straight", NULL, 0 } };
-        int s = popup_list("Plot", pl, 2, 0, behind);
-        if(s < 0) return;
-        double p = NAN;
-        if(!gt_ask_number("K-S p:", &p, 0, behind)) p = NAN;
-        bool straight = s == 0, known = isfinite(p), low = known && p < 0.05;
-        char top[48];
-        if(known) { setn(1, p, 4); snprintf(top, sizeof top, "%s, K-S p=%s", straight ? "Straight" : "Not straight", slot[0]); }
-        else snprintf(top, sizeof top, "%s", straight ? "Plot roughly straight" : "Plot not straight");
-        say(W_NEEDT);
-        say(straight ? W_NPPS : W_NPPN);
-        if(known) { setn(1, p, 4); say(low ? W_KSL : W_KSH); }
-        bool normal = straight && !low, mixed = known && straight == low;
-        if(mixed) say(W_MIX);
-        else if(known) say(normal ? W_BOTHY : W_BOTHN);
-        else say(normal ? W_ONEY : W_ONEN);
-        if(normal && !mixed) { say(W_USET); say(W_IFL); }
-        else { say(W_USEW); say(W_WSYM); say(W_IFH); }
-        say(W_KSH0);
-        say(W_RAND);
-        show("Which Test?", top);
-    }
-    if(r == 1) {
-        popitem_t const sc[5] = { { "Roughly Elliptical", NULL, 0 }, { "Curved", NULL, 0 },
-            { "Outlier", NULL, 0 }, { "Fan Shape", NULL, 0 }, { "x Chosen, Not Random", NULL, 0 } };
-        int s = popup_list("Scatter", sc, 5, 0, behind);
-        if(s < 0) return;
-        if(s == 0) { say(W_ELL); say(W_BIVY); }
-        else if(s == 4) { say(W_CTRL); say(W_CTRL2); }
-        else {
-            sets(1, s == 1 ? " (curved)" : s == 2 ? ", due to the outlier" : " (fan shape)");
-            say(W_NELL);
-            say(W_BIVN);
-            if(s == 1) say(W_NLIN);
-            say(W_SPEAR);
-        }
-        say(W_RANDP);
-        show("Which Test?", sc[s].label);
-    }
+    int r = popup_list("Tools > Which Test?", it, 3, 0, behind);
+    if(r == 0) { say(W_BIN); show("Which Test?", "Binomial Test"); }
+    if(r == 1) { say(W_Z); say(W_ZVAR); show("Which Test?", "1-Sample Z Test"); }
+    if(r == 2) { say(W_R); say(W_RDEC); show("Which Test?", "Correlation (pmcc)"); }
     reset();
 }

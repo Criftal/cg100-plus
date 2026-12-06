@@ -503,96 +503,53 @@ Flaws to look for:
 12. Results may not be independent (e.g. the same teaching)
 13. The sample size is too small
 
-## wt-y422jun19q8a (y422 jun19 Q8a)
+## wt-prop-jun23q17 (a3 Jun23 Q17)
 title: Which Test?
-top: Not straight, K-S p=0.01
-1. A t test needs the population to be Normal
-2. The Normal probability plot is not roughly straight
-3. The K-S p-value 0.01 is low
-4. Both suggest the data do not come from a Normal distribution
-5. So use a Wilcoxon signed rank test (population median)
-6. Wilcoxon needs a symmetrical population
-7. If the plot were straight and p not low: t test
-8. K-S: H\xe5\xd0 the Normal distribution fits the data
-9. Either test needs a random sample
+top: Binomial Test
+1. On this form: Tools > Binomial Test
 
-## wt-y422jun24q7b (y422 jun24 Q7b)
+## wt-prop-jun22q19 (a3 Jun22 Q19)
 title: Which Test?
-top: Straight, K-S p=0.89
-1. A t test needs the population to be Normal
-2. The Normal probability plot is roughly straight
-3. The K-S p-value 0.89 is not low
-4. Both suggest the data may be from a Normal distribution
-5. So use a t test (sample small, population variance unknown)
-6. If p were low (below 5%): Wilcoxon instead
-7. K-S: H\xe5\xd0 the Normal distribution fits the data
-8. Either test needs a random sample
+top: Binomial Test
+1. On this form: Tools > Binomial Test
 
-## wt-y422samq7 (y422 sam Q7(i))
+## wt-mean-jun23q14b (a3 Jun23 Q14b)
 title: Which Test?
-top: Straight, K-S p=0.2
-1. A t test needs the population to be Normal
-2. The Normal probability plot is roughly straight
-3. The K-S p-value 0.2 is not low
-4. Both suggest the data may be from a Normal distribution
-5. So use a t test (sample small, population variance unknown)
-6. If p were low (below 5%): Wilcoxon instead
-7. K-S: H\xe5\xd0 the Normal distribution fits the data
-8. Either test needs a random sample
+top: 1-Sample Z Test
+1. On this form: 2nd row > Z Test > 1-Sample Z Test
+2. Data: Variable; \xe6Q = standard deviation = \x86variance
 
-## wt-mixed (plot and K-S disagree)
+## wt-mean-jun22q17 (a3 Jun22 Q17)
 title: Which Test?
-top: Straight, K-S p=0.01
-1. A t test needs the population to be Normal
-2. The Normal probability plot is roughly straight
-3. The K-S p-value 0.01 is low
-4. They disagree: a Wilcoxon test is safer
-5. So use a Wilcoxon signed rank test (population median)
-6. Wilcoxon needs a symmetrical population
-7. If the plot were straight and p not low: t test
-8. K-S: H\xe5\xd0 the Normal distribution fits the data
-9. Either test needs a random sample
+top: 1-Sample Z Test
+1. On this form: 2nd row > Z Test > 1-Sample Z Test
+2. Data: Variable; \xe6Q = standard deviation = \x86variance
 
-## wt-noks (no K-S p)
+## wt-pmcc (AQA 7357 O1: r and a critical value or p given)
 title: Which Test?
-top: Plot not straight
-1. A t test needs the population to be Normal
-2. The Normal probability plot is not roughly straight
-3. This suggests the data may not come from a Normal distribution
-4. So use a Wilcoxon signed rank test (population median)
-5. Wilcoxon needs a symmetrical population
-6. If the plot were straight and p not low: t test
-7. K-S: H\xe5\xd0 the Normal distribution fits the data
-8. Either test needs a random sample
+top: Correlation (pmcc)
+1. Compare the r given with the critical value given: nothing to calculate
+2. r further from 0, on H\xe5\xd1's side, or p < level: reject H\xe5\xd0: \xe6P=0
 
-## wt-y432nov20q5a (y432 Nov20 Q5a)
+## wt-pmcc-up (UP to the last row)
 title: Which Test?
-top: Outlier
-1. The scatter diagram does not appear to be elliptical, due to the outlier
-2. No evidence of a bivariate Normal population: a pmcc test is not valid
-3. Use Spearman's rank: it tests association
-4. Needs a random sample of pairs
+top: Correlation (pmcc)
+1. Compare the r given with the critical value given: nothing to calculate
+2. r further from 0, on H\xe5\xd1's side, or p < level: reject H\xe5\xd0: \xe6P=0
 
-## wt-y422samq6 (y422 sam Q6(i))
+## wt-prop-on-1prop (form on 1-Prop Z Test: AQA tests a proportion with the binomial)
 title: Which Test?
-top: Curved
-1. The scatter diagram does not appear to be elliptical (curved)
-2. No evidence of a bivariate Normal population: a pmcc test is not valid
-3. No linear relationship: the pmcc measures a linear one
-4. Use Spearman's rank: it tests association
-5. Needs a random sample of pairs
+top: Binomial Test
+1. On this form: Tools > Binomial Test
 
-## wt-y432jun25q6a (y432 Jun25 Q6a)
+## wt-mean-on-t (form on 1-Sample t Test: AQA gives sigma, so Z)
 title: Which Test?
-top: x Chosen, Not Random
-1. x was chosen, not random: not random on random
-2. So test for association (Spearman's), not correlation
-3. Needs a random sample of pairs
+top: 1-Sample Z Test
+1. On this form: 2nd row > Z Test > 1-Sample Z Test
+2. Data: Variable; \xe6Q = standard deviation = \x86variance
 
-## wt-elliptical (pmcc valid)
+## wt-prop-on-binomial (from the Binomial Test form)
 title: Which Test?
-top: Roughly Elliptical
-1. The scatter diagram is roughly elliptical
-2. So the population may be bivariate Normal: a pmcc test is valid
-3. Needs a random sample of pairs
+top: Binomial Test
+1. On this form: Tools > Binomial Test
 

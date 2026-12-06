@@ -6,7 +6,8 @@ is the first os_text string drawn after them) and compared with notestest_expect
 checked by hand against the mark schemes named in each case (PAPER-COVERAGE PG08, PG11, PG13, PG17).
 A case with a 'pre' part runs that first in the same SIM_STORE folder (Statistics' last data in
 Distribution). Then: with SIM_VANILLA=1 no Tools menu shows any of the five rows, and with the extras on
-each one does.
+each one does. Which Test? (AQA 7357's three tests only) also: its popup's rows, the routes its lines name
+followed on the form, and no non-AQA test (K-S, Wilcoxon, Spearman) behind any of its choices.
 
     tests/notestest.py [word ...] [-v]       -v: print every list
     tests/notestest.py --update               write notestest_expected.txt again (check each new line first)
@@ -31,6 +32,9 @@ POI = 'DOWN DOWN OK DOWN DOWN DOWN %s EXE TOOLS 2'
 NRM = 'DOWN OK OK 2 DOWN DOWN DOWN %s EXE %s EXE %s EXE %s EXE TOOLS 4'       # Normal, Lower Upper mu sigma
 GEO = 'DOWN DOWN DOWN OK DOWN DOWN DOWN %s EXE TOOLS 2'
 POIS_DATA = ['2', '3', '1', '4', '2', '3', '5', '2', '3', '1', '0', '4']
+HT0 = 'HOME 4 NEXTTAB OK DOWN DOWN OK'                                       # from HOME: Statistics > Hypothesis Test
+WT = HT0 + ' TOOLS DOWN OK'                                                  # its Tools > Which Test?
+WT23 = 'HOME RIGHT RIGHT RIGHT OK NEXTTAB OK DOWN DOWN OK TOOLS DOWN OK'      # the same, Statistics by the arrows
 
 # name, app, keys, mark scheme, pre (app, keys) or None
 CASES = [
@@ -77,16 +81,17 @@ CASES = [
     ('smp-strat', 'stat', one_list(['120', '80', '50']) + ' TOOLS 8 3 2 5 EXE', 'stratum sizes', None),
     ('smp-other', 'stat', L + ' TOOLS 8 4', 'definitions', None),
     ('smp-design', 'stat', L + ' TOOLS 8 5', 'y422 jun19 Q8b, y432 SAM Q2(iii), y432 Jun23 Q2c', None),
-    # PG13 Which Test?
-    ('wt-y422jun19q8a', 'stat', HT + ' TOOLS 2 1 2 ' + digits('0.01') + ' EXE', 'y422 jun19 Q8a', None),
-    ('wt-y422jun24q7b', 'stat', HT + ' TOOLS 2 1 1 ' + digits('0.89') + ' EXE', 'y422 jun24 Q7b', None),
-    ('wt-y422samq7', 'stat', HT + ' TOOLS 2 1 1 ' + digits('0.2') + ' EXE', 'y422 sam Q7(i)', None),
-    ('wt-mixed', 'stat', HT + ' TOOLS 2 1 1 ' + digits('0.01') + ' EXE', 'plot and K-S disagree', None),
-    ('wt-noks', 'stat', HT + ' TOOLS 2 1 2 BACK', 'no K-S p', None),
-    ('wt-y432nov20q5a', 'stat', HT + ' TOOLS 2 2 3', 'y432 Nov20 Q5a', None),
-    ('wt-y422samq6', 'stat', HT + ' TOOLS 2 2 2', 'y422 sam Q6(i)', None),
-    ('wt-y432jun25q6a', 'stat', HT + ' TOOLS 2 2 5', 'y432 Jun25 Q6a', None),
-    ('wt-elliptical', 'stat', HT + ' TOOLS 2 2 1', 'pmcc valid', None),
+    # PG13 Which Test? (AQA 7357 O1-O3 only), from HOME as the novice opens it on the test questions (critiques Jun23
+    # Q14(b)/Q17: HOME RIGHT RIGHT RIGHT OK; Jun22 Q17/Q19: HOME 4), picked by OK, digit key or UP; the test and where it is
+    ('wt-prop-jun23q17', 'os', WT23 + ' OK', 'a3 Jun23 Q17', None),
+    ('wt-prop-jun22q19', 'os', WT + ' 1', 'a3 Jun22 Q19', None),
+    ('wt-mean-jun23q14b', 'os', WT23 + ' DOWN OK', 'a3 Jun23 Q14b', None),
+    ('wt-mean-jun22q17', 'os', WT + ' 2', 'a3 Jun22 Q17', None),
+    ('wt-pmcc', 'os', WT + ' 3', 'AQA 7357 O1: r and a critical value or p given', None),
+    ('wt-pmcc-up', 'os', WT + ' UP OK', 'UP to the last row', None),
+    ('wt-prop-on-1prop', 'os', HT0 + ' DOWN OK 1 3 TOOLS DOWN OK 1', 'form on 1-Prop Z Test: AQA tests a proportion with the binomial', None),
+    ('wt-mean-on-t', 'os', HT0 + ' DOWN OK 2 1 TOOLS DOWN OK 2', 'form on 1-Sample t Test: AQA gives sigma, so Z', None),
+    ('wt-prop-on-binomial', 'os', HT0 + ' TOOLS 3 TOOLS DOWN OK 1', 'from the Binomial Test form', None),
 ]
 
 # the Tools menus with a new row: app, keys, the row
@@ -100,12 +105,30 @@ MENUS = [
     ('stat', HT + ' NEXTTAB TOOLS', 'Assumptions'),
 ]
 
+# Which Test?'s popup is AQA's three tests, each route its lines name is real, and no screen behind it names a
+# non-AQA test (it used to choose between t / Wilcoxon by a K-S p-value and pmcc / Spearman by a scatter diagram)
+WT_ROWS = ['Tools > Which Test?', 'Proportion or probability', 'Mean (Normal)', 'Correlation (pmcc)']
+NON_AQA = ('K-S', 'Wilcoxon', 'Spearman', 'Probability Plot', 'Scatter', 'elliptical', 'bivariate')
+WT_CHECKS = [
+    # name, keys from HOME, the strings the last screen must draw (WT_ROWS: exactly those, from the popup's title on)
+    ('wt-rows', WT, WT_ROWS),
+    # the routes, followed: the test's name on the form's 2nd row (y 48), Data's value (x 180)
+    ('wt-route-binomial', WT + ' 1 BACK TOOLS 3', ['0 48 Binomial Test']),            # "On this form: Tools > Binomial Test"
+    ('wt-route-z', HT0 + ' DOWN OK 2 1 TOOLS DOWN OK 2 BACK PGUP DOWN OK 1 1 DOWN OK 2',  # "2nd row > Z Test > 1-Sample Z Test",
+     ['0 48 1-Sample Z Test', '180 72 Variable']),                                    #  "Data: Variable"
+]
+
 def run(app, keys, store, vanilla=False):
     env = dict(os.environ, SIM_APP=app, SIM_TEXTLOG='1', SIM_STORE=store)
     env.pop('SIM_VANILLA', None)
     if vanilla: env['SIM_VANILLA'] = '1'
     r = subprocess.run([SIM] + keys.split(), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60)
     return r.stderr.decode('latin-1')
+
+def last_screen(log, at=False):
+    """the strings drawn after the last key (at: with their x y, 'x y string')"""
+    last = log[log.rfind('\nKEY ') + 1:] if '\nKEY ' in log else log
+    return [l.split(' ', 1 if at else 3)[-1] for l in last.splitlines() if re.match(r'^TEXT -?\d+ -?\d+ ', l)]
 
 def text_of(log):
     """the last list the viewer showed: its title, then its rows"""
@@ -171,9 +194,28 @@ def main():
             seen = any(re.match(r'^TEXT -?\d+ -?\d+ (.*)$', l) and l.split(' ', 3)[3] == row for l in last.splitlines())
             if seen != vanilla: rows += 1
             else: print('FAIL menu', app, row, 'vanilla' if vanilla else 'extras', 'shown' if seen else 'missing')
-    total = len(got) + 2 * len(menus)
-    print('notestest passed %d of %d' % (ok + rows, total))
-    return 0 if ok + rows == total or update else 1
+    # Which Test?: its rows, its routes, and nothing non-AQA after its Tools key on any choice
+    checks = 0
+    wt = [c for c in WT_CHECKS if not words or any(w in c[0] for w in words)]
+    nonaqa = ['', ' 1', ' 2', ' 3'] if not words or any(w in 'wt-non-aqa' for w in words) else []
+    for name, keys, want in wt:
+        with tempfile.TemporaryDirectory() as store:
+            seen = last_screen(run('os', keys, store), want is not WT_ROWS)
+        if want is WT_ROWS: good = want[0] in seen and seen[seen.index(want[0]):] == want
+        else: good = all(w in seen for w in want)
+        if verbose: print(name, seen)
+        if good: checks += 1
+        else: print('FAIL', name, 'wanted', want, 'got', seen)
+    for pick in nonaqa:
+        with tempfile.TemporaryDirectory() as store:
+            log = run('os', WT + pick, store)
+        after = log[log.find('KEY TOOLS'):]
+        bad = [w for w in NON_AQA if w in after]
+        if not bad: checks += 1
+        else: print('FAIL wt-non-aqa', repr(pick), 'shows', bad)
+    total = len(got) + 2 * len(menus) + len(wt) + len(nonaqa)
+    print('notestest passed %d of %d' % (ok + rows + checks, total))
+    return 0 if ok + rows + checks == total or update else 1
 
 if __name__ == '__main__':
     sys.exit(main())
