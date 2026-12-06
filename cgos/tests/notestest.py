@@ -7,7 +7,8 @@ checked by hand against the mark schemes named in each case (PAPER-COVERAGE PG08
 A case with a 'pre' part runs that first in the same SIM_STORE folder (Statistics' last data in
 Distribution). Then: with SIM_VANILLA=1 no Tools menu shows any of the five rows, and with the extras on
 each one does. Which Test? (AQA 7357's three tests only) also: its popup's rows, the routes its lines name
-followed on the form, and no non-AQA test (K-S, Wilcoxon, Spearman) behind any of its choices. Sampling
+followed on the form, the pmcc comparison for H1: rho<0 on one row, and no non-AQA test (K-S, Wilcoxon, Spearman)
+behind any of its choices. Sampling
 also: the words on the prompts of Systematic, Simple Random and Stratified, and nothing of them with the + off.
 
     tests/notestest.py [word ...] [-v]       -v: print every list
@@ -130,6 +131,9 @@ WT_CHECKS = [
     ('wt-route-binomial', WT + ' 1 BACK TOOLS 3', ['0 48 Binomial Test']),            # "On this form: Tools > Binomial Test"
     ('wt-route-z', HT0 + ' DOWN OK 2 1 TOOLS DOWN OK 2 BACK PGUP DOWN OK 1 1 DOWN OK 2',  # "2nd row > Z Test > 1-Sample Z Test",
      ['0 48 1-Sample Z Test', '180 72 Variable']),                                    #  "Data: Variable"
+    # Jun24 Q16 (H1: rho<0): the comparison with the critical value's sign, the A1's form (-0.45 < -0.2787), drawn whole
+    # on one row of the list (a str: inside one string the last screen draws, wherever the rows fall; the log's \x escapes)
+    ('wt-pmcc-rule-neg', WT + ' DOWN DOWN OK', r'r < -(critical value) for H\xe5\xd1: \xe6P<0,'),
 ]
 
 # Sampling's prompts say which number is which (critique Jun22 Q15(b): Systematic's "N:" and "n:" were guessed), the
@@ -230,6 +234,7 @@ def main():
         with tempfile.TemporaryDirectory() as store:
             seen = last_screen(run('os', keys, store), want is not WT_ROWS)
         if want is WT_ROWS: good = want[0] in seen and seen[seen.index(want[0]):] == want
+        elif isinstance(want, str): good = any(want in s for s in seen)
         else: good = all(w in seen for w in want)
         if verbose: print(name, seen)
         if good: checks += 1

@@ -592,7 +592,7 @@ top: 1-Sample Z Test
 title: Which Test?
 top: Correlation (pmcc)
 1. Compare the r given with the critical value given: nothing to calculate
-2. r further from 0, on H\xe5\xd1's side, or p < level: reject H\xe5\xd0: \xe6P=0
+2. r < -(critical value) for H\xe5\xd1: \xe6P<0, r > critical value for \xe6P>0, either for \xe6P\x110, or p < level: reject H\xe5\xd0: \xe6P=0
 3. H\xe5\xd1: \xe6P<0 if it says negative, \xe6P>0 positive, \xe6P\x110 any correlation
 4. Reject H\xe5\xd0: Sufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
 5. Do not reject H\xe5\xd0: Insufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
@@ -601,7 +601,7 @@ top: Correlation (pmcc)
 title: Which Test?
 top: Correlation (pmcc)
 1. Compare the r given with the critical value given: nothing to calculate
-2. r further from 0, on H\xe5\xd1's side, or p < level: reject H\xe5\xd0: \xe6P=0
+2. r < -(critical value) for H\xe5\xd1: \xe6P<0, r > critical value for \xe6P>0, either for \xe6P\x110, or p < level: reject H\xe5\xd0: \xe6P=0
 3. H\xe5\xd1: \xe6P<0 if it says negative, \xe6P>0 positive, \xe6P\x110 any correlation
 4. Reject H\xe5\xd0: Sufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
 5. Do not reject H\xe5\xd0: Insufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
@@ -610,7 +610,7 @@ top: Correlation (pmcc)
 title: Which Test?
 top: Correlation (pmcc)
 1. Compare the r given with the critical value given: nothing to calculate
-2. r further from 0, on H\xe5\xd1's side, or p < level: reject H\xe5\xd0: \xe6P=0
+2. r < -(critical value) for H\xe5\xd1: \xe6P<0, r > critical value for \xe6P>0, either for \xe6P\x110, or p < level: reject H\xe5\xd0: \xe6P=0
 3. H\xe5\xd1: \xe6P<0 if it says negative, \xe6P>0 positive, \xe6P\x110 any correlation
 4. Reject H\xe5\xd0: Sufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
 5. Do not reject H\xe5\xd0: Insufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___

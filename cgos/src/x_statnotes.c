@@ -208,7 +208,9 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(W_Z,       "On this form: 2nd row > Z Test > 1-Sample Z Test") \
     X(W_ZVAR,    "Data: Variable; " SG " = standard deviation = " RT "variance") \
     X(W_R,       "Compare the r given with the critical value given: nothing to calculate") \
-    X(W_RDEC,    "r further from 0, on " H1 "'s side, or p < level: reject " H0 ": " RHO "=0") \
+    /* the comparison as the mark scheme writes it (-0.45 < -0.2787), the sign per H1; no plus-minus glyph is drawn \
+       anywhere, so "either"; a comma between the comparisons, where the viewer wraps first */ \
+    X(W_RDEC,    "r < -(critical value) for " H1 ": " RHO "<0, r > critical value for " RHO ">0, either for " RHO NE "0, or p < level: reject " H0 ": " RHO "=0") \
     X(W_RH1,     H1 ": " RHO "<0 if it says negative, " RHO ">0 positive, " RHO NE "0 any correlation") \
     /* binomtest.c test_conclusion(TC_CORR)'s words and stattests.c's Reject lines, so both routes \
        say the same: keep them in step (copied, so this file needs nothing of binomtest.c) */ \
