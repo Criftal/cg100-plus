@@ -27,7 +27,7 @@ worktest 87 87
 tpl1test 141 141
 gt5test 28 28
 statvartest 84 84
-notestest 52 52
+notestest 53 53
 ux6test 944 944
 homes2test 248 248
 homes3test 335 335

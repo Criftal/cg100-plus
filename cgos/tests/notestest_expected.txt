@@ -13,6 +13,7 @@ Why it may not hold:
 Numbers:
 7. Mean np=4.55
 8. Variance np(1-p)=1.5925
+9. Standard deviation \x86(np(1-p))=\x861.5925=1.26194
 
 ## bin-nov21q17a (a3 Nov21 Q17a)
 title: Conditions: Binomial
@@ -29,6 +30,7 @@ Why it may not hold:
 Numbers:
 7. Mean np=6
 8. Variance np(1-p)=2.4
+9. Standard deviation \x86(np(1-p))=\x862.4=1.54919
 
 ## bin-poisson (n large p small)
 title: Conditions: Binomial
@@ -45,7 +47,8 @@ Why it may not hold:
 Numbers:
 7. Mean np=3
 8. Variance np(1-p)=2.91
-9. n large, p small, so Po(3) approximates it
+9. Standard deviation \x86(np(1-p))=\x862.91=1.70587
+10. n large, p small, so Po(3) approximates it
 
 ## bin-normal (np>5 nq>5)
 title: Conditions: Binomial
@@ -62,7 +65,8 @@ Why it may not hold:
 Numbers:
 7. Mean np=20
 8. Variance np(1-p)=12
-9. np>5 and n(1-p)>5, so N(20, 12) approximates it (continuity correction)
+9. Standard deviation \x86(np(1-p))=\x8612=3.4641
+10. np>5 and n(1-p)>5, so N(20, 12) approximates it (continuity correction)
 
 ## bin-data (np npq vs data)
 title: Conditions: Binomial
@@ -79,10 +83,29 @@ Why it may not hold:
 Numbers:
 7. Mean np=4
 8. Variance np(1-p)=2
+9. Standard deviation \x86(np(1-p))=\x862=1.41421
 Statistics' last data:
-9. np=4, \xc2=4.5: close
-10. np(1-p)=2, s\xe5\xc2=6: not close
-11. Not both close, so B(8, 0.5) may not be suitable
+10. np=4, \xc2=4.5: close
+11. np(1-p)=2, s\xe5\xc2=6: not close
+12. Not both close, so B(8, 0.5) may not be suitable
+
+## bin-sd-jun23q12f (a3 Jun23 Q12f)
+title: Conditions: Binomial
+top: X~B(32, 0.4)
+In the question:
+1. A fixed number of trials, n=32
+2. Each trial: ___ or not ___
+Assume (say it in context):
+3. One ___ is independent of another
+4. P(___) stays 0.4 from trial to trial
+Why it may not hold:
+5. One ___ may affect the next
+6. P(___) may change, e.g. over time
+Numbers:
+7. Mean np=12.8
+8. Variance np(1-p)=7.68
+9. Standard deviation \x86(np(1-p))=\x867.68=2.77128
+10. np>5 and n(1-p)>5, so N(12.8, 7.68) approximates it (continuity correction)
 
 ## poi-y422jun19q2a (y422 jun19 Q2a)
 title: Conditions: Poisson

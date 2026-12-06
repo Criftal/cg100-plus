@@ -32,6 +32,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
 #define GE "\x12"
 #define H0 "H\xe5\xd0"
 #define TM "\xa9"
+#define RT "\x86"
 
 //--- The sentences ------------------------------------------------------------------
 
@@ -53,6 +54,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(B_FAIL2,   "P(___) may change, e.g. over time") \
     X(B_MEAN,    "Mean np=%1") \
     X(B_VAR,     "Variance np(1-p)=%1") \
+    X(B_SD,      "Standard deviation " RT "(np(1-p))=" RT "%1=%2") \
     X(B_POIS,    "n large, p small, so Po(%1) approximates it") \
     X(B_NORM,    "np>5 and n(1-p)>5, so N(%1, %2) approximates it (continuity correction)") \
     X(B_DM,      "np=%1, " XB "=%2: %3") \
@@ -344,6 +346,8 @@ void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range
         say(HD_NUM);
         setn(1, m, 6); say(B_MEAN);
         setn(1, v, 6); say(B_VAR);
+        /* questions ask for the standard deviation: the variance line's number, square-rooted */
+        if(v >= 0) { setn(1, v, 6); setn(2, sqrt(v), 6); say(B_SD); }
         if(n >= 50 && pr <= 0.1) { setn(1, m, 6); say(B_POIS); }
         if(m > 5 && n * (1 - pr) > 5) { setn(1, m, 6); setn(2, v, 6); say(B_NORM); }
         if(have_data()) {
