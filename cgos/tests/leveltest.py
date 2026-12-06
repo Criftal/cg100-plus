@@ -12,6 +12,9 @@ G10: the Binomial Test form's results also give both hypotheses (the B1: "H0: p 
 the comparison (the M1: "0.169 > 0.10"): Jun23 Q17 and Jun22 Q19 from HOME, and the other H1 signs (half the
 level each side for p not equal). The whole result list is read row by row (DOWN to the end) and written
 here by hand; its numbers from math.comb.
+G13: the 1-Sample Z Test's results also compare z with the critical value (the M1's other form: "2.10 > 1.96"),
+right under the p row: Jun23 Q14(b) and Jun22 Q17 from HOME, both tails and two-tailed, reject and do not
+reject, ties to 4 d.p.; critical values from statistics.NormalDist.
     python3 tests/leveltest.py [-v]"""
 import math, os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -108,7 +111,7 @@ CASES = [
     ('Q14b Level 0.025: level in the conclusion', AFTER + ' NEXTTAB', False, has('p=%s>0.025' % PS, 'Do not reject H0')),
     ('Q14b Level 0.025: no bare p>Level', AFTER + ' NEXTTAB', False, lacks('p>Level', 'p<Level')),
     # the cursor is on Level after n: the student types the question's 5%
-    ('Q14b Level 0.05 typed after n', AFTER + ' 0 DOT 0 5 EXE NEXTTAB', False,
+    ('Q14b Level 0.05 typed after n', AFTER + ' 0 DOT 0 5 EXE NEXTTAB DOWN', False,
      has(ZS, PS, 'p=%s<0.05' % PS, 'Reject H0', 'Sufficient evidence')),
     # a fresh form: the default 0.05
     ('Q14b fresh: Level 0.05 on screen after n', FRESH, False, has('Level', '0.05')),
@@ -212,19 +215,20 @@ BTT = ('HOME OK SHIFT CATALOG FRAC COS 8 9 7 DIV SQUARE MUL DIV EXE 2 1 COMMA 2 
 def last_work(want):
     return lambda w: [] if w and w[-1] == want else ['last Working row %r' % (w[-1] if w else None)]
 
-# G10: the binomial results have the comparison row above the decision, so their sentence is one row lower (D5)
-D3, D5 = ' DOWN DOWN DOWN', ' DOWN DOWN DOWN DOWN DOWN'
+# G10: the binomial results have the comparison row above the decision, so their sentence is one row lower (D5);
+# G13: so have the 1-Sample Z results (z against the critical value), D4
+D3, D4, D5 = ' DOWN DOWN DOWN', ' DOWN DOWN DOWN DOWN', ' DOWN DOWN DOWN DOWN DOWN'
 CASES += [
     ('G9 Jun23 Q14(b) from HOME: z and p', J23Q14B, False, has(ZS, PS, 'p=%s<0.05' % PS)),
-    ('G9 Jun23 Q14(b) from HOME: in context, has changed', J23Q14B + D3, False, concl(S_J23Q14B, DEC['j23q14b'])),
+    ('G9 Jun23 Q14(b) from HOME: in context, has changed', J23Q14B + D4, False, concl(S_J23Q14B, DEC['j23q14b'])),
     ('G9 Jun23 Q17 from HOME: P(X>=21)', J23Q17, False, has(b10(bin_ge(21, 25, 0.7)), 'Do not reject H0')),
     ('G9 Jun23 Q17 from HOME: in context, proportion increased', J23Q17 + D5, False, concl(S_J23Q17, DEC['j23q17'])),
     ('G9 Jun22 Q17 from HOME: z', J22Q17, False, has(casio(Z22), '<0.025', 'Reject H0')),
-    ('G9 Jun22 Q17 from HOME: in context, mean increased', J22Q17 + D3, False, concl(S_J22Q17, DEC['j22q17'])),
+    ('G9 Jun22 Q17 from HOME: in context, mean increased', J22Q17 + D4, False, concl(S_J22Q17, DEC['j22q17'])),
     ('G9 Jun22 Q19 from HOME: P(X>=18)', J22Q19, False, has(b10(bin_ge(18, 35, 0.42)), 'Do not reject H0')),
     ('G9 Jun22 Q19 from HOME: in context, proportion increased', J22Q19 + D5, False, concl(S_J22Q19, DEC['j22q19'])),
     # the other H1 signs: decreased (Jun22 Q17's numbers, mu < picked), changed (Jun23 Q17 left at p not equal)
-    ('G9 Z test, mu<: mean decreased', J22Q17.replace('OK 3 DOWN 3 4', 'OK 2 DOWN 3 4') + D3, False,
+    ('G9 Z test, mu<: mean decreased', J22Q17.replace('OK 3 DOWN 3 4', 'OK 2 DOWN 3 4') + D4, False,
      concl(says('Insufficient', 2.5, 'mean', '<'), DEC['j22q17<'])),
     ('G9 binomial, H1 left at changed', J23Q17.replace(' OK 3 DOWN DOWN 2 1', ' DOWN DOWN 2 1') + D5, False,
      concl(says('Insufficient', 2.5, 'prop', '!='), bin_ge(21, 25, 0.7) <= 0.025 / 2)),
@@ -304,6 +308,85 @@ CASES += [
     ('G10 changed (p not equal), lower tail: half the level', form(1, '0.3', '3', '25', '0.05'), False, whole(R_NE_LO, 9)),
     ('G10 decreased (p<): the whole level', form(2, '0.3', '3', '25', '0.05'), False, whole(R_LT, 9)),
     ('G10 changed (p not equal), upper tail rejects', form(1, '0.7', '23', '25', '0.05'), False, whole(R_NE_HI, 9)),
+]
+
+# ---- G13: the 1-Sample Z Test compares z with the critical value ------------------------------------------
+# Jun23 Q14(b) MS, second M1: "compares their positive test statistic with AWRT 1.96 or their negative test
+# statistic with AWRT -1.96" (or p with 0.025); Jun22 Q17 MS: "compares their [2.67, 2.68] with 1.96". The row
+# sits right under "p=...<Level" and above the decision. Critical values from statistics.NormalDist here:
+# two-tailed z(1 - level/2) on z's side, upper z(1 - level), lower -z(1 - level); z and it both to 4 d.p.
+# (the formulae booklet's table), trailing zeros cut, Casio's minus (\x87); the sign from the comparison,
+# which must agree with the decision from p (math.erf).
+from statistics import NormalDist
+MINUS = '\\x87'
+def dp4(v):
+    t = ('%.4f' % abs(v)).rstrip('0').rstrip('.')
+    return (MINUS if v < 0 and t != '0' else '') + t
+def zrow(z, lvl, h1):
+    p = {'!=': 2 * (1 - phi(abs(z))), '>': 1 - phi(z), '<': phi(z)}[h1]
+    c = NormalDist().inv_cdf(1 - lvl / 2 if h1 == '!=' else 1 - lvl)
+    if h1 == '<' or (h1 == '!=' and z < 0): c = -c
+    beyond = z >= c if c > 0 else z <= c
+    assert beyond == (p <= lvl)                                 # agrees with the decision from p
+    rel = '>' if z > c else '<'
+    if dp4(z) == dp4(c): rel = {'>': GE, '<': LE}[rel]         # equal to 4 d.p.: >= or <=
+    return 'z=%s%s%s' % (dp4(z), rel, dp4(c))
+def zcase(h1, mu0, sd, xb, n, lvl):
+    """the form from HOME (Jun22 Q17's route): H1 popup 1 not equal / 2 < / 3 >, mu0, sigma, x-bar, n, Level"""
+    k = lambda v: ' '.join('DOT' if ch == '.' else ch for ch in v)
+    return ('HOME 4 NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN OK %d DOWN %s EXE %s EXE %s EXE %s EXE %s EXE NEXTTAB'
+            % ('!<>'.index(h1[0]) + 1, k(mu0), k(sd), k(xb), k(n), k(lvl)))
+def zsd(mu0, sd, xb, n): return (xb - mu0) / (sd / math.sqrt(n))
+def zline(row, decision, pline=None):
+    """row drawn right above the decision (and right under pline), at most 21 cells"""
+    def test(t):
+        if row not in t: return ['row %r' % row]
+        i = t.index(row)
+        bad = [] if i + 1 < len(t) and t[i + 1] == decision else ['%r not right under it' % decision]
+        if pline and not (i and t[i - 1] == pline): bad.append('%r not right above it' % pline)
+        cells = len(row.replace(MINUS, '-').replace(GE, '>').replace(LE, '<'))
+        return bad + (['%d cells' % cells] if cells > 21 else [])
+    return test
+# the critical values to the digits shown (AQA's table: 1.9600, 1.6449, 2.2414)
+assert [dp4(NormalDist().inv_cdf(q)) for q in (0.975, 0.95, 0.9875)] == ['1.96', '1.6449', '2.2414']
+# Jun23 Q14(b): two-tailed 5%, z = 2.1009 > 1.96, reject (the replay's keys from HOME, replay-integ.md)
+R14 = zrow(Z, 0.05, '!=')
+assert R14 == 'z=2.1009>1.96' and DEC['j23q14b']
+J23Q14B_R = ('HOME 4 NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN OK 1 DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE'
+             ' 6 4 1 5 2 0 DIV 2 4 EXE 2 4 EXE NEXTTAB')
+# Jun22 Q17: upper 2.5%, z = 2.6778 > 1.96, reject
+assert zrow(Z22, 0.025, '>') == 'z=2.6778>1.96' and DEC['j22q17']
+# the rest with Jun22 Q17's mu0 34, sigma 4.5, n 30 (x-bar 35, 32.5, 33) and Q14(b)'s with x-bar 22000
+ZU, ZL, ZL2, ZN = zsd(34, 4.5, 35, 30), zsd(34, 4.5, 32.5, 30), zsd(34, 4.5, 33, 30), zsd(24500, 5200, 22000, 24)
+assert zrow(ZU, 0.05, '>') == 'z=1.2172<1.6449'
+assert zrow(ZL, 0.05, '<') == 'z=%s1.8257<%s1.6449' % (MINUS, MINUS)
+assert zrow(ZL2, 0.05, '<') == 'z=%s1.2172>%s1.6449' % (MINUS, MINUS)
+assert zrow(ZN, 0.05, '!=') == 'z=%s2.3553<%s1.96' % (MINUS, MINUS)
+assert zrow(Z, 0.025, '!=') == 'z=2.1009<2.2414' and not P2 <= 0.025
+# ties to 4 d.p. (mu0 0, sigma 1, n 1, two-tailed 5%): z = 1.96 is past 1.959964 (p 0.04999579, reject),
+# z = 1.95996 is not (p 0.05000047)
+assert 2 * (1 - phi(1.96)) <= 0.05 < 2 * (1 - phi(1.95996))
+assert zrow(1.96, 0.05, '!=') == 'z=1.96' + GE + '1.96' and zrow(1.95996, 0.05, '!=') == 'z=1.96' + LE + '1.96'
+CASES += [
+    ('G13 Jun23 Q14(b) from HOME: z=2.1009>1.96 under the p row', J23Q14B_R, False,
+     zline(R14, 'Reject H0', 'p=%s<0.05' % PS)),
+    ('G13 Jun23 Q14(b) at Level 0.025: z=2.1009<2.2414', AFTER + ' NEXTTAB', False,
+     zline(zrow(Z, 0.025, '!='), 'Do not reject H0', 'p=%s>0.025' % PS)),
+    ('G13 two-tailed, negative z rejects: z<-1.96', zcase('!=', '24500', '5200', '22000', '24', '0.05'), False,
+     zline(zrow(ZN, 0.05, '!='), 'Reject H0')),
+    ('G13 Jun22 Q17 from HOME (upper) rejects: z=2.6778>1.96', J22Q17, False,
+     zline(zrow(Z22, 0.025, '>'), 'Reject H0')),
+    ('G13 upper, do not reject: z=1.2172<1.6449', zcase('>', '34', '4.5', '35', '30', '0.05'), False,
+     zline(zrow(ZU, 0.05, '>'), 'Do not reject H0')),
+    ('G13 lower rejects: z=-1.8257<-1.6449', zcase('<', '34', '4.5', '32.5', '30', '0.05'), False,
+     zline(zrow(ZL, 0.05, '<'), 'Reject H0')),
+    ('G13 lower, do not reject: z=-1.2172>-1.6449', zcase('<', '34', '4.5', '33', '30', '0.05'), False,
+     zline(zrow(ZL2, 0.05, '<'), 'Do not reject H0')),
+    ('G13 tie to 4 d.p., reject: z=1.96>=1.96', zcase('!=', '0', '1', '1.96', '1', '0.05'), False,
+     zline(zrow(1.96, 0.05, '!='), 'Reject H0')),
+    ('G13 tie to 4 d.p., do not reject: z=1.96<=1.96', zcase('!=', '0', '1', '1.95996', '1', '0.05'), False,
+     zline(zrow(1.95996, 0.05, '!='), 'Do not reject H0')),
+    ('G13 vanilla: no critical value row', FRESH + ' NEXTTAB', True, lambda t: has(ZS, PS)(t) + lacks('z=', '1.96')(t)),
 ]
 
 def go(c):
