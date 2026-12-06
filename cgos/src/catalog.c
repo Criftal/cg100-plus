@@ -891,10 +891,10 @@ static cat_screen_t const screens[] = {
        r = 0.47 needs the sign (rising) and the size (not near 1: scattered), so both ends of the spread are named.
        "scatter" only inside a word: SCATTER finds the row, SC and SCA keep vangle() first. No diagram, product,
        moment, coefficient, positive, negative: they lead to Paper 1/2 routes. Jun19 Q10 picks moderate or strong for
-       crosses in a line: "strong" beside the picture it names (the 2-Variable Comment's word for |r| >= 0.7); no room
-       for "Near" with it, nor for moderate's 0.4 */
+       crosses in a line: "strong" beside the picture it names (the 2-Variable Comment's word for |r| >= 0.7). "Near"
+       stays: without it only r = 1 or -1 would read as strong. No room for moderate's 0.4 */
     { "Correlation r (pmcc)", "pmccscatter", SC_TOPIC, 0, 0,
-      "r is -1 to 1 only; r>0: rise, r<0: fall", "1, -1: strong, in a line; 0: scattered" },
+      "r is -1 to 1 only; r>0: rise, r<0: fall", "Near 1, -1: strong (line); 0: scattered" },
     /* Jun19 Q14(b): 14 with back trouble and 38 with stress among 50 teachers can't be exclusive. That turns on what
        0 means: nobody in both (the counts row's "number in both"), so 14 + 38 = 52 people, more than the 50 */
     { "Mutually exclusive", "", SC_TOPIC, 0, 0,

@@ -79,7 +79,7 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    before); SC and SCA keep vangle() first ("scatter" is only inside a key word), DIAGRAM, POSITIVE, NEGATIVE, PRODUCT,
    MOMENT, COEFFICIEN (Paper 1/2 words) never list it; EXE, also from HOME (SCATTER, CORRELATIO); + off: no row. The four
    diagrams as their dots read from the paper (page 20), r by python's statistics.correlation: the lines' sign rule matches
-   every diagram, and 0.47 through the lines (r>0: rise; not near 1, so not in a line: scattered) picks the bottom right one,
+   every diagram, and 0.47 through the lines (r>0: rise; not near 1, so not strong (line): scattered) picks the bottom right one,
    the mark scheme's B1 (python: the diagram whose r is nearest 0.47); Jun23 Q10 still from the same line (5.).
 20. Jun25 Q18(a) (X ~ N(5.7, 1.2^2), quartiles a and b: the interquartile range, no data): INTERQUART, IQR, QUARTILE EXE
    show the 1-Variable row's lines with "IQR = Q3 - Q1" (OUTLIER, VARIANCE the same), also from HOME (INTERQUART, the row
@@ -121,9 +121,9 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    10% chance of rejecting H0 when it is true (in error)", the mark scheme's E1 E1 ("a 10% chance of rejecting null
    hypothesis in error").
 26. Jun19 Q10 (a scatter diagram of seven crosses falling almost on a line: moderate or strong, positive or negative): from
-   HOME, CORRELATIO lists the Correlation row first, EXE: line 2 "1, -1: strong, in a line; 0: scattered"; STRONG, MODERATE
+   HOME, CORRELATIO lists the Correlation row first, EXE: line 2 "Near 1, -1: strong (line); 0: scattered"; STRONG, MODERATE
    (the options' words) find nothing, the question's word is the way in; + off: no row. The crosses as read from the paper
-   (page 12), r by python's statistics.correlation (-0.99): they fall (line 1: r<0) and lie in a line (line 2: strong), so of
+   (page 12), r by python's statistics.correlation (-0.99): they fall (line 1: r<0) and lie on a line (line 2: strong), so of
    the four options the lines pick strong negative, the mark scheme's B1; the 2-Variable Comment from HOME on the crosses
    says "Strong negative correlation" too (its Strong is |r| >= 0.7).
 Prints 'passed N of M'."""
@@ -177,7 +177,7 @@ PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional:
 MUTEX2, MUTEX3 = 'P(A and B) = 0: none in both', 'P(A or B) = P(A) + P(B)'
 # Jun23 Q10 (the bounds) and Jun25 Q13 (the sign and the spread), written from the mark schemes: -6/5 is outside -1 to 1;
 # r = 0.47 is the rising, scattered diagram. Jun19 Q10, from its mark scheme (strong negative): crosses in a line are strong
-PMCC2, PMCC3 = 'r is -1 to 1 only; r>0: rise, r<0: fall', '1, -1: strong, in a line; 0: scattered'
+PMCC2, PMCC3 = 'r is -1 to 1 only; r>0: rise, r<0: fall', 'Near 1, -1: strong (line); 0: scattered'
 VANGLE = 'vangle()  Angle Between Vectors'
 # Jun22 Q18(c), Jun24 Q14(b), written from the mark schemes: x-bar = sum x / n, sigma = root(Sxx / n), Sxx either form
 XB, SUMG, SQ2, ROOT = '\xc2', '\xe5\x51', '\xe5\xc2', '\x86'
@@ -1238,27 +1238,27 @@ Q13 = {
 }
 r13 = {k: statistics.correlation([x for x, y in p], [-y for x, y in p]) for k, p in Q13.items()}     # page y runs down
 slope13 = {k: statistics.linear_regression([x for x, y in p], [-y for x, y in p]).slope for k, p in Q13.items()}
-# what the student reads off the screen: "r>0: word, r<0: word" on line 2, "1, -1: word, words; 0: word" on line 3
+# what the student reads off the screen: "r>0: word, r<0: word" on line 2, "Near 1, -1: word (word); 0: word" on line 3
 m2 = re.search(r'r>0: (\w+), r<0: (\w+)', ' '.join(sc_home))
-m3 = re.search(r'1, -1: \w+, ([\w ]+); 0: (\w+)', ' '.join(sc_home))
+m3 = re.search(r'Near 1, -1: \w+ \(([\w ]+)\); 0: (\w+)', ' '.join(sc_home))
 up, down = m2.groups() if m2 else ('?', '?')
 line_w, spread_w = m3.groups() if m3 else ('?', '?')
 look = {k: up if slope13[k] > 0 else down for k in Q13}             # the diagram's direction in the screen's word
 check('Jun25 Q13: the lines\' sign rule fits all four diagrams (python r: %s): r>0 "%s" = the points rise, r<0 "%s" = they fall'
       % (', '.join('%s %.2f' % (k, r13[k]) for k in Q13), up, down),
       (up, down) == ('rise', 'fall') and all((r13[k] > 0) == (look[k] == 'rise') for k in Q13), '-> %r %r' % (m2 and m2.groups(), look))
-# the spread: of each pair with the same direction, the one "in a line" is near 1 or -1, the other is the scattered one
+# the spread: of each pair with the same direction, the one on a line is near 1 or -1, the other is the scattered one
 pairs13 = [('top left', 'bottom right'), ('top right', 'bottom left')]
-check('Jun25 Q13: "%s" near 1 or -1, "%s" toward 0: the two in-a-line diagrams have |r| %.2f, %.2f, the scattered ones %.2f, %.2f'
+check('Jun25 Q13: "(%s)" near 1 or -1, "%s" toward 0: the two on-a-line diagrams have |r| %.2f, %.2f, the scattered ones %.2f, %.2f'
       % (line_w, spread_w, abs(r13['top left']), abs(r13['top right']), abs(r13['bottom right']), abs(r13['bottom left'])),
-      (line_w, spread_w) == ('in a line', 'scattered') and all(look[a] == look[b] and abs(r13[a]) > 0.9 > abs(r13[b]) for a, b in pairs13),
+      (line_w, spread_w) == ('line', 'scattered') and all(look[a] == look[b] and abs(r13[a]) > 0.9 > abs(r13[b]) for a, b in pairs13),
       '-> %r' % (m3 and m3.groups(),))
-# 0.47 through the lines: its sign gives the direction word; nearer 0 than 1, so not "in a line": the scattered one of the two
+# 0.47 through the lines: its sign gives the direction word; nearer 0 than 1, so not strong (line): the scattered one of the two
 r = 0.47
 rising = [k for k in Q13 if look[k] == (up if r > 0 else down)]
 pick = min(rising, key=lambda k: abs(r13[k])) if abs(r) < 0.5 and len(rising) == 2 else max(rising, key=lambda k: abs(r13[k]))
 near = min(Q13, key=lambda k: abs(r13[k] - r))
-check('Jun25 Q13 B1: r = 0.47 > 0, so the points %s (%s); not near 1, so not %s: the %s one, %s (the mark scheme\'s box;'
+check('Jun25 Q13 B1: r = 0.47 > 0, so the points %s (%s); not near 1, so not on a %s: the %s one, %s (the mark scheme\'s box;'
       ' python: the diagram with r nearest 0.47 is %s, r = %.2f)' % (up, ' or '.join(rising), line_w, spread_w, pick, near, r13[near]),
       sorted(rising) == ['bottom right', 'top left'] and pick == near == 'bottom right', '-> %r %r' % (rising, pick))
 # 20. Jun25 Q18(a): "The cholesterol level, X, of an adult can be modelled by a normal distribution with mean 5.7 mmol/l and
@@ -1519,7 +1519,7 @@ check('+ off: LEVEL EXE draws no row or line', not any(n in t for t in off20 for
 # 26. Jun19 Q10: "Which of the options below best describes the correlation shown in the diagram below?" Seven crosses, falling
 # from left to right almost on a line; tick one of moderate positive, strong positive, moderate negative, strong negative. B1:
 # strong negative. The crosses' centres read from the paper's page 12 (pdftoppm render, 909 px wide) by hand; y up
-check('Jun19 Q10 the novice\'s keys: HOME CATALOG CORRELATIO lists %s first, EXE: "%s / %s / %s" (strong beside in a line)'
+check('Jun19 Q10 the novice\'s keys: HOME CATALOG CORRELATIO lists %s first, EXE: "%s / %s / %s" (near 1 or -1: strong)'
       % (PMCC, PMCC, PMCC2, PMCC3), q10_rows[:1] == [PMCC] and all(l in co_home for l in (PMCC, PMCC2, PMCC3)),
       '-> %r %r' % (q10_rows, co_home))
 check('Jun19 Q10: the options\' words, HOME CATALOG STRONG and MODERATE, find nothing (No Match): the question\'s "correlation" is'
@@ -1527,19 +1527,19 @@ check('Jun19 Q10: the options\' words, HOME CATALOG STRONG and MODERATE, find no
 q10_r = statistics.correlation([x for x, y in q10_pts], [y for x, y in q10_pts])
 q10_slope = statistics.linear_regression([x for x, y in q10_pts], [y for x, y in q10_pts]).slope
 q10_m2 = re.search(r'r>0: (\w+), r<0: (\w+)', ' '.join(co_home))
-q10_m3 = re.search(r'1, -1: (\w+), ([\w ]+); 0: (\w+)', ' '.join(co_home))
+q10_m3 = re.search(r'Near 1, -1: (\w+) \(([\w ]+)\); 0: (\w+)', ' '.join(co_home))
 q10_up, q10_down = q10_m2.groups() if q10_m2 else ('?', '?')
 q10_str, q10_line, q10_spread = q10_m3.groups() if q10_m3 else ('?', '?', '?')
-# the screen's words for the diagram: it falls, so r<0 (a negative r); it lies in a line (r nearer -1 than 0, as Jun25 Q13's
-# in-a-line pair), so the word beside "in a line"
+# the screen's words for the diagram: it falls, so r<0 (a negative r); it lies on a line (r near -1, as Jun25 Q13's on-a-line
+# pair, not toward 0), so the word for near 1 or -1
 q10_look = q10_up if q10_slope > 0 else q10_down
 q10_sign = {q10_up: 'positive', q10_down: 'negative'}.get(q10_look, '?')
 q10_word = q10_str if abs(q10_r) > 0.5 else q10_spread
 q10_opts = ['moderate positive', 'strong positive', 'moderate negative', 'strong negative']
 q10_pick = [o for o in q10_opts if o.split() == [q10_word, q10_sign]]
-check('Jun19 Q10 B1: the crosses %s (r<0: %s), in a line ("1, -1: %s, %s"; python r = %.3f): of the four options the lines pick'
+check('Jun19 Q10 B1: the crosses %s (r<0: %s), on a line ("Near 1, -1: %s (%s)"; python r = %.3f): of the four options the lines pick'
       ' %s, the mark scheme\'s strong negative; "moderate" is on no line' % (q10_look, q10_sign, q10_str, q10_line, q10_r, q10_pick),
-      (q10_up, q10_down, q10_str, q10_line, q10_spread) == ('rise', 'fall', 'strong', 'in a line', 'scattered')
+      (q10_up, q10_down, q10_str, q10_line, q10_spread) == ('rise', 'fall', 'strong', 'line', 'scattered')
       and q10_r < -0.9 and q10_pick == ['strong negative'] and not any('moderate' in l for l in co_home),
       '-> %r %r' % (q10_m2 and q10_m2.groups(), q10_m3 and q10_m3.groups()))
 q10_cr = next((m.group(1) for m in (re.fullmatch(r'r=(-?\d\.\d+), n=7', l) for l in q10_com) if m), '')
