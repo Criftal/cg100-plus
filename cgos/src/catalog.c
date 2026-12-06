@@ -883,6 +883,10 @@ static cat_screen_t const screens[] = {
        "A or B or both", where multiplying is wrong */
     { "Independent events", "both", SC_TOPIC, 0, 0,
       "P(A and B) = P(A) \xa9 P(B)", "If not equal: not independent" },
+    /* Jun22 Q18(d): x_statnotes' Compare words (C_AVG, C_VAR) without the two data lists they need. "Bigger"
+       says which group goes where; no "range" on the line: the mark scheme refuses a comparison that has it */
+    { "Compare two groups", "comparison varied variation spread consistent average", SC_TOPIC, 0, 0,
+      "Bigger mean: higher on average", "Bigger SD: more varied (spread)" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */

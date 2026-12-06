@@ -12,7 +12,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    1.73 and sqrt(2.81/39), and on random data they agree with python's statistics module;
 7. Jun22 Q16(c), Q18(b)(iii) (independent, both): INDEPENDE lists the row first and binterm() (Paper 1) second, BOTH
    finds it; its lines with the questions' numbers put in give 0.112 and 153/1280 not= 21/240 (not independent), and
-   they agree with counting two picks and with the conditional test.
+   they agree with counting two picks and with the conditional test;
+8. Jun22 Q18(d) (compare, no data lists): COMPARE, SPREAD, VARIED (and AVERAGE, meanval() second) list the row first;
+   its rule with Summer's 1.78, 0.23 and (c)'s 1.73, 0.268 (or 0.265) picks the groups the mark scheme does, and the
+   sentences have its words and none it refuses.
 Prints 'passed N of M'."""
 import math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -64,6 +67,9 @@ SUMS3 = 'Sxx = %s(x-%s)%s or %sx%s - (%sx)%s %s n' % (SUMG, XB, SQ2, SUMG, SQ2, 
 # Jun22 Q16(c), Q18(b)(iii), written from the mark scheme: P(C) x P(T) compared with P(C and T); 0.335 squared
 TIMES, INDEP, BINTERM = '\xa9', 'Independent events', 'binterm()  Binomial: Term in x^k'
 INDEP2, INDEP3 = 'P(A and B) = P(A) %s P(B)' % TIMES, 'If not equal: not independent'
+# Jun22 Q18(d), written from the mark scheme: the bigger mean is higher "on average", the bigger SD "more varied"/"spread"
+CMP, MEANVAL = 'Compare two groups', 'meanval()  Mean Value of f'
+CMP2, CMP3 = 'Bigger mean: higher on average', 'Bigger SD: more varied (spread)'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -88,6 +94,9 @@ LIST = [
     # Jun22 Q16(c), Q18(b)(iii): the novice's words; binterm() (Paper 1's "term independent of x") one row down
     ('INDEPENDE', INDEP, 'first'), ('INDEPENDE', BINTERM, 'second'), ('INDEPENDENT', INDEP, 'first'),
     ('INDEPENDENT', BINTERM, 'second'), ('BOTH', INDEP, 'first'),
+    # Jun22 Q18(d): the novice's words and the mark scheme's; AVERAGE keeps meanval() one row down
+    ('COMPARE', CMP, 'first'), ('COMPARISON', CMP, 'first'), ('SPREAD', CMP, 'first'), ('VARIED', CMP, 'first'),
+    ('VARIATION', CMP, 'first'), ('CONSISTENT', CMP, 'first'), ('AVERAGE', CMP, 'first'), ('AVERAGE', MEANVAL, 'second'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -105,6 +114,7 @@ POP = [
     ('QUOTA', [SAMP, 'Statistics, List Editor: TOOLS >', 'Sampling (the last row)']),
     ('ESTIMATE', [SUMS, SUMS2, SUMS3]), ('SUMMARISED', [SUMS, SUMS2, SUMS3]),           # Jun22 Q18(c)
     ('INDEPENDE', [INDEP, INDEP2, INDEP3]), ('BOTH', [INDEP, INDEP2, INDEP3]),          # Jun22 Q16(c), Q18(b)(iii)
+    ('COMPARE', [CMP, CMP2, CMP3]), ('SPREAD', [CMP, CMP2, CMP3]), ('VARIED', [CMP, CMP2, CMP3]),   # Jun22 Q18(d)
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -123,6 +133,7 @@ with ThreadPoolExecutor(16) as ex:
     routes = list(ex.map(lambda r: said(run(r[1])), ROUTES))
     off = said(run(SEARCH('NORMAL'), True))
     off2 = said(run(SEARCH('BOTH') + ' EXE', True))
+    off3 = said(run(SEARCH('COMPARE') + ' EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -137,6 +148,7 @@ for (name, keys, want), got in zip(ROUTES, routes):
     check('route ' + name, all(any(l in t for t in got) for l in want), '-> %r' % got)
 check('+ off: SHIFT CATALOG is not search, no rows', not any(n in t for t in off for n in (NORMAL, HYP, PMCC, 'Search')), '-> %r' % off)
 check('+ off: BOTH EXE draws no row or line', not any(n in t for t in off2 for n in (INDEP, INDEP2, INDEP3, 'Search')), '-> %r' % off2)
+check('+ off: COMPARE EXE draws no row or line', not any(n in t for t in off3 for n in (CMP, CMP2, CMP3, 'Search')), '-> %r' % off3)
 
 # 5. Q10: the options; the bounds read from the screen's line; only -6/5 (the mark scheme's answer) falls outside
 q10 = [Fraction(-6, 5), Fraction(-3, 5), Fraction(0), Fraction(1)]
@@ -229,4 +241,33 @@ agree = bool(rhs) and all((Fraction(ab, m) == put(rhs, Fraction(a, m), Fraction(
                           for m, a, b, ab in tables)
 check('product test = conditional test, P(B given A) = P(B), on %d tables (Q16 not independent, 240/120/60/30 independent)'
       % len(tables), agree and Fraction(21, 153) != Fraction(45, 240) and put(rhs, Fraction(120, 240), Fraction(60, 240)) == Fraction(30, 240))
+
+# 8. Jun22 Q18(d): the rule as the screen says it after COMPARE EXE ('Bigger <statistic>: <what that group is>')
+got = pops[[w for w, _ in POP].index('COMPARE')]
+rule = dict(m.groups() for m in (re.match(r'Bigger (\w+): (.+)$', l) for l in got) if m)
+# Summer: the question's stem (mean 1.78, standard deviation 0.23); Winter: (c) from sum h = 69.2, sum (h - h-bar)^2 = 2.81,
+# n = 40, worked out here (the mark scheme takes s in [0.265, 0.27]: root(2.81/39) = 0.268 or root(2.81/40) = 0.265)
+summer = {'mean': Fraction('1.78'), 'SD': Fraction('0.23')}
+winter = {'mean': Fraction('69.2') / 40, 'SD': math.sqrt(2.81 / 39)}
+check('Q18(c) values used: Winter mean 69.2/40 = 1.73, SD root(2.81/39) = 0.268',
+      winter['mean'] == Fraction('1.73') and round(winter['SD'], 3) == 0.268)
+def write(sd):                              # what the student writes from the rule: the group with the bigger value
+    w = dict(winter, SD=sd)
+    return {k: '%s athletes are %s' % ('Summer' if summer[k] > w[k] else 'Winter', v) for k, v in rule.items()}
+# the mark scheme's two E1F, written by hand: Summer taller on average; Winter heights more varied (Summer less varied)
+want = {'mean': 'Summer athletes are higher on average', 'SD': 'Winter athletes are more varied (spread)'}
+for sd in (math.sqrt(2.81 / 39), math.sqrt(2.81 / 40)):
+    check('Q18(d) E1F E1F: 1.78 > 1.73 and %.3f > 0.23: Summer higher on average, Winter more varied, as the mark scheme'
+          % sd, write(sd) == want,
+          '-> %r' % write(sd))
+said_cmp = [rule.get('mean', ''), rule.get('SD', '')]
+check('Q18(d): "on average" in the mean line; "varied"/"spread" in the SD line (the mark scheme\'s words)',
+      'on average' in said_cmp[0] and ('varied' in said_cmp[1] or 'spread' in said_cmp[1]), '-> %r' % said_cmp)
+check('Q18(d): no word the mark scheme refuses ("range", "variety", "general") on the row',
+      CMP in got and not any(b in l.lower() for l in got for b in ('range', 'variety', 'general')), '-> %r' % got)
+# the sentences are true of the question's model: Winter, N(1.73, 0.268^2), has more of its heights beyond any distance
+# from its mean than Summer, N(1.78, 0.23^2), and Summer's middle (median) is higher
+S_, W_ = statistics.NormalDist(1.78, 0.23), statistics.NormalDist(1.73, math.sqrt(2.81 / 39))
+check('Q18(d) model: P(|W - 1.73| > k) > P(|S - 1.78| > k) for k = 0.01 .. 1, and S\'s median > W\'s',
+      all(2 * W_.cdf(1.73 - k / 100) > 2 * S_.cdf(1.78 - k / 100) for k in range(1, 101)) and S_.median > W_.median)
 print('passed %d of %d' % (passed, total))
