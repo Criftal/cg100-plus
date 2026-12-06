@@ -907,9 +907,11 @@ static cat_screen_t const screens[] = {
     { "Population (census: all of it)", "frame", SC_TOPIC, 0, 0,
       "Whole group the sample is from:", "all ___ on the list (sampling frame)" },
     /* Jun22 Q16(b)(i), (c): a table of counts gives no P(C) until it is divided by the total; with the Independent
-       events row this makes 153/240 x 45/240 against 21/240. "both" names the table's "C and T" column */
+       events row this makes 153/240 x 45/240 against 21/240. "both" names the table's "C and T" column.
+       Jun25 Q19(b): on a Venn diagram P(X) is every number inside circle X (0.27 + 0.11 = 0.38): "all of A". Not
+       "whole circle": Jun22's "cat only" is one region (101, not 153); not "added up": on Jun22's table C is 153 */
     { "Probability from counts (table)", "chosen random total", SC_TOPIC, 0, 0,
-      "P(A) = number in A \xb9 total", "P(A and B) = number in both \xb9 total" },
+      "P(A) = number in all of A \xb9 total", "P(A and B) = number in both \xb9 total" },
     /* Jun23 Q13: two coins, put back. "At least one" is 1 - none, "same type" is the two "both" cases added: with
        the Independent events row, 1 - 0.8 x 0.8 = 0.36 and 0.2 x 0.2 + 0.8 x 0.8 = 0.68. Keys: the phrases typed
        without spaces (search takes letters only). "1", and no "one" in the keys: ONE stays the "one-to-one" route
@@ -932,9 +934,10 @@ static cat_screen_t const screens[] = {
     /* Jun24 Q18: a table of probabilities read with the counts row needs its total, 1, and (a)(ii)'s 1 - 0.21 needs
        P(A') = 1 - P(A). No room on the counts or Venn rows. The label starts with a digit and "table" is only inside
        a word: PROBABILIT, TABLE list it third, and P, PR, PRO, TA (partfrac(), Show That, statpts(): Paper 1) keep
-       their page */
+       their page. Jun25 Q19: a Venn diagram of probabilities adds to 1 too (a Venn of counts adds to the total, so
+       "Probabilities" leads the line) */
     { "1 = P(A) + P(A')", "probabilitytable", SC_TOPIC, 0, 0,
-      "A table of probabilities adds to 1,", "so P(A') = P(not A) = 1 - P(A)" },
+      "Probabilities (table, Venn) add to 1,", "so P(A') = P(not A) = 1 - P(A)" },
     /* Jun25 Q16: a histogram with no scale (340 people; how many from 3 to 5 km, 340 x 9.5 / 17 = 190; why only an
        estimate; the skew; why density). SC_SAY, not SC_TOPIC: listed after the commands, so H (showthat(), factorthm()),
        DEN, FR, G, N, TO, W keep their page; nothing else matches HISTOGRAM, WIDTH, GROUPED, so the rows still come first.

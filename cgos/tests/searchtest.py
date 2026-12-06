@@ -33,7 +33,8 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 12. Jun22 Q16(b)(i), (c) (240 households, a table of counts; cat only; cat and tortoise independent?): PROBABILIT, CHOSEN,
    TOTAL (and RANDOM, TABLE, COUNTS) list the counts row first, dtable() still listed; EXE, also from HOME; the table put
    into its two lines and then into the Independent events row gives 153/1280 not= 7/80 (not independent) and 101/240,
-   as the mark scheme, and the same numbers come from counting 240 households built from the mark scheme's Venn regions.
+   as the mark scheme, and the same numbers come from counting 240 households built from the mark scheme's Venn regions;
+   the line's "all of A" is the table's C (153) and, on the Venn, C's four regions added (not the 239 of every C column).
 13. Jun23 Q13 (20% bronze, 80% silver, two coins with replacement; (a) same type, (b) both bronze given at least one):
    ATLEAST, SAME, TYPE list the row first, LEAST keeps leastn() first and lists it second, ONE and ON don't list it (they
    stay Paper 1/2's "one-to-one" route to inverse(), so the label says "1"); EXE, also from HOME;
@@ -84,6 +85,12 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    first); + off: no row. Q18(a) from HOME: Normal's Find form gives a and b (P(X<x) = 0.25, and 1 - 0.25 = 0.75 by the
    "1 = P(A) + P(A')" row) as python's NormalDist; the line's Q3 - Q1 (Q1 the lower, Q3 the upper quartile: the box plot
    row's order) gives b - a = 1.6188, in the mark scheme's [1.6, 1.62], and 2(5.7 - a) agrees.
+21. Jun25 Q19 (a Venn diagram of probabilities: P(X) = P(Y) = 0.38, P(X u Z) = 0.5, P[(X u Y)'] = 0.35, X and Z mutually
+   exclusive; X only 0.27 and outside 0.3 printed): from HOME, MUTUALLY, GIVEN, INDEPENDE EXE and PROBABILIT EXE ("number in
+   all of A"), DOWN to "1 = P(A) + P(A')" EXE ("Probabilities (table, Venn) add to 1"); the symbols in the Venn row's words;
+   (a) 0.5 - 0.38 = 0.12; (b) each blank filled from a fact with one blank left ("all of" the event is its regions added):
+   0.11, 0.2, 0.07, 0.05, every fact holds and the six add to 1; (c) 0.11 + 0.07 = 0.18; (d) 0.57 / (1 - 0.12) = 57/88;
+   (e) 0.38 x 0.12 = 0.0456 not= 0.07, as the mark scheme and as counting 100 outcomes.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -151,9 +158,10 @@ BOXP, VMEET = 'Box plot: min, Q1, Med, Q3, max', 'vmeet()  Lines Meet?'
 BOXP2, BOXP3 = 'Q3-Med > Med-Q1: positive skew', '<: negative skew, =: symmetrical'
 # Jun22 Q15(a), written from the mark scheme: the population is the group the sample is taken from, named by its list
 POPN, POPN2, POPN3 = 'Population (census: all of it)', 'Whole group the sample is from:', 'all ___ on the list (sampling frame)'
-# Jun22 Q16(b)(i), (c), written from the mark scheme: P = number / total (101/240; 153/240, 45/240, 21/240)
+# Jun22 Q16(b)(i), (c), written from the mark scheme: P = number / total (101/240; 153/240, 45/240, 21/240); Jun25 Q19(b):
+# P(X) is every number inside circle X (0.27 + 0.11 = 0.38)
 PCNT, DTABLE = 'Probability from counts (table)', 'dtable()  Discrete Table E, Var'
-PCNT2, PCNT3 = 'P(A) = number in A %s total' % DIV, 'P(A and B) = number in both %s total' % DIV
+PCNT2, PCNT3 = 'P(A) = number in all of A %s total' % DIV, 'P(A and B) = number in both %s total' % DIV
 # Jun23 Q13, written from the mark scheme: at least one = 1 - none (1 - 0.8 x 0.8); same type = both bronze + both silver
 ALO, LEASTN, INVERSE = 'At least 1, same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
 ALO2, ALO3 = 'P(at least one A) = 1 - P(no A)', 'Same type: P(both A) + P(both B)'
@@ -163,8 +171,9 @@ VSYM = '%s %s \' |  Venn symbols' % (CAP, CUP)
 VSYM2, VSYM3 = 'A%sB: A and B (both);  A%sB: A or B' % (CAP, CUP), "A': not A;  P(A|B): P(A given B)"
 # Jun24 Q12: a frequency table; Casio's Setup row "1Var Freq" and its choice "List" by name (read from the Setup screen)
 FREQT, FREQT2, FREQT3 = '1-Variable: frequencies in List 2', 'Setup tab: 1Var Freq > List > 2,', 'then Results tab: TOOLS > Comment'
-# Jun24 Q18: a table of probabilities; its total for the counts row, and the complement for (a)(ii)'s 1 - P(G n H)
-TOT1, TOT2, TOT3 = "1 = P(A) + P(A')", 'A table of probabilities adds to 1,', "so P(A') = P(not A) = 1 - P(A)"
+# Jun24 Q18: a table of probabilities; its total for the counts row, and the complement for (a)(ii)'s 1 - P(G n H). Jun25
+# Q19: a Venn diagram of probabilities adds to 1 too (0.27 + 0.11 + 0.2 + 0.07 + 0.05 + 0.3)
+TOT1, TOT2, TOT3 = "1 = P(A) + P(A')", 'Probabilities (table, Venn) add to 1,', "so P(A') = P(not A) = 1 - P(A)"
 # Jun25 Q16: a histogram with no scale; why density, the skew, the count from a to b, why only an estimate
 HIST1, HIST1B, HIST1C = 'Histogram: frequency density', 'Used as the class widths differ', 'Long tail on the left: negative skew'
 HIST2, HIST2B, HIST2C = 'Histogram: number from a to b', '= total %s area a to b %s all area' % (TIMES, DIV), 'An estimate: exact values unknown'
@@ -387,6 +396,10 @@ with ThreadPoolExecutor(16) as ex:
     off16 = said(run(SEARCH('INTERQUARTILE') + ' EXE', True))
     Q18K = 'HOME 3 DOWN OK TOOLS DOWN OK DOWN 0 DOT %s EXE DOWN 5 DOT 7 EXE 1 DOT 2 EXE NEXTTAB'
     q18lo, q18hi = run(Q18K % '2 5'), run(Q18K % '7 5')
+    # Jun25 Q19: the novice's keys, HOME CATALOG MUTUALLY ("mutually exclusive"), GIVEN (Y' | Z': the Venn row's "|"),
+    # INDEPENDE ("not independent") EXE; PROBABILIT EXE and DOWN to "1 = P(A) + P(A')" EXE are prob_home and tot_home
+    mutex_home, given_home, indep_home = (said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE'))
+                                          for w in ('MUTUALLY', 'GIVEN', 'INDEPENDE'))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -675,7 +688,8 @@ got = pops[[w for w, _ in POP].index('PROBABILIT')]
 one = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A) = ')), '')
 two = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
 def write(rhs, number):                     # the line with the counts put in: '153 / 240'
-    return rhs.replace('number in both', str(number)).replace('number in A', str(number)).replace('total', str(total_n))
+    return (rhs.replace('number in both', str(number)).replace('number in all of A', str(number)).replace('number in A', str(number))
+            .replace('total', str(total_n)))
 value = lambda e: eval(re.sub(r'\d+', lambda m: 'Fraction(%s)' % m.group(0), e.replace(DIV, '/')), {'Fraction': Fraction})
 pc, pt, pct = write(one, table['C']), write(one, table['T']), write(two, table['C and T'])
 check('Jun22 Q16(c): P(C) = 153 %s 240, P(T) = 45 %s 240 (line 2), P(C and T) = 21 %s 240 (line 3, the table\'s "C and T")'
@@ -707,6 +721,14 @@ check('chosen at random: P by counting = the lines\' values (153/240, 45/240, 21
       (Fraction(count('C'), len(homes)), Fraction(count('T'), len(homes)), Fraction(count('C', 'T'), len(homes)),
        Fraction(sum(h == {'C'} for h in homes), len(homes))) == (value(pc), value(pt), value(pct), value(pco))
       and sum(table.values()) == 386 != total_n, '-> %r' % ((value(pc), value(pt), value(pct)),) if one and two else '')
+# the line's "all of A" (for Jun25 Q19's circles) is the same number on the table and on the diagram: the table's C is all of
+# C, and on the mark scheme's Venn diagram C's four regions added; "cat only" is one region. Adding every column of the
+# table with a C in it would be wrong (239)
+allc = sum(m for k, m in regions.items() if 'C' in k)
+check('Jun22 Q16: "number in all of A" is one number on the table and the diagram: all of C = 101 + 31 + 4 + 17 = 153 = the'
+      ' table\'s C (not 153 + 48 + 21 + 17 = 239), all of "cat only" = 101',
+      one == 'number in all of A %s total' % DIV and allc == table['C'] == 153 and regions['C'] == diagram['C only']
+      and sum(v for k, v in table.items() if 'C' in k) == 239, '-> %r %r' % (one, allc))
 
 # 13. Jun23 Q13: "There are two types of coins in a money box: 20% are bronze coins, 80% are silver coins. Craig takes out
 # a coin at random and places it back in the money box. Craig then takes out a second coin at random. (a) Find the
@@ -908,7 +930,7 @@ check('+ off: PROBABILIT DOWN DOWN EXE draws no row or line', not any(n in t for
 # what the student writes, from the lines as the screen says them: the counts row (#44) with the table's cells as "number in
 # A" and this row's total, this row's complement, the Venn row's words (14), the Conditional (#14) and Independent events
 # (#28) rows. The cells the words pick come from the table, as in 14
-m = re.match(r'A table of probabilities adds to (\d+),$', next((l for l in tot_home if l.startswith('A table of ')), ''))
+m = re.match(r'Probabilities \(table, Venn\) add to (\d+),$', next((l for l in tot_home if l.startswith('Probabilities (')), ''))
 tot = Fraction(m.group(1)) if m else None
 m = re.match(r"so P\(A'\) = P\((\w+) A\) = (.+)$", next((l for l in tot_home if l.startswith('so P(')), ''))
 comp_word, comp = m.groups() if m else ('?', '')
@@ -921,10 +943,10 @@ dec = lambda p: '%.2f' % p                  # a cell or an answer as the student
 def number_in(e):                           # the cells the words pick, in the table's order, added: '(0.21 + 0.18)'
     ps = [dec(p) for (g, h), p in sorted(cells.items(), reverse=True) if truth(e, {'G': g, 'H': h})]
     return '(%s)' % ' + '.join(ps) if len(ps) > 1 else ps[0] if ps else '?'
-written = lambda rhs, e: (rhs.replace('number in both', number_in(e)).replace('number in A', number_in(e))
+written = lambda rhs, e: (rhs.replace('number in both', number_in(e)).replace('number in all of A', number_in(e))
                           .replace('total', str(tot))) if rhs and tot is not None else ''
 pg = written(one, 'G')
-check('Jun24 Q18(a)(i) B1: P(G) = number in G %s total = (0.21 + 0.18) %s 1 = 0.39, the total 1 read from the row (python: the'
+check('Jun24 Q18(a)(i) B1: P(G) = number in all of G %s total = (0.21 + 0.18) %s 1 = 0.39, the total 1 read from the row (python: the'
       ' four cells add to 1)' % (DIV, DIV), tot == 1 == sum(cells.values()) and pg == '(0.21 + 0.18) %s 1' % DIV
       and num(pg) == Fraction('0.39') == cells[(True, True)] + cells[(True, False)], '-> %r = %r' % (pg, num(pg)))
 # (a)(ii): (G n H)' in the Venn row's words is "(not (G and H))"; this row's "P(not A) = 1 - P(A)" with A = G and H, whose
@@ -1115,4 +1137,85 @@ check('Jun25 Q18(a) M1 A1: the line\'s IQR = Q3 - Q1 with Q3 = b = %s, Q1 = a = 
       ' mark scheme\'s 2(5.7 - a) = %.7f the same)' % (sb, sa, iqr18, quart.get('Q3', 0) - quart.get('Q1', 0), 2 * (5.7 - a18)),
       1.6 <= iqr18 <= 1.62 and abs(iqr18 - (b18 - a18)) < 1e-6 and abs((b18 - a18) - 2 * (5.7 - a18)) < 1e-9,
       '-> %r %r' % (m and m.groups(), order))
+# 21. Jun25 Q19: "Three events X, Y and Z are such that P(X) = P(Y) = 0.38, P(X u Z) = 0.5, P[(X u Y)'] = 0.35, X and Z are
+# mutually exclusive." (a) "Find P(Z)": B1 0.12. (b) "Complete the Venn diagram" (page 30: X, Y, Z in a row, X and Z apart; X
+# only 0.27 and outside 0.3 printed): M1 M1 A1 0.11 (X and Y), 0.2 (Y only), 0.07 (Y and Z), 0.05 (Z only). (c) "Find
+# P[(X n Y) u (Y n Z)]": M1 A1F 0.11 + 0.07 = 0.18. (d) "Find P(Y' | Z')": M1 0.57 / 0.88, A1 57/88 or AWFW [0.647, 0.65].
+# (e) "Show that the events Y and Z are not independent": M1 0.38 x 0.12 = 0.0456, R1. Written by hand from the paper and
+# the mark scheme; the student's working below uses only what the screens say
+F = Fraction
+check('Jun25 Q19 the novice\'s keys: HOME CATALOG MUTUALLY, GIVEN, INDEPENDE EXE: the rows and their lines',
+      all(l in mutex_home for l in (MUTEX, 'P(A and B) = 0', 'P(A or B) = P(A) + P(B)'))
+      and all(l in given_home for l in (GIVEN, 'P(A given B) = P(A and B)%sP(B)' % DIV)) and all(l in indep_home for l in (INDEP, INDEP2, INDEP3)),
+      '-> %r %r %r' % (mutex_home, given_home, indep_home))
+one19 = next((l.split(' = ', 1)[1] for l in prob_home if l.startswith('P(A) = ')), '')
+allof = bool(re.fullmatch(r'number in all of A %s total' % DIV, one19))
+m = re.match(r'Probabilities \((.+)\) add to (\d+),$', next((l for l in tot_home if l.startswith('Probabilities (')), ''))
+kinds, tot19 = (m.group(1).split(', '), F(m.group(2))) if m else ([], None)
+check('Jun25 Q19 the novice\'s keys: HOME CATALOG PROBABILIT EXE: "P(A) = number in all of A %s total"; DOWN to "%s" (row %d) EXE:'
+      ' probabilities on a Venn diagram add to %s' % (DIV, TOT1, prob_rows.index(TOT1) + 1 if TOT1 in prob_rows else 0, tot19),
+      allof and 'Venn' in kinds and tot19 == 1, '-> %r %r' % (prob_home, tot_home))
+sym19 = {k: say(v) for k, v in (('XuZ', 'X \u222a Z'), ('notXuY', "(X \u222a Y)'"), ('c', '(X \u2229 Y) \u222a (Y \u2229 Z)'), ('d', "Y' | Z'"))}
+check('Jun25 Q19 the screen\'s words: X u Z = "X or Z", (X u Y)\' = "(not (X or Y))", (X n Y) u (Y n Z) = "(X and Y) or (Y and Z)",'
+      ' Y\' | Z\' = "(not Y) given (not Z)"', list(sym19.values()) == ['X or Z', '(not (X or Y))', '(X and Y) or (Y and Z)',
+      '(not Y) given (not Z)'], '-> %r' % sym19)
+# (a): the Mutually exclusive row's "P(A or B) = P(A) + P(B)" with A = X, B = Z
+pX = pY = F('0.38')
+pXuZ, pnXuY = F('0.5'), F('0.35')
+add = next((l for l in mutex_home if l.startswith('P(A or B) = ')), '')
+pz = pXuZ - pX if add == 'P(A or B) = P(A) + P(B)' and sym19['XuZ'] == 'X or Z' else None
+check('Jun25 Q19(a) B1: "%s" with A = X, B = Z: 0.5 = 0.38 + P(Z), so P(Z) = 0.12' % add, pz == F('0.12'), '-> %r' % pz)
+# (b): the diagram's six regions, named by the circles they are in ('XY': in X and Y); the two printed numbers. "all of" an
+# event is every region inside it; whenever a fact has one blank left in it, the student fills that blank
+venn = {'X': F('0.27'), 'XY': None, 'Y': None, 'YZ': None, 'Z': None, '': F('0.3')}
+inside19 = lambda e: [r for r in venn if truth(e, {k: k in r for k in 'XYZ'})]
+facts = [('X', pX), ('Y', pY), (sym19['XuZ'], pXuZ), (sym19['notXuY'], pnXuY), ('Z', pz)]
+filled = []
+for _ in range(len(venn)):
+    for e, p in facts:
+        rs = inside19(e)
+        blank = [r for r in rs if venn[r] is None]
+        if allof and tot19 is not None and p is not None and len(blank) == 1:
+            venn[blank[0]] = p * tot19 - sum(venn[r] for r in rs if venn[r] is not None)
+            filled.append('%s from %s' % (blank[0] or 'outside', e))
+done19 = None not in venn.values()
+check('Jun25 Q19(b) M1 M1 A1: all of X = 0.27 + X and Y = 0.38, all of not (X or Y) = Z only + 0.3 = 0.35, all of Z = Y and Z +'
+      ' Z only = 0.12, all of Y = 0.38: X and Y 0.11, Y only 0.2, Y and Z 0.07, Z only 0.05 (the mark scheme)',
+      [venn[k] for k in ('XY', 'Y', 'YZ', 'Z')] == [F('0.11'), F('0.2'), F('0.07'), F('0.05')], '-> %r %r' % (venn, filled))
+check('Jun25 Q19(b): on the completed diagram every fact holds (all of X or Z = 0.5 too, not used to fill it) and the six'
+      ' regions add to 1, the row\'s total (python Fractions)', done19 and tot19 == 1 and sum(venn.values()) == 1
+      and all(sum(venn[r] for r in inside19(e)) == p for e, p in facts), '-> %r' % venn)
+allof19 = lambda e: sum(venn[r] for r in inside19(e)) / tot19 if done19 and tot19 else None
+pc19 = allof19(sym19['c'])
+check('Jun25 Q19(c) M1 A1F: all of (X and Y) or (Y and Z) = 0.11 + 0.07 = 0.18', inside19(sym19['c']) == ['XY', 'YZ']
+      and pc19 == F('0.18'), '-> %r %r' % (inside19(sym19['c']), pc19))
+# (d): "given" -> the Conditional row; P(not Y and not Z) from the counts row's "all of", P(not Z) from "1 = P(A) + P(A')"'s
+# P(not A) = 1 - P(A) and (a)'s 0.12
+a_ev, b_ev = sym19['d'].split(' given ') if ' given ' in sym19['d'] else ('', '')
+cond19 = next((l.split(' = ', 1)[1] for l in given_home if l.startswith('P(A given B) = ')), '')
+pab19 = allof19('%s and %s' % (a_ev, b_ev)) if a_ev else None
+w19 = comp.replace('P(A)', dec(pz)) if comp and pz is not None and re.fullmatch(r'\(%s Z\)' % comp_word, b_ev) else ''
+p19d = val(cond19, {'P(A and B)': pab19, 'P(B)': num(w19)})
+check('Jun25 Q19(d) M1 A1: P(not Y given not Z) = P(not Y and not Z) %s P(not Z) = (0.27 + 0.3) %s (1 - 0.12) = 0.57 %s 0.88 ='
+      ' 57/88 = 0.6477, in [0.647, 0.65] (python: X only and outside, over everything outside Z)' % (DIV, DIV, DIV),
+      cond19 == 'P(A and B)%sP(B)' % DIV and pab19 == F('0.57') and w19 == '1 - 0.12' and p19d == F(57, 88)
+      and done19 and p19d == (venn['X'] + venn['']) / (1 - venn['YZ'] - venn['Z']) and 0.647 <= float(p19d) <= 0.65,
+      '-> %r %r %r %r' % (sym19['d'], pab19, w19, p19d))
+# (e): the Independent events row with P(Y), (a)'s P(Z), and all of Y and Z from (b)
+rule19 = next((l.split(' = ', 1)[1] for l in indep_home if l.startswith('P(A and B) = ')), '')
+not19 = any('not equal' in l and l.endswith('not independent') for l in indep_home)
+prod19 = val(rule19.replace(TIMES, '*'), {'P(A)': pY, 'P(B)': pz}) if rule19 else None
+joint19 = allof19('Y and Z')
+check('Jun25 Q19(e) M1 R1: P(Y) %s P(Z) = 0.38 %s 0.12 = 0.0456 not= P(Y and Z) = 0.07, so not independent (the row\'s words)'
+      % (TIMES, TIMES), prod19 == F('0.0456') and joint19 == F('0.07') and prod19 != joint19 and not19, '-> %r %r %r' % (rule19, prod19, joint19))
+# counting: 100 equally likely outcomes from the completed diagram (27, 11, 20, 7, 5, 30 in the six regions)
+pts = [set(r) for r, p in venn.items() for _ in range(int(p * 100))] if done19 else []
+cnt = lambda f: F(sum(bool(f(o)) for o in pts), len(pts)) if pts else None
+check('counting 100 outcomes from the diagram: P(X) = P(Y) = 38/100, P(X or Z) = 50/100, P(not (X or Y)) = 35/100, X and Z'
+      ' never together, as the question; (c) 18/100, (d) 57 of the 88 not in Z, (e) 38/100 x 12/100 not= 7/100',
+      len(pts) == 100 and cnt(lambda o: 'X' in o) == cnt(lambda o: 'Y' in o) == F(38, 100) and cnt(lambda o: o & {'X', 'Z'}) == F(1, 2)
+      and cnt(lambda o: not o & {'X', 'Y'}) == F(35, 100) and cnt(lambda o: {'X', 'Z'} <= o) == 0
+      and cnt(lambda o: {'X', 'Y'} <= o or {'Y', 'Z'} <= o) == pc19
+      and F(sum(not o & {'Y', 'Z'} for o in pts), sum('Z' not in o for o in pts)) == p19d
+      and cnt(lambda o: 'Y' in o) * cnt(lambda o: 'Z' in o) != cnt(lambda o: {'Y', 'Z'} <= o), '-> %r' % len(pts))
 print('passed %d of %d' % (passed, total))
