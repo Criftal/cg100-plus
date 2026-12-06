@@ -79,6 +79,11 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    diagrams as their dots read from the paper (page 20), r by python's statistics.correlation: the lines' sign rule matches
    every diagram, and 0.47 through the lines (r>0: rise; not near 1, so not in a line: scattered) picks the bottom right one,
    the mark scheme's B1 (python: the diagram whose r is nearest 0.47); Jun23 Q10 still from the same line (5.).
+20. Jun25 Q18(a) (X ~ N(5.7, 1.2^2), quartiles a and b: the interquartile range, no data): INTERQUART, IQR, QUARTILE EXE
+   show the 1-Variable row's lines with "IQR = Q3 - Q1" (OUTLIER, VARIANCE the same), also from HOME (INTERQUART, the row
+   first); + off: no row. Q18(a) from HOME: Normal's Find form gives a and b (P(X<x) = 0.25, and 1 - 0.25 = 0.75 by the
+   "1 = P(A) + P(A')" row) as python's NormalDist; the line's Q3 - Q1 (Q1 the lower, Q3 the upper quartile: the box plot
+   row's order) gives b - a = 1.6188, in the mark scheme's [1.6, 1.62], and 2(5.7 - a) agrees.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -164,8 +169,9 @@ TOT1, TOT2, TOT3 = "1 = P(A) + P(A')", 'A table of probabilities adds to 1,', "s
 HIST1, HIST1B, HIST1C = 'Histogram: frequency density', 'Used as the class widths differ', 'Long tail on the left: negative skew'
 HIST2, HIST2B, HIST2C = 'Histogram: number from a to b', '= total %s area a to b %s all area' % (TIMES, DIV), 'An estimate: exact values unknown'
 CPDF, MACL = 'cpdf()  Continuous pdf E, Var', 'Maclaurin  Expansions'
-# Jun25 Q17(b): the 1-Variable row's lines, the route to its Comment (sigma^2 and s^2 there)
-ONEVAR2, ONEVAR3 = 'Statistics: data in List 1, then', 'Results tab: TOOLS > Comment'
+# Jun25 Q17(b): the 1-Variable row's lines, the route to its Comment (sigma^2 and s^2 there); Jun25 Q18(a), written from the
+# mark scheme (b - a): the interquartile range of quartiles given without data
+ONEVAR2, ONEVAR3 = 'Statistics: data in List 1, Results:', 'TOOLS > Comment;  IQR = Q3 - Q1'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -268,7 +274,7 @@ POP = [
     ('EXCLUSIVE', [MUTEX, 'P(A and B) = 0', 'P(A or B) = P(A) + P(B)']),
     ('GIVEN', [GIVEN, 'P(A given B) = P(A and B)%sP(B)' % DIV, 'A, knowing that B has happened']),
     ('SIGNIFICANCE', [HYP, 'Statistics, Setup tab: top row >', 'Hypothesis Test']),
-    ('OUTLIER', [ONEVAR, 'Statistics: data in List 1, then', 'Results tab: TOOLS > Comment']),
+    ('OUTLIER', [ONEVAR, ONEVAR2, ONEVAR3]),
     ('NORMAL', [NORMAL, NRM2, NRM3]),                                                   # Jun22 Q11
     ('ASSUMPTION', [BINOM, 'Distribution > Binomial', 'Assumptions: TOOLS > Conditions']),
     ('QUOTA', [SAMP, 'Statistics, List Editor: TOOLS >', 'Sampling (the last row)']),
@@ -285,6 +291,7 @@ POP = [
     ('HISTOGRAM', [HIST1, HIST1B, HIST1C]), ('WIDTH', [HIST1, HIST1B, HIST1C]), ('GROUPED', [HIST2, HIST2B, HIST2C]),   # Jun25 Q16
     ('VARIANCE', [ONEVAR, ONEVAR2, ONEVAR3]), ('VARIANCES', [ONEVAR, ONEVAR2, ONEVAR3]),                                # Jun25 Q17(b)
     ('CORRELATION', [PMCC, PMCC2, PMCC3]), ('SCATTER', [PMCC, PMCC2, PMCC3]),                                          # Jun25 Q13
+    ('INTERQUARTILE', [ONEVAR, ONEVAR2, ONEVAR3]), ('IQR', [ONEVAR, ONEVAR2, ONEVAR3]), ('QUARTILE', [ONEVAR, ONEVAR2, ONEVAR3]),  # Jun25 Q18(a)
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -374,6 +381,12 @@ with ThreadPoolExecutor(16) as ex:
     sc_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SCATTER') + ' EXE'))
     co_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'CORRELATIO') + ' EXE'))
     off15 = said(run(SEARCH('SCATTER') + ' EXE', True))
+    # Jun25 Q18(a): the novice's keys, HOME CATALOG INTERQUART (the question's "interquartile range"; the 1-Variable row is
+    # first) EXE; then the quartiles from Normal's Find form (HOME 3 > Normal, TOOLS > Find x, P, mu or sigma), from HOME
+    iqr_home = said(run('HOME CATALOG ' + IQ + ' EXE'))
+    off16 = said(run(SEARCH('INTERQUARTILE') + ' EXE', True))
+    Q18K = 'HOME 3 DOWN OK TOOLS DOWN OK DOWN 0 DOT %s EXE DOWN 5 DOT 7 EXE 1 DOT 2 EXE NEXTTAB'
+    q18lo, q18hi = run(Q18K % '2 5'), run(Q18K % '7 5')
 
 for w, row, how in LIST:
     r = lists[w]
@@ -1075,4 +1088,31 @@ near = min(Q13, key=lambda k: abs(r13[k] - r))
 check('Jun25 Q13 B1: r = 0.47 > 0, so the points %s (%s); not near 1, so not %s: the %s one, %s (the mark scheme\'s box;'
       ' python: the diagram with r nearest 0.47 is %s, r = %.2f)' % (up, ' or '.join(rising), line_w, spread_w, pick, near, r13[near]),
       sorted(rising) == ['bottom right', 'top left'] and pick == near == 'bottom right', '-> %r %r' % (rising, pick))
+# 20. Jun25 Q18(a): "The cholesterol level, X, of an adult can be modelled by a normal distribution with mean 5.7 mmol/l and
+# standard deviation 1.2 mmol/l. The lower quartile of X is a and the upper quartile is b. It is given that P(X <= a) = 0.25
+# and P(X >= b) = 0.25. Find the interquartile range of X." M1 z = 0.67(45), A1 a in [4.89, 4.9] or b in [6.5, 6.51], M1 b - a
+# (or 2(5.7 - a), 2(b - 5.7)), A1 AWFW [1.6, 1.62]. Written by hand from the paper and the mark scheme; python's NormalDist
+check('Jun25 Q18(a) the novice\'s keys: HOME CATALOG INTERQUART lists the 1-Variable row first, EXE: its label and both lines,'
+      ' "%s" on the second' % ONEVAR3, iq_rows[:1] == [ONEVAR] and all(l in iqr_home for l in (ONEVAR, ONEVAR2, ONEVAR3)),
+      '-> %r %r' % (iq_rows, iqr_home))
+check('+ off: INTERQUART EXE draws no row or line', not any(n in t for t in off16 for n in (ONEVAR, ONEVAR2, ONEVAR3, 'IQR', 'Search')),
+      '-> %r' % off16)
+xval = lambda d: next((v for x1, y1, t in d for x2, y2, v in d if x1 == 36 and t == 'x' and x2 == 72 and y1 == y2), '')
+X18 = statistics.NormalDist(5.7, 1.2)
+a18, b18 = X18.inv_cdf(0.25), X18.inv_cdf(1 - 0.25)      # P(X >= b) = 0.25: P(X < b) = 1 - 0.25 (the complement row)
+sa, sb = xval(q18lo), xval(q18hi)
+check('Jun25 Q18(a) from HOME: Normal\'s Find form, P(X<x) = 0.25 and 0.75, gives x=%s and x=%s (python NormalDist.inv_cdf to'
+      ' 8 significant figures: %.8g, %.8g; the mark scheme\'s a in [4.89, 4.9], b in [6.5, 6.51])' % (sa, sb, a18, b18),
+      sa == '%.8g' % a18 and sb == '%.8g' % b18 and 4.89 <= a18 <= 4.9 and 6.5 <= b18 <= 6.51, '-> %r %r' % (sa, sb))
+# what the student writes from the line: "IQR = Q3 - Q1", Q1 the lower and Q3 the upper quartile (the box plot row's label
+# names them in order: min, Q1, Med, Q3, max), so with the question's names IQR = b - a
+m = re.search(r'IQR = (Q\d) - (Q\d)', ' '.join(iqr_home))
+order = re.findall(r'Q\d', BOXP)
+quart = dict(zip(order, (a18, b18)))
+try: iqr18 = float(sb) - float(sa) if m and m.groups() == ('Q3', 'Q1') and order == ['Q1', 'Q3'] else 0
+except ValueError: iqr18 = 0
+check('Jun25 Q18(a) M1 A1: the line\'s IQR = Q3 - Q1 with Q3 = b = %s, Q1 = a = %s gives %.7f, in [1.6, 1.62] (python: %.7f; the'
+      ' mark scheme\'s 2(5.7 - a) = %.7f the same)' % (sb, sa, iqr18, quart.get('Q3', 0) - quart.get('Q1', 0), 2 * (5.7 - a18)),
+      1.6 <= iqr18 <= 1.62 and abs(iqr18 - (b18 - a18)) < 1e-6 and abs((b18 - a18) - 2 * (5.7 - a18)) < 1e-9,
+      '-> %r %r' % (m and m.groups(), order))
 print('passed %d of %d' % (passed, total))

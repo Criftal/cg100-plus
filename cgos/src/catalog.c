@@ -861,9 +861,11 @@ static cat_screen_t const screens[] = {
     { "Hypothesis Test", "significance level evidence investigate", SC_TOPIC, 0, 0,
       "Statistics, Setup tab: top row >", "Hypothesis Test" },
     /* Jun25 Q17(b) "find the variance" of a data list: its Comment line gives sigma^2 and s^2. "variances" finds
-       VARIANCE too, above dtable() and cpdf() (help keys); VAR..VARIA already list the row by its label */
+       VARIANCE too, above dtable() and cpdf() (help keys); VAR..VARIA already list the row by its label.
+       Jun25 Q18(a): quartiles a, b of a Normal model and no data, so the Comment is out of reach: the line says
+       what the IQR is (b - a = 1.62). "Results" moves up a line to make room */
     { "Mean, SD, quartiles  1-Variable", "standard deviation variances median interquartile iqr outliers", SC_TOPIC, 0, 0,
-      "Statistics: data in List 1, then", "Results tab: TOOLS > Comment" },
+      "Statistics: data in List 1, Results:", "TOOLS > Comment;  IQR = Q3 - Q1" },
     /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one.
        Jun24 Q14(b): sigma, divide by n, as both mark schemes do (400 only; Jun22's 0.265 is root(2.81/40), /39 allowed).
        No "unbiased" key: that is Sxx/(n-1), and no room is left to say so */
