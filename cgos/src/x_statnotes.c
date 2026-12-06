@@ -76,6 +76,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     /* PG08 Normal */ \
     X(N_CONT,    "___ is continuous") \
     X(N_SYM,     "Symmetrical about " MU "=%1: mean = median") \
+    X(N_INFL,    "Points of inflection: %1 and %2, at " MU "-" SG " and " MU "+" SG " (the steepest points)") \
     X(N_2S,      "About 95% within 2" SG " of " MU ": %1 to %2") \
     X(N_3S,      "Nearly all within 3" SG " of " MU ": %1 to %2") \
     X(N_NEG,     MU "-3" SG "<0: P(X<0)=%1; not suitable if ___ cannot be negative") \
@@ -379,6 +380,8 @@ void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range
         say(HD_CHECK);
         say(N_CONT);
         setn(1, m, 10); say(N_SYM);
+        /* questions ask to label mu+sigma on a drawn curve: the mark schemes place it at the point of inflection */
+        setn(1, m - s, 6); setn(2, m + s, 6); say(N_INFL);
         setn(1, m - 2 * s, 6); setn(2, m + 2 * s, 6); say(N_2S);
         setn(1, m - 3 * s, 6); setn(2, m + 3 * s, 6); say(N_3S);
         if(s > 0 && m - 3 * s < 0) { setn(1, phi(-m / s), 4); say(N_NEG); }
