@@ -274,6 +274,8 @@ Assume (say it in context):
 5. Not Normal? Use a Wilcoxon test (median)
 Significance level:
 6. 10%: a 10% chance of rejecting H\xe5\xd0 when it is true (in error)
+If a different sample were used:
+7. Its \xc2 (sample mean) would likely be different, so the result could be different: a claim of the same result is not valid
 
 ## test-z2 (2-Sample Z)
 title: Assumptions
@@ -309,6 +311,20 @@ Assume (say it in context):
 4. Correlation does not show causation
 Significance level:
 5. 5%: a 5% chance of rejecting H\xe5\xd0 when it is true (in error)
+
+## test-z1-jun23q14c (a3 Jun23 Q14c)
+title: Assumptions
+top: 1-Sample Z Test
+Assume (say it in context):
+1. A random sample of ___
+2. \xe6Q known: \xe6Q=5200
+3. The population of ___ is Normal
+4. Or n large, so \xc2 is approximately Normal (Central Limit Theorem)
+5. Write 'population', not 'data'
+Significance level:
+6. 5%: a 5% chance of rejecting H\xe5\xd0 when it is true (in error)
+If a different sample were used:
+7. Its \xc2 (sample mean) would likely be different, so the result could be different: a claim of the same result is not valid
 
 ## com-outliers (a3 Nov21 Q13a(ii))
 title: Comment: 1-Variable
