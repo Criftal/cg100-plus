@@ -19,7 +19,7 @@ titletest 40 40
 toktest 547 547
 uxtest 513 513
 ux2test 134 134
-cqtest 397 397
+cqtest 398 398
 listtest 632 632
 cplxtest 2578 2578
 gt4test 109 109
