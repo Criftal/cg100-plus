@@ -16,7 +16,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 
 def lst(vals):
-    return ' '.join(' '.join('DOT' if c == '.' else 'NEG' if c == '-' else c for c in v) + ' EXE' for v in vals)
+    return ' '.join(' '.join('DOT' if c == '.' else 'MINUS' if c == '-' else c for c in v) + ' EXE' for v in vals)
 def digits(s):
     return ' '.join('DOT' if c == '.' else c for c in s)
 L = lst('12345678') + ' RIGHT ' + lst('24545789') + ' LEFT' + ' UP' * 8      # List 1, List 2 (as stattest2)
@@ -63,6 +63,10 @@ CASES = [
      '6 4 1 5 2 0 DIV 2 4 EXE 2 4 EXE NEXTTAB TOOLS DOWN OK', 'a3 Jun23 Q14c', None),
     # PG17 Comment
     ('com-outliers', 'stat', one_list(['1', '2', '3', '4', '5', '6', '7', '30']) + CALC1 + ' TOOLS 1 1', 'a3 Nov21 Q13a(ii)', None),
+    # the novice's keys from HOME (critique Jun23 Q15(a)(i)): IQR=Q3-Q1 is the line that lets the question's quartiles be used
+    ('com-iqr-jun23q15a', 'os', 'HOME RIGHT RIGHT RIGHT OK ' + lst(['950', '989', '1247', '1415', '1506', '1680', '1833', '2040'])
+     + ' NEXTTAB NEXTTAB TOOLS OK OK', 'a3 Jun23 Q15a(i)', None),
+    ('com-iqr-negq1', 'stat', one_list(['-5', '-3', '-2', '0', '1', '4', '6', '8']) + CALC1 + ' TOOLS 1 1', 'IQR=Q3-Q1, Q1<0 in brackets', None),
     ('com-remove0-nov21q13b', 'stat', one_list(['0', '140', '145', '150', '155', '160']) + CALC1 + ' TOOLS 1 2 0 EXE', 'a3 Nov21 Q13b', None),
     ('com-compare-jun22q18d', 'stat', two_lists(['1.55', '1.78', '2', '1.9', '1.6', '1.85'], ['1.82', '1.85', '1.8', '1.88', '1.79', '1.86']) + CALC2 + ' TOOLS 1 1', 'a3 Jun22 Q18d', None),
     ('com-corr-sqp10e', 'stat', L + CALC2 + ' TOOLS 1 2', 'a3 SQP Q10e', None),

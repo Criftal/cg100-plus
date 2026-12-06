@@ -341,7 +341,7 @@ title: Comment: 1-Variable
 top: n=8, \xc2=7.25, s=9.40744
 Centre, spread and shape:
 1. Mean 7.25, median 4.5
-2. s=9.40744, IQR=4
+2. s=9.40744, IQR=Q3-Q1=6.5-2.5=4
 3. Q3-Med=2, Med-Q1=2: roughly symmetrical
 Outliers, 1.5\xa9IQR from the quartiles:
 4. Q1-1.5\xa9IQR=\x873.5, Q3+1.5\xa9IQR=12.5
@@ -352,6 +352,36 @@ Outliers, 2 standard deviations:
 8. Check an outlier: remove it if an error, keep it if a real value
 9. Without 30: \xc2 7.25 to 4, s 9.40744 to 2.16025
 10. With outliers or skew, use the median and IQR
+
+## com-iqr-jun23q15a (a3 Jun23 Q15a(i))
+title: Comment: 1-Variable
+top: n=8, \xc2=1457.5, s=388.28
+Centre, spread and shape:
+1. Mean 1457.5, median 1460.5
+2. s=388.28, IQR=Q3-Q1=1756.5-1118=638.5
+3. Q3-Med=296, Med-Q1=342.5: roughly symmetrical
+Outliers, 1.5\xa9IQR from the quartiles:
+4. Q1-1.5\xa9IQR=160.25, Q3+1.5\xa9IQR=2714.25
+5. No outliers
+Outliers, 2 standard deviations:
+6. \xc2-2s=680.94, \xc2+2s=2234.06
+7. No outliers
+8. With outliers or skew, use the median and IQR
+
+## com-iqr-negq1 (IQR=Q3-Q1, Q1<0 in brackets)
+title: Comment: 1-Variable
+top: n=8, \xc2=1.125, s=4.54933
+Centre, spread and shape:
+1. Mean 1.125, median 0.5
+2. s=4.54933, IQR=Q3-Q1=5-(\x872.5)=7.5
+3. Q3-Med=4.5 > Med-Q1=3: positive skew
+Outliers, 1.5\xa9IQR from the quartiles:
+4. Q1-1.5\xa9IQR=\x8713.75, Q3+1.5\xa9IQR=16.25
+5. No outliers
+Outliers, 2 standard deviations:
+6. \xc2-2s=\x877.97367, \xc2+2s=10.2237
+7. No outliers
+8. With outliers or skew, use the median and IQR
 
 ## com-remove0-nov21q13b (a3 Nov21 Q13b)
 title: Comment: Remove a Value

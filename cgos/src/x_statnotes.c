@@ -130,7 +130,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     /* PG17 comments */ \
     X(HD_CENT,   "#Centre, spread and shape:") \
     X(C_CENT,    "Mean %1, median %2") \
-    X(C_SPREAD,  "s=%1, IQR=%2") \
+    X(C_SPREAD,  "s=%1, IQR=Q3-Q1=%3-%4=%2") \
     X(C_SKP,     "Q3-Med=%1 > Med-Q1=%2: positive skew") \
     X(C_SKN,     "Q3-Med=%1 < Med-Q1=%2: negative skew") \
     X(C_SKS,     "Q3-Med=%1, Med-Q1=%2: roughly symmetrical") \
@@ -563,7 +563,14 @@ static void describe(data_t *d, sm_one_t *o, sm_one_t *o2)
     snprintf(top, sizeof top, "n=%s, " XB "=%s, s=%s", slot[0], slot[1], slot[2]);
     say(HD_CENT);
     setn(1, o->mean, 6); setn(2, o->med, 6); say(C_CENT);
-    setn(1, o->ssd, 6); setn(2, iqr, 6); say(C_SPREAD);
+    /* the IQR's definition with this data's quartiles: a question giving its own quartiles needs it
+       (a negative Q1 in brackets, as a student writes it) */
+    char q1t[24];
+    ev_num_text(fabs(o->q1) < 1e-12 ? 0 : o->q1, 6, '\x87', q1t, sizeof q1t);
+    bool neg = q1t[0] == '\x87';
+    setn(1, o->ssd, 6); setn(2, iqr, 6); setn(3, o->q3, 6);
+    snprintf(slot[3], sizeof slot[3], "%s%s%s", neg ? "(" : "", q1t, neg ? ")" : "");
+    say(C_SPREAD);
     double up = o->q3 - o->med, dn = o->med - o->q1;
     setn(1, up, 6); setn(2, dn, 6);
     say(close_to(up, dn) ? C_SKS : up > dn ? C_SKP : C_SKN);
