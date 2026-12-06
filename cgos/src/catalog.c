@@ -890,8 +890,10 @@ static cat_screen_t const screens[] = {
        moment, coefficient, positive, negative: they lead to Paper 1/2 routes */
     { "Correlation r (pmcc)", "pmccscatter", SC_TOPIC, 0, 0,
       "r is -1 to 1 only; r>0: rise, r<0: fall", "Near 1 or -1: in a line; 0: scattered" },
+    /* Jun19 Q14(b): 14 with back trouble and 38 with stress among 50 teachers can't be exclusive. That turns on what
+       0 means: nobody in both (the counts row's "number in both"), so 14 + 38 = 52 people, more than the 50 */
     { "Mutually exclusive", "", SC_TOPIC, 0, 0,
-      "P(A and B) = 0", "P(A or B) = P(A) + P(B)" },
+      "P(A and B) = 0: none in both", "P(A or B) = P(A) + P(B)" },
     { "Conditional: P(A given B)", "", SC_TOPIC, 0, 0,
       "P(A given B) = P(A and B)\xb9P(B)", "A, knowing that B has happened" },
     /* Jun22 Q16(c), Q18(b)(iii). "Independent" in the label, not the keys: INDEPENDE lists this row first and
@@ -918,9 +920,12 @@ static cat_screen_t const screens[] = {
     /* Jun22 Q16(b)(i), (c): a table of counts gives no P(C) until it is divided by the total; with the Independent
        events row this makes 153/240 x 45/240 against 21/240. "both" names the table's "C and T" column.
        Jun25 Q19(b): on a Venn diagram P(X) is every number inside circle X (0.27 + 0.11 = 0.38): "all of A". Not
-       "whole circle": Jun22's "cat only" is one region (101, not 153); not "added up": on Jun22's table C is 153 */
+       "whole circle": Jun22's "cat only" is one region (101, not 153); not "added up": on Jun22's table C is 153.
+       Jun19 Q14: a teacher can have several issues or none, so the table adds to 114, not the 120 teachers (Jun22's to
+       386, not 240): the total counts everyone once. "number in" goes to make room (line 2 has none); "total" stays,
+       so a table or Venn of probabilities still takes 1 from the "1 = P(A) + P(A')" row */
     { "Probability from counts (table)", "chosen random total", SC_TOPIC, 0, 0,
-      "P(A) = number in all of A \xb9 total", "P(A and B) = number in both \xb9 total" },
+      "P(A) = all of A \xb9 total (everyone)", "P(A and B) = number in both \xb9 total" },
     /* Jun23 Q13: two coins, put back. "At least one" is 1 - none, "same type" is the two "both" cases added: with
        the Independent events row, 1 - 0.8 x 0.8 = 0.36 and 0.2 x 0.2 + 0.8 x 0.8 = 0.68. Keys: the phrases typed
        without spaces (search takes letters only). "1", and no "one" in the keys: ONE stays the "one-to-one" route

@@ -87,8 +87,8 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    "1 = P(A) + P(A')" row) as python's NormalDist; the line's Q3 - Q1 (Q1 the lower, Q3 the upper quartile: the box plot
    row's order) gives b - a = 1.6188, in the mark scheme's [1.6, 1.62], and 2(5.7 - a) agrees.
 21. Jun25 Q19 (a Venn diagram of probabilities: P(X) = P(Y) = 0.38, P(X u Z) = 0.5, P[(X u Y)'] = 0.35, X and Z mutually
-   exclusive; X only 0.27 and outside 0.3 printed): from HOME, MUTUALLY, GIVEN, INDEPENDE EXE and PROBABILIT EXE ("number in
-   all of A"), DOWN to "1 = P(A) + P(A')" EXE ("Probabilities (table, Venn) add to 1"); the symbols in the Venn row's words;
+   exclusive; X only 0.27 and outside 0.3 printed): from HOME, MUTUALLY, GIVEN, INDEPENDE EXE and PROBABILIT EXE ("all of A",
+   its total 1), DOWN to "1 = P(A) + P(A')" EXE ("Probabilities (table, Venn) add to 1"); the symbols in the Venn row's words;
    (a) 0.5 - 0.38 = 0.12; (b) each blank filled from a fact with one blank left ("all of" the event is its regions added):
    0.11, 0.2, 0.07, 0.05, every fact holds and the six add to 1; (c) 0.11 + 0.07 = 0.18; (d) 0.57 / (1 - 0.12) = 57/88;
    (e) 0.38 x 0.12 = 0.0456 not= 0.07, as the mark scheme and as counting 100 outcomes.
@@ -106,6 +106,13 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    P(X>=5) from Binomial (Tail (X>=) by its text, x 5, Numtrial 30, p 0.2) as python's 1 - P(X<=4) (math.comb); line 1's
    rule "and so on" for the question's 5 days, five factors typed in Calculate, gives 0.2291402504 as python with that p
    (0.2291402503 with the exact p), the mark scheme's 0.745^5 = 0.229.
+24. Jun19 Q14 (120 teachers, 50 / 40 / 30 by exercise level; a table of four health issues by level, where a teacher can
+   have several or none, so its cells add to 114 and the Low column to 65): from HOME, PROBABILIT EXE (the counts row: "total
+   (everyone)"), GIVEN EXE, MUTUALLY EXE ("P(A and B) = 0: none in both"); + off: no row. (a)(i) 10 / 120, (a)(ii)
+   (9 + 2 + 1) / 120, the total the stem's 120 teachers (a bare total read off the table would be 114); (a)(iii)
+   (38/120) / (50/120) = 38/50 with the stem's 50 (the Low column's 65 gives 38/65, M1 only); (b) none in both would need
+   14 + 38 = 52 of the 50 low-exercise teachers (14/50 + 38/50 = 26/25 > 1), as the mark scheme and as counting 120 teachers
+   built from the table (at least 2 of the 50 have both).
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -150,6 +157,8 @@ said = lambda d: [t for x, y, t in d]
 NORMAL, BINOM, HYP = 'Normal  Distribution', 'Binomial  Distribution', 'Hypothesis Test'
 ONEVAR, SAMP = 'Mean, SD, quartiles  1-Variable', 'Sampling methods'
 PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional: P(A given B)'
+# Jun19 Q14(b), written from the mark scheme (14 + 38 = 52 > 50): mutually exclusive means nobody in both
+MUTEX2, MUTEX3 = 'P(A and B) = 0: none in both', 'P(A or B) = P(A) + P(B)'
 # Jun23 Q10 (the bounds) and Jun25 Q13 (the sign and the spread), written from the mark schemes: -6/5 is outside -1 to 1;
 # r = 0.47 is the rising, scattered diagram
 PMCC2, PMCC3 = 'r is -1 to 1 only; r>0: rise, r<0: fall', 'Near 1 or -1: in a line; 0: scattered'
@@ -177,9 +186,10 @@ BOXP2, BOXP3 = 'Q3-Med > Med-Q1: positive skew', '<: negative skew, =: symmetric
 # Jun22 Q15(a), written from the mark scheme: the population is the group the sample is taken from, named by its list
 POPN, POPN2, POPN3 = 'Population (census: all of it)', 'Whole group the sample is from:', 'all ___ on the list (sampling frame)'
 # Jun22 Q16(b)(i), (c), written from the mark scheme: P = number / total (101/240; 153/240, 45/240, 21/240); Jun25 Q19(b):
-# P(X) is every number inside circle X (0.27 + 0.11 = 0.38)
+# P(X) is every number inside circle X (0.27 + 0.11 = 0.38); Jun19 Q14 (10/120, 12/120): the total counts everyone once, the
+# question's 120 teachers, not the 114 the table's cells add to
 PCNT, DTABLE = 'Probability from counts (table)', 'dtable()  Discrete Table E, Var'
-PCNT2, PCNT3 = 'P(A) = number in all of A %s total' % DIV, 'P(A and B) = number in both %s total' % DIV
+PCNT2, PCNT3 = 'P(A) = all of A %s total (everyone)' % DIV, 'P(A and B) = number in both %s total' % DIV
 # Jun23 Q13, written from the mark scheme: at least one = 1 - none (1 - 0.8 x 0.8); same type = both bronze + both silver
 ALO, LEASTN, INVERSE = 'At least 1, same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
 ALO2, ALO3 = 'P(at least one A) = 1 - P(no A)', 'Same type: P(both A) + P(both B)'
@@ -314,7 +324,7 @@ LIST = [
 # 2. (word, the row's popup lines after EXE)
 POP = [
     ('PMCC', [PMCC, PMCC2, PMCC3]),                                                     # Jun23 Q10, Jun25 Q13
-    ('EXCLUSIVE', [MUTEX, 'P(A and B) = 0', 'P(A or B) = P(A) + P(B)']),
+    ('EXCLUSIVE', [MUTEX, MUTEX2, MUTEX3]),
     ('GIVEN', [GIVEN, 'P(A given B) = P(A and B)%sP(B)' % DIV, 'A, knowing that B has happened']),
     ('SIGNIFICANCE', [HYP, 'Statistics, Setup tab: top row >', 'Hypothesis Test']),
     ('OUTLIER', [ONEVAR, ONEVAR2, ONEVAR3]),
@@ -464,6 +474,9 @@ with ThreadPoolExecutor(16) as ex:
     # 1's product typed in Calculate (HOME OK), one factor a day
     each_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'EACH') + ' EXE'))
     off18 = said(run(SEARCH('EACH') + ' EXE', True))
+    # Jun19 Q14: the novice's keys, HOME CATALOG PROBABILIT ("Find the probability"), GIVEN ("given that"), MUTUALLY ("mutually
+    # exclusive") EXE are prob_home, given_home and mutex_home
+    off19 = said(run(SEARCH('MUTUALLY') + ' EXE', True))
     sk_tails = [t for x, y, t in sorted(run('HOME 3 OK OK'), key=lambda r: r[1]) if y >= 60 and t.startswith('(') and t.endswith(')')]
     sk_tail = str(sk_tails.index('(X\x12)') + 1) if '(X\x12)' in sk_tails else '0'
     sk_res = bw_flat(run('HOME 3 OK OK %s DOWN DOWN 5 EXE 3 0 EXE 0 DOT 2 EXE NEXTTAB' % sk_tail))
@@ -511,7 +524,7 @@ tick = {'P(AuB)=P(A)xP(B)': all(P(A | B) == P(A) * P(B) for A, B in pairs),
         'P(AuB)=P(A)-P(B)': all(P(A | B) == P(A) - P(B) for A, B in pairs),
         'P(AnB)=0': all(P(A & B) == 0 for A, B in pairs), 'P(AnB)=1': all(P(A & B) == 1 for A, B in pairs)}
 check('Q11: of the four statements only P(AnB)=0 always holds, and the screen says it (n = and)',
-      [k for k in tick if tick[k]] == ['P(AnB)=0'] and 'P(A and B) = 0' in pops[1], repr(tick))
+      [k for k in tick if tick[k]] == ['P(AnB)=0'] and any(l.split(': ')[0] == 'P(A and B) = 0' for l in pops[1]), repr(tick))
 check('Q11: P(A or B) = P(A) + P(B) for every mutually exclusive pair',
       all(P(A | B) == P(A) + P(B) for A, B in pairs) and 'P(A or B) = P(A) + P(B)' in pops[1])
 # conditional: counting outcomes of A inside B gives P(A and B)/P(B), for every pair of events
@@ -760,12 +773,13 @@ stem = 'A sample of 240 households were asked which, if any, of the following an
 table = {'C': 153, 'D': 70, 'T': 45, 'C and D': 48, 'C and T': 21, 'D and T': 32, 'C, D and T': 17}
 diagram = {'C only': 101}                   # printed on the paper's Venn diagram
 total_n = int(re.search(r'sample of (\d+)', stem).group(1))
-# what the student writes from the screen's lines: 'P(..) = number in A / total' with the question's numbers put in
+# what the student writes from the screen's lines: 'P(..) = all of A / total' with the question's numbers put in; the total
+# (everyone) is the sample's 240 households
 got = pops[[w for w, _ in POP].index('PROBABILIT')]
 one = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A) = ')), '')
 two = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
 def write(rhs, number):                     # the line with the counts put in: '153 / 240'
-    return (rhs.replace('number in both', str(number)).replace('number in all of A', str(number)).replace('number in A', str(number))
+    return (rhs.replace(' (everyone)', '').replace('number in both', str(number)).replace('all of A', str(number))
             .replace('total', str(total_n)))
 value = lambda e: eval(re.sub(r'\d+', lambda m: 'Fraction(%s)' % m.group(0), e.replace(DIV, '/')), {'Fraction': Fraction})
 pc, pt, pct = write(one, table['C']), write(one, table['T']), write(two, table['C and T'])
@@ -789,7 +803,7 @@ check('Jun22 Q16(b)(i) B1: P(cat only) = 101 %s 240 = 0.4208, in the mark scheme
 regions = {'CDT': 17, 'CD': 31, 'CT': 4, 'DT': 15, 'C': 101, 'D': 7, 'T': 9, '': 56}
 homes = [set(k) for k, m in regions.items() for _ in range(m)]
 count = lambda *pets: sum(all(p in h for p in pets) for h in homes)
-check('counting 240 households: the table\'s C 153, T 45, C and T 21 are "number in A", "number in both"; cat only is 101',
+check('counting 240 households: the table\'s C 153, T 45, C and T 21 are "all of A", "number in both"; cat only is 101',
       len(homes) == total_n == 240 and (count('C'), count('T'), count('C', 'T')) == (table['C'], table['T'], table['C and T'])
       and sum(h == {'C'} for h in homes) == diagram['C only'] and all(count(*k.replace(' and ', '').replace(', ', '')) == v
       for k, v in table.items()), '-> %r' % ((count('C'), count('T'), count('C', 'T')),))
@@ -802,9 +816,9 @@ check('chosen at random: P by counting = the lines\' values (153/240, 45/240, 21
 # C, and on the mark scheme's Venn diagram C's four regions added; "cat only" is one region. Adding every column of the
 # table with a C in it would be wrong (239)
 allc = sum(m for k, m in regions.items() if 'C' in k)
-check('Jun22 Q16: "number in all of A" is one number on the table and the diagram: all of C = 101 + 31 + 4 + 17 = 153 = the'
+check('Jun22 Q16: "all of A" is one number on the table and the diagram: all of C = 101 + 31 + 4 + 17 = 153 = the'
       ' table\'s C (not 153 + 48 + 21 + 17 = 239), all of "cat only" = 101',
-      one == 'number in all of A %s total' % DIV and allc == table['C'] == 153 and regions['C'] == diagram['C only']
+      one == 'all of A %s total (everyone)' % DIV and allc == table['C'] == 153 and regions['C'] == diagram['C only']
       and sum(v for k, v in table.items() if 'C' in k) == 239, '-> %r %r' % (one, allc))
 
 # 13. Jun23 Q13: "There are two types of coins in a money box: 20% are bronze coins, 80% are silver coins. Craig takes out
@@ -925,7 +939,7 @@ inside = lambda e: {r for r in regions if truth(e, {k: k in r for k in 'ABC'})}
 pick = [i + 1 for i, d in enumerate(diagrams) if d == inside(q13)]
 check('Jun24 Q13 B1: in B and in A or C is shaded only on the third diagram (the mark scheme\'s bottom left box)',
       pick == [3] and inside(q13) == {'AB', 'BC', 'ABC'}, '-> %r %r' % (pick, sorted(inside(q13))))
-# Q18: the table's four cells, (in G, in H); a table of probabilities adds to 1, so "number in A / total" is the cells' sum
+# Q18: the table's four cells, (in G, in H); a table of probabilities adds to 1, so "all of A / total" is the cells' sum
 cells = {(True, True): Fraction('0.21'), (True, False): Fraction('0.18'), (False, True): Fraction('0.07'), (False, False): Fraction('0.54')}
 prob = lambda e: sum(p for (g, h), p in cells.items() if truth(e, {'G': g, 'H': h}))
 the = [k for k in cells if truth(q18b, {'G': k[0], 'H': k[1]})]
@@ -1004,7 +1018,7 @@ check('TABLE (from Calculate), DOWN to the row by its text, EXE: the same lines'
 check('PROBABILIT PGDOWN: leastn() is still listed, one row further down (6th: the row is 3rd)', prob_pg2[-1:] == [LEASTN] and TOT1 in prob_pg2,
       '-> %r' % prob_pg2)
 check('+ off: PROBABILIT DOWN DOWN EXE draws no row or line', not any(n in t for t in off11 for n in (TOT1, TOT2, TOT3, 'Search')), '-> %r' % off11)
-# what the student writes, from the lines as the screen says them: the counts row (#44) with the table's cells as "number in
+# what the student writes, from the lines as the screen says them: the counts row (#44) with the table's cells as "all of
 # A" and this row's total, this row's complement, the Venn row's words (14), the Conditional (#14) and Independent events
 # (#28) rows. The cells the words pick come from the table, as in 14
 m = re.match(r'Probabilities \(table, Venn\) add to (\d+),$', next((l for l in tot_home if l.startswith('Probabilities (')), ''))
@@ -1020,10 +1034,11 @@ dec = lambda p: '%.2f' % p                  # a cell or an answer as the student
 def number_in(e):                           # the cells the words pick, in the table's order, added: '(0.21 + 0.18)'
     ps = [dec(p) for (g, h), p in sorted(cells.items(), reverse=True) if truth(e, {'G': g, 'H': h})]
     return '(%s)' % ' + '.join(ps) if len(ps) > 1 else ps[0] if ps else '?'
-written = lambda rhs, e: (rhs.replace('number in both', number_in(e)).replace('number in all of A', number_in(e))
+# the total (everyone): every employee once, whose probabilities add to the row's 1
+written = lambda rhs, e: (rhs.replace(' (everyone)', '').replace('number in both', number_in(e)).replace('all of A', number_in(e))
                           .replace('total', str(tot))) if rhs and tot is not None else ''
 pg = written(one, 'G')
-check('Jun24 Q18(a)(i) B1: P(G) = number in all of G %s total = (0.21 + 0.18) %s 1 = 0.39, the total 1 read from the row (python: the'
+check('Jun24 Q18(a)(i) B1: P(G) = all of G %s total = (0.21 + 0.18) %s 1 = 0.39, the total 1 read from the row (python: the'
       ' four cells add to 1)' % (DIV, DIV), tot == 1 == sum(cells.values()) and pg == '(0.21 + 0.18) %s 1' % DIV
       and num(pg) == Fraction('0.39') == cells[(True, True)] + cells[(True, False)], '-> %r = %r' % (pg, num(pg)))
 # (a)(ii): (G n H)' in the Venn row's words is "(not (G and H))"; this row's "P(not A) = 1 - P(A)" with A = G and H, whose
@@ -1231,14 +1246,14 @@ check('Jun25 Q18(a) M1 A1: the line\'s IQR = Q3 - Q1 with Q3 = b = %s, Q1 = a = 
 # the mark scheme; the student's working below uses only what the screens say
 F = Fraction
 check('Jun25 Q19 the novice\'s keys: HOME CATALOG MUTUALLY, GIVEN, INDEPENDE EXE: the rows and their lines',
-      all(l in mutex_home for l in (MUTEX, 'P(A and B) = 0', 'P(A or B) = P(A) + P(B)'))
+      all(l in mutex_home for l in (MUTEX, MUTEX2, MUTEX3))
       and all(l in given_home for l in (GIVEN, 'P(A given B) = P(A and B)%sP(B)' % DIV)) and all(l in indep_home for l in (INDEP, INDEP2, INDEP3)),
       '-> %r %r %r' % (mutex_home, given_home, indep_home))
 one19 = next((l.split(' = ', 1)[1] for l in prob_home if l.startswith('P(A) = ')), '')
-allof = bool(re.fullmatch(r'number in all of A %s total' % DIV, one19))
+allof = bool(re.fullmatch(r'all of A %s total \(everyone\)' % DIV, one19))
 m = re.match(r'Probabilities \((.+)\) add to (\d+),$', next((l for l in tot_home if l.startswith('Probabilities (')), ''))
 kinds, tot19 = (m.group(1).split(', '), F(m.group(2))) if m else ([], None)
-check('Jun25 Q19 the novice\'s keys: HOME CATALOG PROBABILIT EXE: "P(A) = number in all of A %s total"; DOWN to "%s" (row %d) EXE:'
+check('Jun25 Q19 the novice\'s keys: HOME CATALOG PROBABILIT EXE: "P(A) = all of A %s total (everyone)"; DOWN to "%s" (row %d) EXE:'
       ' probabilities on a Venn diagram add to %s' % (DIV, TOT1, prob_rows.index(TOT1) + 1 if TOT1 in prob_rows else 0, tot19),
       allof and 'Venn' in kinds and tot19 == 1, '-> %r %r' % (prob_home, tot_home))
 sym19 = {k: say(v) for k, v in (('XuZ', 'X \u222a Z'), ('notXuY', "(X \u222a Y)'"), ('c', '(X \u2229 Y) \u222a (Y \u2229 Z)'), ('d', "Y' | Z'"))}
@@ -1348,4 +1363,77 @@ check('Jun19 Q13(c)(i) M1 A1F from HOME: line 1\'s rule "and so on" for the ques
       sk_days == 5 and sk_rule == 'P(A and B) = P(A) %s P(B)%s' % (TIMES, SOON) and sk_want is not None
       and sk_got[-1:] == ['%.10f' % sk_want] and round(float(sk_want), 3) == round(float((1 - sk_le4) ** 5), 3) == round(0.745 ** 5, 3) == 0.229,
       '-> %r %r %r' % (sk_rule, sk_typed, sk_got))
+# 24. Jun19 Q14: "A survey was conducted into the health of 120 teachers. The survey recorded whether or not they had
+# suffered from a range of four health issues in the past year. ... 50 teachers had a low exercise level, 40 teachers had a
+# medium exercise level and 30 teachers had a high exercise level." The table, by Low / Medium / High: back trouble 14, 7,
+# 10; stress 38, 14, 5; depression 9, 2, 1; headache/migraine 4, 5, 5 (a teacher can have several or none: the cells add to
+# 114, the Low column to 65). (a) "Find the probability that a randomly selected teacher: (i) suffers from back trouble and
+# has a high exercise level" B1 10/120; "(ii) suffers from depression" M1 9 + 2 + 1 = 12, A1 12/120; "(iii) suffers from
+# stress, given that they have a low exercise level" M1 38/x (39 <= x <= 119), A1 38/50. (b) "For teachers in the survey
+# with a low exercise level, explain why the events 'suffers from back trouble' and 'suffers from stress' are not mutually
+# exclusive": M1 14 + 38 = 52 or 14/50 + 38/50, R1 compared with 50 (or 1). Written by hand from the paper (page 18) and
+# the mark scheme; python Fractions
+q14 = ('A survey was conducted into the health of 120 teachers. 50 teachers had a low exercise level, 40 teachers had a'
+       ' medium exercise level and 30 teachers had a high exercise level.')
+q14n = int(re.search(r'health of (\d+) teachers', q14).group(1))
+q14lv = {lv: int(n) for n, lv in re.findall(r'(\d+) teachers had a (\w+) exercise level', q14)}
+LV14 = ('low', 'medium', 'high')
+q14t = {'Back trouble': (14, 7, 10), 'Stress': (38, 14, 5), 'Depression': (9, 2, 1), 'Headache/Migraine': (4, 5, 5)}
+cell14 = lambda issue, lv: q14t[issue][LV14.index(lv)]
+cells14, low14 = sum(sum(r) for r in q14t.values()), sum(cell14(i, 'low') for i in q14t)
+one14 = next((l.split(' = ', 1)[1] for l in prob_home if l.startswith('P(A) = ')), '')
+two14 = next((l.split(' = ', 1)[1] for l in prob_home if l.startswith('P(A and B) = ')), '')
+# the total the student divides by: "(everyone)" is every teacher in the survey once, the stem's 120; a bare "total" read off
+# the table is its cells added (114: the critique's risk)
+tot14 = q14n if one14.endswith('total (everyone)') else cells14
+put14 = lambda rhs, number: (rhs.replace(' (everyone)', '').replace('number in both', number).replace('all of A', number)
+                             .replace('total', str(tot14))) if rhs else ''
+w14a = put14(two14, str(cell14('Back trouble', 'high')))
+check('Jun19 Q14(a)(i) B1 from HOME (PROBABILIT EXE): back trouble and high exercise, line 2\'s number in both %s total = 10 %s 120'
+      ' = 1/12, the total line 1\'s "everyone": the stem\'s 120 teachers, not the 114 the cells add to (python)' % (DIV, DIV),
+      two14 == 'number in both %s total' % DIV and w14a == '10 %s 120' % DIV and num(w14a) == F(10, 120) == F(1, 12)
+      and cells14 == 114 != q14n == sum(q14lv.values()), '-> %r %r %r' % (one14, two14, w14a))
+w14b = put14(one14, '(%s)' % ' + '.join(str(v) for v in q14t['Depression']))
+check('Jun19 Q14(a)(ii) M1 A1: depression, line 1\'s all of A %s total = (9 + 2 + 1) %s 120 = 12/120 = 1/10 (the mark scheme\'s'
+      ' 9 + 2 + 1 = 12; python)' % (DIV, DIV), w14b == '(9 + 2 + 1) %s 120' % DIV and num(w14b) == F(12, 120) == F(1, 10),
+      '-> %r' % w14b)
+# (a)(iii): "given" -> the Conditional row; P(stress and low) from line 2, P(low) from line 1 with all of Low = the stem's
+# "50 teachers had a low exercise level" (judged: the rows don't say it; the Low column added is 65, 38/65 is M1 only)
+cond14 = next((l.split(' = ', 1)[1] for l in given_home if l.startswith('P(A given B) = ')), '')
+pab14, pb14 = num(put14(two14, str(cell14('Stress', 'low')))), num(put14(one14, str(q14lv['low'])))
+p14c = val(cond14, {'P(A and B)': pab14, 'P(B)': pb14})
+check('Jun19 Q14(a)(iii) M1 A1 from HOME (GIVEN EXE): P(stress and low) %s P(low) = (38 %s 120) %s (50 %s 120) = 38/50 = 0.76,'
+      ' the stem\'s 50 for all of Low (the column\'s 65 gives 38/65, M1 only: 38/x, 39 <= x <= 119)' % (DIV, DIV, DIV, DIV),
+      cond14 == 'P(A and B)%sP(B)' % DIV and (pab14, pb14) == (F(38, 120), F(50, 120)) and p14c == F(38, 50) == F(19, 25)
+      and low14 == 65 != q14lv['low'] and 39 <= 65 <= 119, '-> %r %r %r' % (cond14, (pab14, pb14), p14c))
+# (b): the Mutually exclusive row; "none in both" -> back or stress would be 14 + 38 different low-exercise teachers
+mx14 = next((l for l in mutex_home if l.startswith('P(A and B) = 0')), '')
+add14 = next((l.split(' = ', 1)[1] for l in mutex_home if l.startswith('P(A or B) = ')), '')
+none14 = mx14.endswith(': none in both')
+either14 = cell14('Back trouble', 'low') + cell14('Stress', 'low') - 0 if none14 else None
+pe14 = val(add14, {'P(A)': F(cell14('Back trouble', 'low'), q14lv['low']), 'P(B)': F(cell14('Stress', 'low'), q14lv['low'])})
+check('Jun19 Q14(b) M1 R1 from HOME (MUTUALLY EXE): "%s" -> back or stress would be 14 + 38 = 52 teachers, more than the 50'
+      ' with low exercise (line 2: 14/50 + 38/50 = 26/25 > 1), so some have both: not mutually exclusive (the mark scheme)' % mx14,
+      mx14 == MUTEX2 and add14 == 'P(A) + P(B)' and either14 == 52 > q14lv['low'] == 50 and pe14 == F(26, 25) > 1,
+      '-> %r %r %r' % (mutex_home, either14, pe14))
+# counting: 120 teachers built from the table, each level's issues handed out in turn (a teacher gets a second only when
+# every teacher of the level has one; Medium and High have teachers with none), one chosen at random
+staff14 = []
+for lv in LV14:
+    people = [set() for _ in range(q14lv[lv])]
+    for k, issue in enumerate(i for i in q14t for _ in range(cell14(i, lv))): people[k % len(people)].add(issue)
+    staff14 += [(lv, p) for p in people]
+c14 = lambda f: sum(bool(f(lv, p)) for lv, p in staff14)
+lows = [p for lv, p in staff14 if lv == 'low']
+check('counting 120 teachers from the table: back and high 10/120, depression 12/120, stress given low 38 of the 50 = the lines\''
+      ' values; the cells add to 114 and the Low column to 65, so the total is the people (120, 50), not the cells; in Low %d have'
+      ' back trouble and stress, and no way of giving 14 of 50 back trouble and 38 stress has none in both (at least 2)'
+      % sum({'Back trouble', 'Stress'} <= p for p in lows),
+      len(staff14) == q14n and all(c14(lambda lv, p, i=i, l=l: lv == l and i in p) == cell14(i, l) for i in q14t for l in LV14)
+      and F(c14(lambda lv, p: lv == 'high' and 'Back trouble' in p), q14n) == num(w14a)
+      and F(c14(lambda lv, p: 'Depression' in p), q14n) == num(w14b) and F(sum('Stress' in p for p in lows), len(lows)) == p14c
+      and sum(sum(1 for i in q14t if i in p) for lv, p in staff14) == 114 and sum(len(p) for p in lows) == 65
+      and sum({'Back trouble', 'Stress'} <= p for p in lows) > 0
+      and min(k for k in range(15) if 14 + 38 - k <= 50) == 52 - 50 == 2, '-> %r' % len(staff14))
+check('+ off: MUTUALLY EXE draws no row or line', not any(n in t for t in off19 for n in (MUTEX, MUTEX2, MUTEX3, 'Search')), '-> %r' % off19)
 print('passed %d of %d' % (passed, total))
