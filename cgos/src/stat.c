@@ -1273,7 +1273,10 @@ static char const *binom_run(void)
     add_text(t);
     add("Sig", b.actual);                           /* the actual significance level */
     add_text(b.reject ? "Reject H0" : "Do not reject H0");
-    add_text(b.reject ? "Evidence for H1" : "No evidence for H1");
+    /* G9: in context, as the 1-Proportion test's (stattests.c conclusion()): 21 cells a line */
+    char c[TC_MAX], ln[6][TC_W];
+    test_conclusion(c, sizeof c, b.reject, TC_PROP, tdata_tail == 1 ? '<' : tdata_tail == 2 ? '>' : '\x11', tlevel);
+    for(int i = 0, k = test_lines(c, 21, ln, 6); i < k; i++) add_text(ln[i]);
     add("x", x);
     add("n", n);
     return NULL;

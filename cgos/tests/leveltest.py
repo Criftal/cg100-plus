@@ -4,6 +4,10 @@ conclusion says which level it used. AQA 7357/3 Jun23: Q17 (binomial test, Level
 Q14(b) (1-Sample Z Test, 5%, "has changed") in one sitting, from HOME, with a SIM_STORE; the text drawn
 (SIM_TEXTLOG) after the novice's keys. Expected numbers from math.erf here, shown as Casio shows a result
 (9 significant digits, cut to 10 characters). Extras on; the vanilla cases set SIM_VANILLA=1.
+G9: the conclusion in the question's context (the R1 mark of every test): Jun23 Q14(b), Q17 and Jun22
+Q17, Q19 from HOME, the 1-Proportion and pmcc (LinearReg t) tests, binomtest()'s Working. The sentences
+are written here by hand from AQA's mark schemes; the decisions from p worked out here (math.erf,
+math.comb, Simpson's rule for t).
     python3 tests/leveltest.py [-v]"""
 import math, os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -44,6 +48,20 @@ def run(keys, vanilla=False):
     last = max([i for i, l in enumerate(err) if l.startswith('KEY ')] + [0])
     return [l.split(' ', 3)[3] for l in err[last + 1:] if l.startswith('TEXT ') and len(l.split(' ', 3)) == 4]
 
+def work(keys):
+    """the Working viewer's rows (WORK lines after its last WORKQ)"""
+    env = dict(os.environ, SIM_APP='os', SIM_TEXTLOG='1', SIM_SLOW='1')
+    for k in ('SIM_VANILLA', 'SIM_RAD', 'SIM_DEG'): env.pop(k, None)
+    d = tempfile.mkdtemp(prefix='lvl')
+    env['SIM_STORE'] = d
+    try:
+        r = subprocess.run([SIM] + keys.split(), env=env, capture_output=True, timeout=120)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    err = r.stderr.decode('latin-1').splitlines()
+    at = max([i for i, l in enumerate(err) if l.startswith('WORKQ ')] + [-1])
+    return [l[5:] for l in err[at + 1:] if l.startswith('WORK ')] if at >= 0 else []
+
 def has(*want): return lambda t: [w for w in want if w not in ' | '.join(t)]
 def lacks(*never): return lambda t: [n + ' (drawn)' for n in never if n in ' | '.join(t)]
 def before(a, b):           # the row a drawn, and the row b not above it (b further down, off the screen, is fine)
@@ -59,7 +77,7 @@ CASES = [
     ('Q14b Level 0.025: no bare p>Level', AFTER + ' NEXTTAB', False, lacks('p>Level', 'p<Level')),
     # the cursor is on Level after n: the student types the question's 5%
     ('Q14b Level 0.05 typed after n', AFTER + ' 0 DOT 0 5 EXE NEXTTAB', False,
-     has(ZS, PS, 'p=%s<0.05' % PS, 'Reject H0', 'Evidence for H1')),
+     has(ZS, PS, 'p=%s<0.05' % PS, 'Reject H0', 'Sufficient evidence')),
     # a fresh form: the default 0.05
     ('Q14b fresh: Level 0.05 on screen after n', FRESH, False, has('Level', '0.05')),
     ('Q14b fresh: conclusion at 0.05', FRESH + ' NEXTTAB', False, has('p=%s<0.05' % PS, 'Reject H0')),
@@ -72,8 +90,128 @@ CASES = [
     ('vanilla: Casio results there', FRESH + ' NEXTTAB', True, has(ZS, PS)),
 ]
 
+# ---- G9: the conclusion in context ----------------------------------------------------------------------
+# AQA's R1: "(in)sufficient evidence to suggest that the [context] has [changed / increased / decreased]",
+# never definite (Jun23 Q17: "Conclusion must not be definite"). The screen gives the sentence with ___ for
+# the question's words; 21 of the results font's 18 px cells fit left of the scroll bar.
+def phi(z): return 0.5 * (1 + math.erf(z / math.sqrt(2)))
+def bin_ge(x, n, p): return sum(math.comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(x, n + 1))
+def t_cdf(t, df):           # Simpson's rule on the t density from 0 to t
+    c = math.exp(math.lgamma((df + 1) / 2) - math.lgamma(df / 2)) / math.sqrt(df * math.pi)
+    f = lambda u: c * (1 + u * u / df) ** (-(df + 1) / 2)
+    m = 2000; h = t / m
+    return 0.5 + h / 3 * (f(0) + f(t) + sum((4 if i % 2 else 2) * f(i * h) for i in range(1, m)))
+def says(word, level, what, rel):
+    """the sentence, written out by hand from the mark schemes' wording (not from the C code)"""
+    tail = {'mean': 'that the mean ___ has %s', 'prop': 'that the proportion of ___ has %s'}
+    verb = {'!=': 'changed', '<': 'decreased', '>': 'increased'}[rel]
+    if what == 'corr':
+        rest = 'a %scorrelation between ___ and ___' % {'!=': '', '<': 'negative ', '>': 'positive '}[rel]
+    else: rest = tail[what] % verb
+    return '%s evidence at the %s%% level to suggest %s' % (word, level, rest)
+
+def concl(sentence, reject):
+    """the sentence's lines on screen, in order, right under the decision, each at most 21 characters"""
+    def test(t):
+        j = next((i for i, l in enumerate(t) if l.startswith(sentence.split(' ')[0] + ' ')), None)
+        if j is None: return ['no line starting %r' % sentence.split(' ')[0]]
+        k, got = j, ''
+        while k < len(t) and len(got) < len(sentence):
+            got = (got + ' ' + t[k]).strip(); k += 1
+        bad = [] if got == sentence else ['sentence %r' % got]
+        bad += ['line %r: %d characters' % (l, len(l)) for l in t[j:k] if len(l) > 21]
+        if j == 0 or t[j - 1] != ('Reject H0' if reject else 'Do not reject H0'): bad.append('decision above it')
+        bad += ['%r drawn' % w for w in ('Evidence for H1', 'No evidence for H1', 'prove', 'accept') if w in ' | '.join(t)]
+        return bad
+    return test
+
+# the four questions, the novice's keys from HOME (critiques jun23-B and jun22-B, on #2's H1 words and
+# #4's Level row), then DOWN until the whole sentence is on screen
+J23Q14B = ('HOME RIGHT RIGHT RIGHT OK NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE'
+           ' 6 4 1 5 2 0 DIV 2 4 EXE 2 4 EXE NEXTTAB')
+J23Q17 = Q17[:-len(' IDLE')]
+J22Q17 = ('HOME 4 NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN OK 3 DOWN 3 4 EXE 4 DOT 5 EXE 3 6 DOT 2 EXE 3 0 EXE'
+          ' 0 DOT 0 2 5 EXE NEXTTAB')
+J22Q19 = ('HOME 4 NEXTTAB OK DOWN DOWN OK DOWN OK UP OK DOWN OK 3 DOWN 0 DOT 4 2 EXE 1 8 EXE 3 5 EXE 0 DOT 1 EXE'
+          ' NEXTTAB')
+# p worked out here: Jun23 Q14(b) two-tailed z; Jun22 Q17 z=(36.2-34)/(4.5/sqrt 30); binomial tails by comb
+Z22 = (36.2 - 34) / (4.5 / math.sqrt(30))
+DEC = {'j23q14b': P2 <= 0.05, 'j23q17': bin_ge(21, 25, 0.7) <= 0.025, 'j22q17': 1 - phi(Z22) <= 0.025,
+       'j22q19': bin_ge(18, 35, 0.42) <= 0.1, 'j22q17<': phi(Z22) <= 0.025}
+assert DEC == {'j23q14b': True, 'j23q17': False, 'j22q17': True, 'j22q19': False, 'j22q17<': False}
+# Jun23 Q14(b) MS: "sufficient evidence to suggest that the mean daily mass of aluminium cans recycled has changed"
+S_J23Q14B = 'Sufficient evidence at the 5% level to suggest that the mean ___ has changed'
+# Jun23 Q17 MS: "insufficient evidence of an increase in the proportion of local businesses that made a profit ..."
+S_J23Q17 = 'Insufficient evidence at the 2.5% level to suggest that the proportion of ___ has increased'
+# Jun22 Q17 MS: "sufficient evidence to suggest that the mean working hours have increased"
+S_J22Q17 = 'Sufficient evidence at the 2.5% level to suggest that the mean ___ has increased'
+# Jun22 Q19 MS: "insufficient evidence to suggest an increase in the proportion of bank customers registered ..."
+S_J22Q19 = 'Insufficient evidence at the 10% level to suggest that the proportion of ___ has increased'
+assert (S_J23Q14B, S_J23Q17, S_J22Q17, S_J22Q19) == (says('Sufficient', 5, 'mean', '!='),
+       says('Insufficient', 2.5, 'prop', '>'), says('Sufficient', 2.5, 'mean', '>'), says('Insufficient', 10, 'prop', '>'))
+# filled with the question's words, each reads as its mark scheme's claim
+for s_, ctx, claim in ((S_J23Q14B, 'daily mass of aluminium cans recycled', 'mean daily mass of aluminium cans recycled has changed'),
+                       (S_J22Q17, 'working hours', 'mean working hours has increased'),
+                       (S_J23Q17, 'local businesses that made a profit in their first year',
+                        'proportion of local businesses that made a profit in their first year has increased'),
+                       (S_J22Q19, 'bank customers registered for an internet banking account',
+                        'proportion of bank customers registered for an internet banking account has increased')):
+    assert claim in s_.replace('___', ctx) and 'to suggest' in s_
+def b10(v): return ('%.10g' % v)[:10]           # the form's result: 10 significant digits, cut to 10 characters
+
+# pmcc through LinearReg t Test: x 1..6, y 2 4 5 4 6 7 (r and t worked out here)
+LX, LY = [1, 2, 3, 4, 5, 6], [2, 4, 5, 4, 6, 7]
+mx, my = sum(LX) / 6, sum(LY) / 6
+R = sum((a - mx) * (b - my) for a, b in zip(LX, LY)) / math.sqrt(sum((a - mx) ** 2 for a in LX) * sum((b - my) ** 2 for b in LY))
+TL = R * math.sqrt(4 / (1 - R * R))
+assert 2 * (1 - t_cdf(TL, 4)) <= 0.05 and 1 - t_cdf(TL, 4) <= 0.05 and not t_cdf(TL, 4) <= 0.05
+LR = ('HOME RIGHT RIGHT RIGHT OK 1 EXE 2 EXE 3 EXE 4 EXE 5 EXE 6 EXE RIGHT UP UP UP UP UP UP 2 EXE 4 EXE 5 EXE 4 EXE'
+      ' 6 EXE 7 EXE NEXTTAB OK DOWN DOWN OK DOWN OK 2 3')
+# 1-Proportion Z Test with Jun22 Q19's numbers (p from the Normal approximation, worked out here)
+P1Z = (18 / 35 - 0.42) / math.sqrt(0.42 * 0.58 / 35)
+assert not 1 - phi(P1Z) <= 0.1
+P1 = HT + ' DOWN OK 1 3 DOWN OK 3 DOWN 0 DOT 4 2 EXE 1 8 EXE 3 5 EXE 0 DOT 1 EXE NEXTTAB'
+# 2-Sample Z (Further Maths: kept as before): sigma 1 1, x-bar 5 and 4, n 10 10, z = 1/sqrt(0.2)
+assert 2 * (1 - phi(1 / math.sqrt(0.2))) <= 0.05
+Z2 = HT + ' DOWN OK 1 2 DOWN OK 2 DOWN DOWN 1 EXE 1 EXE 5 EXE 1 0 EXE 4 EXE 1 0 EXE NEXTTAB'
+# binomtest() typed (Jun23 Q17's search route): its Working's last row
+BTT = ('HOME OK SHIFT CATALOG MUL COS COMMA 8 COS EXP COS SQRT XTT 8 EXE 2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA'
+       ' 0 DOT 0 2 5 COMMA 3 EXE TOOLS DOWN DOWN DOWN DOWN OK')
+def last_work(want):
+    return lambda w: [] if w and w[-1] == want else ['last Working row %r' % (w[-1] if w else None)]
+
+D3, D4 = ' DOWN DOWN DOWN', ' DOWN DOWN DOWN DOWN'
+CASES += [
+    ('G9 Jun23 Q14(b) from HOME: z and p', J23Q14B, False, has(ZS, PS, 'p=%s<0.05' % PS)),
+    ('G9 Jun23 Q14(b) from HOME: in context, has changed', J23Q14B + D3, False, concl(S_J23Q14B, DEC['j23q14b'])),
+    ('G9 Jun23 Q17 from HOME: P(X>=21)', J23Q17, False, has(b10(bin_ge(21, 25, 0.7)), 'Do not reject H0')),
+    ('G9 Jun23 Q17 from HOME: in context, proportion increased', J23Q17 + D4, False, concl(S_J23Q17, DEC['j23q17'])),
+    ('G9 Jun22 Q17 from HOME: z', J22Q17, False, has(casio(Z22), '<0.025', 'Reject H0')),
+    ('G9 Jun22 Q17 from HOME: in context, mean increased', J22Q17 + D3, False, concl(S_J22Q17, DEC['j22q17'])),
+    ('G9 Jun22 Q19 from HOME: P(X>=18)', J22Q19, False, has(b10(bin_ge(18, 35, 0.42)), 'Do not reject H0')),
+    ('G9 Jun22 Q19 from HOME: in context, proportion increased', J22Q19 + D4, False, concl(S_J22Q19, DEC['j22q19'])),
+    # the other H1 signs: decreased (Jun22 Q17's numbers, mu < picked), changed (Jun23 Q17 left at p not equal)
+    ('G9 Z test, mu<: mean decreased', J22Q17.replace('OK 3 DOWN 3 4', 'OK 2 DOWN 3 4') + D3, False,
+     concl(says('Insufficient', 2.5, 'mean', '<'), DEC['j22q17<'])),
+    ('G9 binomial, H1 left at changed', J23Q17.replace(' OK 3 DOWN DOWN 2 1', ' DOWN DOWN 2 1') + D4, False,
+     concl(says('Insufficient', 2.5, 'prop', '!='), bin_ge(21, 25, 0.7) <= 0.025 / 2)),
+    ('G9 1-Proportion Z: proportion', P1 + ' PGDOWN PGDOWN', False, concl(says('Insufficient', 10, 'prop', '>'), 1 - phi(P1Z) <= 0.1)),
+    ('G9 pmcc (LinearReg t), not equal: a correlation', LR + ' NEXTTAB PGDOWN PGDOWN PGDOWN', False,
+     concl(says('Sufficient', 5, 'corr', '!='), 2 * (1 - t_cdf(TL, 4)) <= 0.05)),
+    ('G9 pmcc (LinearReg t), >: a positive correlation', LR + ' DOWN OK 3 NEXTTAB PGDOWN PGDOWN PGDOWN', False,
+     concl(says('Sufficient', 5, 'corr', '>'), 1 - t_cdf(TL, 4) <= 0.05)),
+    ('G9 pmcc (LinearReg t), <: a negative correlation', LR + ' DOWN OK 2 NEXTTAB PGDOWN PGDOWN PGDOWN', False,
+     concl(says('Insufficient', 5, 'corr', '<'), t_cdf(TL, 4) <= 0.05)),
+    ('G9 2-Sample Z (Further Maths): line as before', Z2 + ' PGDOWN PGDOWN', False, has('Reject H0', 'Evidence for H1')),
+    ('G9 binomtest() Working: in context', BTT, False, None),
+    ('G9 vanilla: no sentence on the Z results', J23Q14B + D3, True, lacks('evidence', 'suggest', '___')),
+]
+
 def go(c):
     name, keys, vanilla, test = c
+    if test is None:            # binomtest()'s Working
+        w = work(keys)
+        return name, last_work(S_J23Q17)(w), w
     t = run(keys, vanilla)
     return name, test(t) if t else ['nothing drawn'], t
 

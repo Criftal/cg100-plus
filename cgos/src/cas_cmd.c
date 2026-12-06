@@ -620,9 +620,12 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             snprintf(t, sizeof t, "Actual significance level: %s", a2);
             cas_work(t, 0);
             cas_work(br.reject ? "In the critical region: reject H0." : "Not in the critical region: do not reject H0.", 0);
-            snprintf(t, sizeof t, "There is %s evidence that p is %s %s", br.reject ? "sufficient" : "insufficient",
-                     tl == 1 ? "less than" : tl == 2 ? "greater than" : "different from", a1);
-            cas_work(t, 0);
+            /* G9: in context, the Binomial Test form's sentence, one Working row (the viewer wraps it):
+               a label holds 71 characters, the rest goes in the row's text */
+            char cc[TC_MAX], ln[2][TC_W];
+            test_conclusion(cc, sizeof cc, br.reject, TC_PROP, tl == 1 ? '<' : tl == 2 ? '>' : '\x11', v[3]);
+            if(test_lines(cc, 71, ln, 2) == 2) cas_work_text(ln[0], ln[1], NULL, 0);
+            else cas_work(ln[0], 0);
             /* the answer line: p and the critical region */
             ev_num_text(br.p, 5, '-', a2, sizeof a2);
             snprintf(t, sizeof t, "p=%s, CR: %s", a2, cr);

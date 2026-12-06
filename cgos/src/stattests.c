@@ -14,6 +14,7 @@
 #include "stattests.h"
 #include "x_statnotes.h"
 #include "matrix_ui.h"
+#include "binomtest.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -507,7 +508,7 @@ static void test_head(int kd, char const *name, st_test_t const *r, int dist, do
 }
 
 /* CG100+ (STH02): the conclusion at the Level, on the 1-sample tests */
-static void conclusion(double p)
+static void conclusion(int kd, double p)
 {
     if(!os_extras || !(tlevel > 0 && tlevel < 1)) return;
     /* issue 3: the level used, written out ("p=0.03564899<0.05"); p as Casio's p line above */
@@ -517,7 +518,14 @@ static void conclusion(double p)
     snprintf(t, sizeof t, "p=%s%c%s", pt, p <= tlevel ? '<' : '>', lt);
     stat_line("", 0, t);
     stat_line("", 0, p <= tlevel ? "Reject H0" : "Do not reject H0");
-    stat_line("", 0, p <= tlevel ? "Evidence for H1" : "No evidence for H1");
+    /* G9: in context (the R1 mark) for AQA A-level's tests: mean, proportion, pmcc. The 2-sample, F
+       and chi-squared tests are Further Maths (PLAN: AQA A-level only): their line stays as it was */
+    int what = kd == SK_Z1 || kd == SK_T1 ? TC_MEAN : kd == SK_P1 ? TC_PROP : kd == SK_LR ? TC_CORR : -1;
+    if(what < 0) { stat_line("", 0, p <= tlevel ? "Evidence for H1" : "No evidence for H1"); return; }
+    char c[TC_MAX], ln[6][TC_W];
+    test_conclusion(c, sizeof c, p <= tlevel, what, rel_char(), tlevel);
+    /* 21 of the results font's 18 px cells fit left of the scroll bar */
+    for(int i = 0, n = test_lines(c, 21, ln, 6); i < n; i++) stat_line("", 0, ln[i]);
 }
 
 /* writes v to a list; false: no memory */
@@ -697,7 +705,7 @@ static void hyp_lines(int kd)
     }
     stat_line("", 0, a);
     stat_line("", 0, b);
-    if(kd != SK_Z1 && kd != SK_T1 && isfinite(last_p)) conclusion(last_p);
+    if(kd != SK_Z1 && kd != SK_T1 && isfinite(last_p)) conclusion(kd, last_p);
 }
 
 static char const *test_(int kd);
@@ -805,7 +813,7 @@ static char const *test_(int kd)
     else test_head(kd, "z", &r, SD_Z, 0, 0);
     switch(kd) {
     case SK_Z1: case SK_T1:
-        conclusion(r.p);
+        conclusion(kd, r.p);
         num_line(XB, mean[0]);
         if(!by_values || kd == SK_T1) num_line("sx", sx[0]);
         num_line("n", num[0]);
