@@ -159,6 +159,10 @@ struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
 /* Calculate */
 os_next_t calc_run(void);
+/* CG100+: Calculate's search (SHIFT CATALOG) over the screen behind() draws, from HOME. True: the pick
+   was typed in Calculate's line (open Calculate to show it); false: nothing typed (a screen opened and
+   was left, a "say where" row, or BACK) */
+bool calc_search(void (*behind)(void));
 /* Settings saved by Calculate's Settings menu (CG100P.CFG): read at start-up */
 void calc_load_settings(void);
 /* System (System Manager + the CG100+ page) */

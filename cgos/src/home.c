@@ -14,6 +14,7 @@
    - page up selects the first visible app, or if already there the page
      before; page down the same with the last visible app;
    - an app's badge key (1-9, A-L) opens it directly.
+   CG100+ adds Calculate's search on CATALOG (+ on; calc_search, calc.c).
    CG100+ adds the other add-ins in storage as cells after E-CON5, the way
    Casio's HOME shows add-ins on models that have them: the add-in's own
    icon (its top 44 rows), its name below in the narrow font. Opening one
@@ -158,6 +159,18 @@ int home_run(void)
             static char const *const items[] = { "OK", "Cancel" };
             if(popup_ask("Exit CG100+?", items, 2, draw_screen) == 0)
                 return HOME_EXIT;
+            was = -1;
+            continue;
+        }
+        if(k == K_CATALOG && os_extras) {
+            /* G3 (CG100+): every question starts here, so the search does too. CATALOG and SHIFT
+               (SHIFT CATALOG, as in Calculate) do nothing on the OS's HOME. A command picked is
+               typed in Calculate's line and Calculate opens; anything else comes back here */
+            if(calc_search(draw_screen)) {
+                sel = 0;
+                keep_visible();
+                return 0;
+            }
             was = -1;
             continue;
         }

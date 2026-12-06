@@ -1919,6 +1919,28 @@ static int wait_key(void)
     }
 }
 
+/* G3 (CG100+): HOME's CATALOG key. The same catalog_search as SHIFT CATALOG below, into this line,
+   so a command lands with its cursor inside the brackets as it does here */
+bool calc_search(void (*behind)(void))
+{
+    if(!line) {
+        line = m2_new(NULL, 0, false);
+        cur.e = line;
+        cur.pos = 0;
+        hist_load();
+    }
+    expr_t *e0 = cur.e;
+    int p0 = cur.pos, n0 = cur.e->n;
+    bool was_fresh = ans_fresh && m2_empty(line);
+    catalog_behind = behind;
+    catalog_search(&cur);
+    if(catalog_go_home || (cur.e == e0 && cur.pos == p0 && cur.e->n == n0)) return false;
+    sel = -1;
+    tab = 0;                    /* the line, where the pick is */
+    hist_postfix_ans(was_fresh);
+    return true;
+}
+
 os_next_t calc_run(void)
 {
     if(!line) {

@@ -46,3 +46,4 @@ perf2test 48 48
 as2test 43 43
 wk1test 39 39
 searchtest 110 110
+homesearchtest 47 47

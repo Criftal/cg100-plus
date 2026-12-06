@@ -58,6 +58,9 @@ The calculator is slow and the simulator is not, so speed is measured as cost, n
   there. costtest's cost = instructions + copied pixels. If perf is not allowed (kernel.perf_event_paranoid > 2) the
   instruction count is 0 and costtest is of no use.
 - `SIM_APP=home` runs the HOME screen (src/home.c is in the simulator build now).
+- homesearchtest.py (G3, extras only): CATALOG on HOME (SHIFT CATALOG too) opens Calculate's search over HOME; each
+  kind of pick from HOME (command, form, form answer, "say where" row, BACK) against the same pick from Calculate,
+  read with SIM_TEXTLOG / SIM_MATHLOG and frame against frame; with SIM_VANILLA=1 CATALOG does nothing on HOME.
 - `SIM_SLOW=1`: no kept pictures, every key draws everything. `SIM_HASHLOG=file`: a line per run with the keys and a
   number made from the last frame (slowcheck.sh).
 - Before changing a popup, a menu loop or the graph: run costtest (no SLOWER), costtest --check, costtest --fuzz 300 and
