@@ -889,6 +889,10 @@ static cat_screen_t const screens[] = {
        says which group goes where; no "range" on the line: the mark scheme refuses a comparison that has it */
     { "Compare two groups", "comparison varied variation spread consistent average", SC_TOPIC, 0, 0,
       "Bigger mean: higher on average", "Bigger SD: more varied (spread)" },
+    /* Jun22 Q12: a box plot's shape, x_statnotes' skew rule (C_SKP, C_SKN, C_SKS) without the data. The label
+       names all five lines: told only Q1, Med, Q3, a novice can take them as the first three numbers */
+    { "Box plot: min, Q1, Med, Q3, max", "skewed skewness symmetrical whisker shape boxplot", SC_TOPIC, 0, 0,
+      "Q3-Med > Med-Q1: positive skew", "<: negative skew, =: symmetrical" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */

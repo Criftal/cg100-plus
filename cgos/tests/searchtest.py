@@ -19,6 +19,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 9. Jun22 Q11 (X ~ N(14, 0.35), circle the standard deviation): STANDARD, the Normal row (found by its text), EXE, from
    Calculate and from HOME (the novice's keys): the row lines N(mu, sigma^2) up with the question, so 0.35 is the
    variance, and its root(2nd) typed in Calculate gives 0.5916 -> 0.59 (the mark scheme's circle; python's sqrt).
+10. Jun22 Q12 (box plot 1, 4, 6, 17, 23; circle the shape): SKEWED, SYMMETRICA, BOX (and the novice's other words) list
+   the box plot row first, SKEW keeps vmeet() (Paper 1) second; EXE, also from HOME; the plot's five numbers put on the
+   label's five names and through its rule give 11 > 2, positive skew (the mark scheme's circle), a symmetric and a
+   negatively skewed plot give the other two, and the rule agrees with the exponential, its mirror and the Normal.
 Prints 'passed N of M'."""
 import math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -77,6 +81,9 @@ CMP2, CMP3 = 'Bigger mean: higher on average', 'Bigger SD: more varied (spread)'
 # Jun22 Q11, written from the question and mark scheme: in N(mu, sigma^2) the 2nd number is the variance, the SD its root
 NRM2 = 'N(%s, %s%s): %s = mean, %s%s = variance,' % (MU, SG, SQ2, MU, SG, SQ2)
 NRM3 = '%s = standard deviation = %s(2nd)' % (SG, ROOT)
+# Jun22 Q12, written from x_statnotes' skew rule and the mark scheme: the plot's five lines named, Q3-Med against Med-Q1
+BOXP, VMEET = 'Box plot: min, Q1, Med, Q3, max', 'vmeet()  Lines Meet?'
+BOXP2, BOXP3 = 'Q3-Med > Med-Q1: positive skew', '<: negative skew, =: symmetrical'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -104,6 +111,10 @@ LIST = [
     # Jun22 Q18(d): the novice's words and the mark scheme's; AVERAGE keeps meanval() one row down
     ('COMPARE', CMP, 'first'), ('COMPARISON', CMP, 'first'), ('SPREAD', CMP, 'first'), ('VARIED', CMP, 'first'),
     ('VARIATION', CMP, 'first'), ('CONSISTENT', CMP, 'first'), ('AVERAGE', CMP, 'first'), ('AVERAGE', MEANVAL, 'second'),
+    # Jun22 Q12: the question's words and the novice's; SKEW keeps vmeet() (Paper 1's skew lines) one row down
+    ('SKEWED', BOXP, 'first'), ('SKEWNESS', BOXP, 'first'), ('SYMMETRICA', BOXP, 'first'), ('BOX', BOXP, 'first'),
+    ('BOXPLOT', BOXP, 'first'), ('PLOT', BOXP, 'first'), ('SHAPE', BOXP, 'first'), ('WHISKER', BOXP, 'first'),
+    ('SKEW', BOXP, 'first'), ('SKEW', VMEET, 'second'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -122,6 +133,7 @@ POP = [
     ('ESTIMATE', [SUMS, SUMS2, SUMS3]), ('SUMMARISED', [SUMS, SUMS2, SUMS3]),           # Jun22 Q18(c)
     ('INDEPENDE', [INDEP, INDEP2, INDEP3]), ('BOTH', [INDEP, INDEP2, INDEP3]),          # Jun22 Q16(c), Q18(b)(iii)
     ('COMPARE', [CMP, CMP2, CMP3]), ('SPREAD', [CMP, CMP2, CMP3]), ('VARIED', [CMP, CMP2, CMP3]),   # Jun22 Q18(d)
+    ('SKEWED', [BOXP, BOXP2, BOXP3]), ('SYMMETRICA', [BOXP, BOXP2, BOXP3]), ('BOX', [BOXP, BOXP2, BOXP3]),   # Jun22 Q12
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -148,6 +160,9 @@ with ThreadPoolExecutor(16) as ex:
     std = said(run(SEARCH('STANDARD') + down(lists['STANDARD']) + ' EXE'))
     std_home = said(run('HOME CATALOG ' + STD + down(home_rows) + ' EXE'))
     off4 = said(run(SEARCH('STANDARD') + ' DOWN EXE', True))
+    # Jun22 Q12: the novice's keys, HOME CATALOG SKEWED (the row is the only one), EXE
+    skew_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SKEWED') + ' EXE'))
+    off5 = said(run(SEARCH('SKEWED') + ' EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -314,4 +329,48 @@ check('Jun22 Q11 B1: %s(0.35) typed in Calculate = %s = math.sqrt(0.35) -> 0.59,
 nd = statistics.NormalDist(14, math.sqrt(0.35))
 check('Jun22 Q11: 0.35 is the variance of N(14, 0.35), not its SD (an SD of 0.35 is a variance of 0.1225 -> the 0.12 circle)',
       math.isclose(nd.variance, 0.35) and round(nd.stdev, 2) == 0.59 and round(0.35 ** 2, 2) == 0.12 != 0.35)
+
+# 10. Jun22 Q12: box plot of minutes late, its lines labelled 1, 4, 6, 17, 23 (read from the paper's diagram, left to right);
+# circle negatively skewed / normal / positively skewed / symmetrical (mark scheme B1: positively skewed)
+check('Jun22 Q12 the novice\'s keys: HOME CATALOG SKEWED EXE: the box plot row and both lines',
+      all(l in skew_home for l in (BOXP, BOXP2, BOXP3)), '-> %r' % skew_home)
+check('+ off: SKEWED EXE draws no row or line', not any(n in t for t in off5 for n in (BOXP, BOXP2, BOXP3, 'Search')),
+      '-> %r' % off5)
+# what the student reads off the screen: the five names in the label, the rule 'A-B > C-D: word', then '<: word, =: word'
+got = pops[[w for w, _ in POP].index('SKEWED')]
+names = next((l.split(': ', 1)[1].split(', ') for l in got if l.startswith('Box plot: ')), [])
+m = next((re.match(r'(\w+)-(\w+) > (\w+)-(\w+): (.+)$', l) for l in got if re.match(r'\w+-\w+ > ', l)), None)
+diffs, word = (((m.group(1), m.group(2)), (m.group(3), m.group(4))), {'>': m.group(5)}) if m else ((), {})
+for l in got:
+    if l.startswith('<: '): word.update(p.split(': ', 1) for p in l.split(', '))
+def shape(plot, at=None):                   # the screen's rule on a plot's numbers, drawn left to right, named as the label
+    v = dict(zip(at or names, plot))
+    if len(diffs) != 2 or any(n not in v for d in diffs for n in d): return None
+    a, b = (v[d[0]] - v[d[1]] for d in diffs)
+    return word.get('>' if a > b else '<' if a < b else '=')
+check('Jun22 Q12: the label names the plot\'s five lines in the order drawn (min, Q1, Med, Q3, max), the rule Q3-Med vs Med-Q1',
+      names == ['min', 'Q1', 'Med', 'Q3', 'max'] and diffs == (('Q3', 'Med'), ('Med', 'Q1')), '-> %r %r' % (names, diffs))
+q12 = [1, 4, 6, 17, 23]
+check('Jun22 Q12 B1: 1, 4, 6, 17, 23 -> Q3-Med = 17-6 = 11 > Med-Q1 = 6-4 = 2: positive skew, the "positively skewed" circle',
+      17 - 6 == 11 > 6 - 4 == 2 and shape(q12) == 'positive skew', '-> %r' % shape(q12))
+# a novice told only "Q1, Med, Q3" could take the first three numbers: 6-4 = 2 < 4-1 = 3, the wrong circle
+check('Jun22 Q12: the rule on the first three numbers read as Q1, Med, Q3 gives 6-4 = 2 < 4-1 = 3, negative skew (why the label names all five)',
+      shape(q12[:3], ['Q1', 'Med', 'Q3']) == 'negative skew' and shape(q12) == 'positive skew', '-> %r' % shape(q12[:3], ['Q1', 'Med', 'Q3']))
+# the other two circles: a symmetric plot (box 5 to 11, median 8) and a negatively skewed one (median 18 near Q3 20)
+check('box plot 2, 5, 8, 11, 14: 11-8 = 3 = 8-5: symmetrical', shape([2, 5, 8, 11, 14]) == 'symmetrical',
+      '-> %r' % shape([2, 5, 8, 11, 14]))
+check('box plot 1, 10, 18, 20, 23: 20-18 = 2 < 18-10 = 8: negative skew', shape([1, 10, 18, 20, 23]) == 'negative skew',
+      '-> %r' % shape([1, 10, 18, 20, 23]))
+# the rule's direction against distributions whose skew is known: exponential (moment skewness +2: positive), its mirror
+# image (negative), the Normal (symmetrical); exact quartiles -ln(1-p), whiskers at the 1% and 99% points
+expq = lambda p: -math.log(1 - p)
+expo = [expq(p) for p in (0.01, 0.25, 0.5, 0.75, 0.99)]
+nd = statistics.NormalDist(14, 0.6)
+md = Fraction(nd.median)                    # exact: the Normal's points mirror about the median (inv_cdf's last digit aside)
+norm = [md + k * (Fraction(nd.inv_cdf(p)) - md) for k, p in ((-1, 0.99), (-1, 0.75), (0, 0.5), (1, 0.75), (1, 0.99))]
+check('exponential: Q3-Med = ln 2 > Med-Q1 = ln 1.5: positive skew; its mirror: negative skew; Normal: symmetrical',
+      math.isclose(expo[3] - expo[2], math.log(2)) and math.isclose(expo[2] - expo[1], math.log(1.5)) and
+      shape(expo) == 'positive skew' and shape([-x for x in reversed(expo)]) == 'negative skew' and
+      all(math.isclose(float(v), nd.inv_cdf(p)) for v, p in zip(norm, (0.01, 0.25, 0.5, 0.75, 0.99))) and shape(norm) == 'symmetrical',
+      '-> %r %r %r' % (shape(expo), shape([-x for x in reversed(expo)]), shape(norm)))
 print('passed %d of %d' % (passed, total))
