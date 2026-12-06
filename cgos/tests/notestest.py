@@ -7,8 +7,8 @@ checked by hand against the mark schemes named in each case (PAPER-COVERAGE PG08
 A case with a 'pre' part runs that first in the same SIM_STORE folder (Statistics' last data in
 Distribution). Then: with SIM_VANILLA=1 no Tools menu shows any of the five rows, and with the extras on
 each one does. Which Test? (AQA 7357's three tests only) also: its popup's rows, the routes its lines name
-followed on the form, the pmcc comparison for H1: rho<0 on one row, and no non-AQA test (K-S, Wilcoxon, Spearman)
-behind any of its choices. Sampling
+followed on the form, the pmcc comparison for H1: rho<0 on one row, the tail beside each H1 (1-tailed / 2-tailed),
+and no non-AQA test (K-S, Wilcoxon, Spearman) behind any of its choices. Sampling
 also: the words on the prompts of Systematic, Simple Random and Stratified, and nothing of them with the + off.
 
     tests/notestest.py [word ...] [-v]       -v: print every list
@@ -137,6 +137,10 @@ WT_CHECKS = [
     # Jun24 Q16 (H1: rho<0): the comparison with the critical value's sign, the A1's form (-0.45 < -0.2787), drawn whole
     # on one row of the list (a str: inside one string the last screen draws, wherever the rows fall; the log's \x escapes)
     ('wt-pmcc-rule-neg', WT + ' DOWN DOWN OK', r'r < -(critical value) for H\xe5\xd1: \xe6P<0,'),
+    # Jun19 Q15 (the table's 5% is under "1-tailed" 0.549 and under "2-tailed" 0.632; the B1 is 0.549): the tail beside
+    # each H1, each part drawn whole (a tuple: every part inside some string of the last screen, not cut at its "-");
+    # DOWN: one line on, as the novice reads on to rows 4-5
+    ('wt-pmcc-tails-jun19q15', WT + ' DOWN DOWN OK DOWN', ('negative (1-tailed),', 'positive (1-tailed),', 'correlation (2-tailed)')),
 ]
 
 # Sampling's prompts say which number is which (critique Jun22 Q15(b): Systematic's "N:" and "n:" were guessed), the
@@ -238,6 +242,7 @@ def main():
             seen = last_screen(run('os', keys, store), want is not WT_ROWS)
         if want is WT_ROWS: good = want[0] in seen and seen[seen.index(want[0]):] == want
         elif isinstance(want, str): good = any(want in s for s in seen)
+        elif isinstance(want, tuple): good = all(any(w in s for s in seen) for w in want)
         else: good = all(w in seen for w in want)
         if verbose: print(name, seen)
         if good: checks += 1

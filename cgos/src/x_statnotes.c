@@ -214,7 +214,9 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     /* the comparison as the mark scheme writes it (-0.45 < -0.2787), the sign per H1; no plus-minus glyph is drawn \
        anywhere, so "either"; a comma between the comparisons, where the viewer wraps first */ \
     X(W_RDEC,    "r < -(critical value) for " H1 ": " RHO "<0, r > critical value for " RHO ">0, either for " RHO NE "0, or p < level: reject " H0 ": " RHO "=0") \
-    X(W_RH1,     H1 ": " RHO "<0 if it says negative, " RHO ">0 positive, " RHO NE "0 any correlation") \
+    /* the tail beside each H1, the words of AQA's table rows (a 5% under 1-tailed and under 2-tailed, Jun19 Q15); \
+       each after a comma, as the viewer wraps before a "-" sooner than at a space ("(2" / "-tailed)") */ \
+    X(W_RH1,     H1 ": " RHO "<0 if it says negative (1-tailed), " RHO ">0 positive (1-tailed), " RHO NE "0 any correlation (2-tailed)") \
     /* binomtest.c test_conclusion(TC_CORR)'s words and stattests.c's Reject lines, so both routes \
        say the same: keep them in step (copied, so this file needs nothing of binomtest.c) */ \
     X(W_RYES,    "Reject " H0 ": Sufficient evidence at the __%% level to suggest a negative (positive) correlation between ___ and ___") \
