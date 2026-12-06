@@ -8,6 +8,10 @@ G9: the conclusion in the question's context (the R1 mark of every test): Jun23 
 Q17, Q19 from HOME, the 1-Proportion and pmcc (LinearReg t) tests, binomtest()'s Working. The sentences
 are written here by hand from AQA's mark schemes; the decisions from p worked out here (math.erf,
 math.comb, Simpson's rule for t).
+G10: the Binomial Test form's results also give both hypotheses (the B1: "H0: p = 0.42", "H1: p > 0.42") and
+the comparison (the M1: "0.169 > 0.10"): Jun23 Q17 and Jun22 Q19 from HOME, and the other H1 signs (half the
+level each side for p not equal). The whole result list is read row by row (DOWN to the end) and written
+here by hand; its numbers from math.comb.
     python3 tests/leveltest.py [-v]"""
 import math, os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -47,6 +51,34 @@ def run(keys, vanilla=False):
     err = r.stderr.decode('latin-1').splitlines()
     last = max([i for i, l in enumerate(err) if l.startswith('KEY ')] + [0])
     return [l.split(' ', 3)[3] for l in err[last + 1:] if l.startswith('TEXT ') and len(l.split(' ', 3)) == 4]
+
+def result_list(keys, downs=14):
+    """G10: every row of a Results list, top to bottom: the screen after keys, then one row more per DOWN
+    until DOWN no longer scrolls. A row is what is drawn on its line (y 48 to 168), left to right, joined:
+    " p  >0.42" -> "p>0.42". Also how many DOWNs it takes to see the last row."""
+    env = dict(os.environ, SIM_APP='os', SIM_TEXTLOG='1', SIM_SLOW='1')
+    for k in ('SIM_VANILLA', 'SIM_RAD', 'SIM_DEG'): env.pop(k, None)
+    d = tempfile.mkdtemp(prefix='lvl')
+    env['SIM_STORE'] = d
+    try:
+        r = subprocess.run([SIM] + (keys + ' DOWN' * downs).split(), env=env, capture_output=True, timeout=120)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    blocks, cur = [], None
+    for l in r.stderr.decode('latin-1').splitlines():
+        if l.startswith('KEY '): cur = []; blocks.append(cur)
+        elif l.startswith('TEXT ') and cur is not None and len(l.split(' ', 3)) == 4:
+            _, x, y, s = l.split(' ', 3)
+            if 48 <= int(y) <= 168: cur.append((int(y), int(x), s))
+    screens = [[''.join(s for _, _, s in sorted(b for b in blk if b[0] == y)) for y in sorted({b[0] for b in blk})]
+               for blk in blocks[-(downs + 1):]]
+    if not screens: return [], 0            # nothing drawn: the case fails, the suite goes on
+    rows = list(screens[0])
+    for i in range(1, len(screens)):
+        if screens[i] == screens[i - 1]: return rows, i - 1
+        if screens[i][:-1] != rows[i:i + len(screens[i]) - 1]: return rows + ['(scrolled wrong)'], i
+        rows.append(screens[i][-1])
+    return rows, downs
 
 def work(keys):
     """the Working viewer's rows (WORK lines after its last WORKQ)"""
@@ -180,20 +212,21 @@ BTT = ('HOME OK SHIFT CATALOG MUL COS COMMA 8 COS EXP COS SQRT XTT 8 EXE 2 1 COM
 def last_work(want):
     return lambda w: [] if w and w[-1] == want else ['last Working row %r' % (w[-1] if w else None)]
 
-D3, D4 = ' DOWN DOWN DOWN', ' DOWN DOWN DOWN DOWN'
+# G10: the binomial results have the comparison row above the decision, so their sentence is one row lower (D5)
+D3, D5 = ' DOWN DOWN DOWN', ' DOWN DOWN DOWN DOWN DOWN'
 CASES += [
     ('G9 Jun23 Q14(b) from HOME: z and p', J23Q14B, False, has(ZS, PS, 'p=%s<0.05' % PS)),
     ('G9 Jun23 Q14(b) from HOME: in context, has changed', J23Q14B + D3, False, concl(S_J23Q14B, DEC['j23q14b'])),
     ('G9 Jun23 Q17 from HOME: P(X>=21)', J23Q17, False, has(b10(bin_ge(21, 25, 0.7)), 'Do not reject H0')),
-    ('G9 Jun23 Q17 from HOME: in context, proportion increased', J23Q17 + D4, False, concl(S_J23Q17, DEC['j23q17'])),
+    ('G9 Jun23 Q17 from HOME: in context, proportion increased', J23Q17 + D5, False, concl(S_J23Q17, DEC['j23q17'])),
     ('G9 Jun22 Q17 from HOME: z', J22Q17, False, has(casio(Z22), '<0.025', 'Reject H0')),
     ('G9 Jun22 Q17 from HOME: in context, mean increased', J22Q17 + D3, False, concl(S_J22Q17, DEC['j22q17'])),
     ('G9 Jun22 Q19 from HOME: P(X>=18)', J22Q19, False, has(b10(bin_ge(18, 35, 0.42)), 'Do not reject H0')),
-    ('G9 Jun22 Q19 from HOME: in context, proportion increased', J22Q19 + D4, False, concl(S_J22Q19, DEC['j22q19'])),
+    ('G9 Jun22 Q19 from HOME: in context, proportion increased', J22Q19 + D5, False, concl(S_J22Q19, DEC['j22q19'])),
     # the other H1 signs: decreased (Jun22 Q17's numbers, mu < picked), changed (Jun23 Q17 left at p not equal)
     ('G9 Z test, mu<: mean decreased', J22Q17.replace('OK 3 DOWN 3 4', 'OK 2 DOWN 3 4') + D3, False,
      concl(says('Insufficient', 2.5, 'mean', '<'), DEC['j22q17<'])),
-    ('G9 binomial, H1 left at changed', J23Q17.replace(' OK 3 DOWN DOWN 2 1', ' DOWN DOWN 2 1') + D4, False,
+    ('G9 binomial, H1 left at changed', J23Q17.replace(' OK 3 DOWN DOWN 2 1', ' DOWN DOWN 2 1') + D5, False,
      concl(says('Insufficient', 2.5, 'prop', '!='), bin_ge(21, 25, 0.7) <= 0.025 / 2)),
     ('G9 1-Proportion Z: proportion', P1 + ' PGDOWN PGDOWN', False, concl(says('Insufficient', 10, 'prop', '>'), 1 - phi(P1Z) <= 0.1)),
     ('G9 pmcc (LinearReg t), not equal: a correlation', LR + ' NEXTTAB PGDOWN PGDOWN PGDOWN', False,
@@ -207,11 +240,80 @@ CASES += [
     ('G9 vanilla: no sentence on the Z results', J23Q14B + D3, True, lacks('evidence', 'suggest', '___')),
 ]
 
+# ---- G10: H0, H1 and the comparison on the Binomial Test form ----------------------------------------------
+# B1 (both MSs): "H0 : p = 0.42 / H1 : p > 0.42" (Jun22 Q19), "H0 : p = 0.7 / H1 : p > 0.7" (Jun23 Q17).
+# M1: "comparing their P(X >= 18) with 0.10" or the critical region with 18; typical "0.169 > 0.10" and
+# "0.0905 > 0.025". Two-tailed: each tail against half the level. Every row below is written by hand; the
+# numbers are checked here against sums of math.comb terms (and the MSs' ranges), the decisions too.
+def bin_le(x, n, p): return sum(math.comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(0, x + 1))
+def cr_hi(n, p, a): return min(c for c in range(n + 2) if c > n or bin_ge(c, n, p) <= a)       # X >= c
+def cr_lo(n, p, a): return max(c for c in range(-1, n + 1) if c < 0 or bin_le(c, n, p) <= a)   # X <= c
+def whole(rows, downs):
+    """the Results list, every row in order, and the DOWNs it takes to see the last one"""
+    def test(res):
+        got, n = res
+        bad = [] if got == rows else ['rows %r' % got]
+        return bad + ([] if n == downs else ['%d DOWNs to the last row, not %d' % (n, downs)])
+    test.rows = True
+    return test
+H0, H1 = 'H\\xe5\\xd0:p=', 'H\\xe5\\xd1:p'          # H with subscript 0 / 1 (Casio E5 D0, E5 D1), as the Z test's
+GE, LE, NE = '\\x12', '\\x10', '\\x11'
+# Jun22 Q19: B(35, 0.42), x 18, 10%, increase. MS: P(X>=18) in [0.168, 0.17], CR >= 19, 0.169 > 0.10
+assert '0.16863849' == b10(bin_ge(18, 35, 0.42)) and 0.168 <= bin_ge(18, 35, 0.42) <= 0.17
+assert cr_hi(35, 0.42, 0.1) == 19 and '0.09725689' == b10(bin_ge(19, 35, 0.42)) and not DEC['j22q19']
+R_J22Q19 = ['p>0.42', 'P(X' + GE + '18)=0.16863849', 'CR: X' + GE + '19', 'Sig=0.09725689',
+            '0.16863849>0.1', 'Do not reject H0',
+            'Insufficient evidence', 'at the 10% level to', 'suggest that the', 'proportion of ___ has', 'increased',
+            'x=18', 'n=35', H0 + '0.42', H1 + '>0.42']
+# Jun23 Q17: B(25, 0.7), x 21, 2.5%, increase. MS: P(X>=21) in [0.09, 0.091], CR >= 23, 0.0905 > 0.025
+assert '0.09047191' == b10(bin_ge(21, 25, 0.7)) and 0.09 <= bin_ge(21, 25, 0.7) <= 0.091
+assert cr_hi(25, 0.7, 0.025) == 23 and abs(bin_ge(23, 25, 0.7) - 8.9605e-3) < 5e-8 and not DEC['j23q17']
+R_J23Q17 = ['p>0.7', 'P(X' + GE + '21)=0.09047191', 'CR: X' + GE + '23', 'Sig=8.9605\\x0f\\x8703',
+            '0.09047191>0.025', 'Do not reject H0',
+            'Insufficient evidence', 'at the 2.5% level to', 'suggest that the', 'proportion of ___ has', 'increased',
+            'x=21', 'n=25', H0 + '0.7', H1 + '>0.7']
+# the other signs, on the Statistics form (Jun22 Q19's route, H1 picked 1 changed / 2 decreased):
+# B(25, 0.3), x 3, 5%: P(X<=3) = 0.0332 is under 0.05 but over half of it, so "decreased" rejects and
+# "changed" does not (each tail 0.025: CR X<=2 or X>=13). B(25, 0.7), x 23, changed: the upper tail rejects.
+def form(h1, p, x, n, lvl):
+    k = lambda v: ' '.join('DOT' if ch == '.' else ch for ch in v)
+    return ('HOME 4 NEXTTAB OK DOWN DOWN OK DOWN OK UP OK DOWN OK %d DOWN %s EXE %s EXE %s EXE %s EXE NEXTTAB'
+            % (h1, k(p), k(x), k(n), k(lvl)))
+P3 = bin_le(3, 25, 0.3)
+assert '0.03324051' == b10(P3) and 0.025 < P3 <= 0.05                         # half the level matters here
+assert (cr_lo(25, 0.3, 0.025), cr_hi(25, 0.3, 0.025), cr_lo(25, 0.3, 0.05)) == (2, 13, 3)
+assert '0.02643026' == b10(bin_le(2, 25, 0.3) + bin_ge(13, 25, 0.3))         # actual level, both tails
+R_NE_LO = ['p' + NE + '0.3', 'P(X' + LE + '3)=0.03324051', 'CR: X' + LE + '2 or X' + GE + '13', 'Sig=0.02643026',
+           '0.03324051>0.025', 'Do not reject H0',
+           'Insufficient evidence', 'at the 5% level to', 'suggest that the', 'proportion of ___ has', 'changed',
+           'x=3', 'n=25', H0 + '0.3', H1 + NE + '0.3']
+R_LT = ['p<0.3', 'P(X' + LE + '3)=0.03324051', 'CR: X' + LE + '3', 'Sig=0.03324051',
+        '0.03324051<0.05', 'Reject H0',
+        'Sufficient evidence', 'at the 5% level to', 'suggest that the', 'proportion of ___ has', 'decreased',
+        'x=3', 'n=25', H0 + '0.3', H1 + '<0.3']
+assert bin_ge(23, 25, 0.7) <= 0.025 and (cr_lo(25, 0.7, 0.025), cr_hi(25, 0.7, 0.025)) == (12, 23)
+assert '0.02643026' == b10(bin_le(12, 25, 0.7) + bin_ge(23, 25, 0.7))
+R_NE_HI = ['p' + NE + '0.7', 'P(X' + GE + '23)=8.9605\\x0f\\x8703', 'CR: X' + LE + '12 or X' + GE + '23', 'Sig=0.02643026',
+           '8.9605\\x0f\\x8703<0.025', 'Reject H0',
+           'Sufficient evidence', 'at the 5% level to', 'suggest that the', 'proportion of ___ has', 'changed',
+           'x=23', 'n=25', H0 + '0.7', H1 + NE + '0.7']
+CASES += [
+    ('G10 Jun22 Q19 from HOME: H0, H1 and 0.16863849>0.1, every row', J22Q19, False, whole(R_J22Q19, 9)),
+    ('G10 Jun23 Q17 from HOME (Distribution): H0, H1 and 0.09047191>0.025, every row', J23Q17, False, whole(R_J23Q17, 9)),
+    ('G10 Jun22 Q19: two PGDOWNs show H0 and H1', J22Q19 + ' PGDOWN PGDOWN', False, has(H0 + '0.42', H1 + '>0.42')),
+    ('G10 changed (p not equal), lower tail: half the level', form(1, '0.3', '3', '25', '0.05'), False, whole(R_NE_LO, 9)),
+    ('G10 decreased (p<): the whole level', form(2, '0.3', '3', '25', '0.05'), False, whole(R_LT, 9)),
+    ('G10 changed (p not equal), upper tail rejects', form(1, '0.7', '23', '25', '0.05'), False, whole(R_NE_HI, 9)),
+]
+
 def go(c):
     name, keys, vanilla, test = c
     if test is None:            # binomtest()'s Working
         w = work(keys)
         return name, last_work(S_J23Q17)(w), w
+    if getattr(test, 'rows', False):        # G10: the whole Results list
+        rows, n = result_list(keys)
+        return name, test((rows, n)), rows
     t = run(keys, vanilla)
     return name, test(t) if t else ['nothing drawn'], t
 

@@ -1259,9 +1259,10 @@ static char const *binom_run(void)
     free(w);
     if(!ok) return "Argument ERROR";
     out_title = "Binomial Test";
-    char t[40];
+    char t[40], pv[24], lv[24];
+    char rc = tdata_tail == 0 ? '\x11' : tdata_tail == 1 ? '<' : '>';
     add("p", bin_p);
-    if(nrl) rl[0].sign = tdata_tail == 0 ? '\x11' : tdata_tail == 1 ? '<' : '>';
+    if(nrl) rl[0].sign = rc;
     /* the tail probability of x, named: P(X\x12x) or P(X\x10x) (UX6; was "Prob") */
     bool upper = tdata_tail == 2 || (tdata_tail == 0 && !(x < n * bin_p));
     snprintf(t, sizeof t, "P(X%c%d)", upper ? '\x12' : '\x10', x);
@@ -1272,6 +1273,13 @@ static char const *binom_run(void)
     else snprintf(t, sizeof t, "CR: none");
     add_text(t);
     add("Sig", b.actual);                           /* the actual significance level */
+    /* G10: the comparison for the M1 ("0.169 > 0.10"), as the Z tests' "p=...<0.05": the P(X...)
+       value above against the level, half of it for p not equal. Its label stays on that row:
+       "P(X>=18)=" in front makes 22+ cells, past the 21 left of the scroll bar */
+    fit_text(b.p, 10, pv, sizeof pv);
+    fit_text(b.compare, 10, lv, sizeof lv);
+    snprintf(t, sizeof t, "%s%c%s", pv, !b.reject ? '>' : b.p < b.compare ? '<' : '\x10', lv);
+    add_text(t);
     add_text(b.reject ? "Reject H0" : "Do not reject H0");
     /* G9: in context, as the 1-Proportion test's (stattests.c conclusion()): 21 cells a line */
     char c[TC_MAX], ln[6][TC_W];
@@ -1279,6 +1287,12 @@ static char const *binom_run(void)
     for(int i = 0, k = test_lines(c, 21, ln, 6); i < k; i++) add_text(ln[i]);
     add("x", x);
     add("n", n);
+    /* G10: both hypotheses (the B1), last, as the Z/t tests write theirs (stattests.c hyp_lines) */
+    ev_num_text(bin_p, 10, NEG, pv, sizeof pv);
+    snprintf(t, sizeof t, "H\xe5\xd0:p=%s", pv);
+    add_text(t);
+    snprintf(t, sizeof t, "H\xe5\xd1:p%c%s", rc, pv);
+    add_text(t);
     return NULL;
 }
 
