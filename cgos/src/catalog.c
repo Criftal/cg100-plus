@@ -897,6 +897,10 @@ static cat_screen_t const screens[] = {
        question's list in it: the mark scheme needs "adults on the electoral register", not "adults in the town" */
     { "Population (census: all of it)", "frame", SC_TOPIC, 0, 0,
       "Whole group the sample is from:", "all ___ on the list (sampling frame)" },
+    /* Jun22 Q16(b)(i), (c): a table of counts gives no P(C) until it is divided by the total; with the Independent
+       events row this makes 153/240 x 45/240 against 21/240. "both" names the table's "C and T" column */
+    { "Probability from counts (table)", "chosen random total", SC_TOPIC, 0, 0,
+      "P(A) = number in A \xb9 total", "P(A and B) = number in both \xb9 total" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */

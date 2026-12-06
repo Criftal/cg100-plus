@@ -26,6 +26,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 11. Jun22 Q15(a) (every 100th adult on a town's electoral register; identify the population): POPULATION, CENSUS, FRAME
    list the population row first; EXE, also from HOME; the question's sample put into its line gives "all adults on the
    electoral register" (the mark scheme's B1 needs the register: "adults in the town" is B0).
+12. Jun22 Q16(b)(i), (c) (240 households, a table of counts; cat only; cat and tortoise independent?): PROBABILIT, CHOSEN,
+   TOTAL (and RANDOM, TABLE, COUNTS) list the counts row first, dtable() still listed; EXE, also from HOME; the table put
+   into its two lines and then into the Independent events row gives 153/1280 not= 7/80 (not independent) and 101/240,
+   as the mark scheme, and the same numbers come from counting 240 households built from the mark scheme's Venn regions.
 Prints 'passed N of M'."""
 import math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -89,6 +93,9 @@ BOXP, VMEET = 'Box plot: min, Q1, Med, Q3, max', 'vmeet()  Lines Meet?'
 BOXP2, BOXP3 = 'Q3-Med > Med-Q1: positive skew', '<: negative skew, =: symmetrical'
 # Jun22 Q15(a), written from the mark scheme: the population is the group the sample is taken from, named by its list
 POPN, POPN2, POPN3 = 'Population (census: all of it)', 'Whole group the sample is from:', 'all ___ on the list (sampling frame)'
+# Jun22 Q16(b)(i), (c), written from the mark scheme: P = number / total (101/240; 153/240, 45/240, 21/240)
+PCNT, DTABLE = 'Probability from counts (table)', 'dtable()  Discrete Table E, Var'
+PCNT2, PCNT3 = 'P(A) = number in A %s total' % DIV, 'P(A and B) = number in both %s total' % DIV
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -122,6 +129,11 @@ LIST = [
     ('SKEW', BOXP, 'first'), ('SKEW', VMEET, 'second'),
     # Jun22 Q15(a): the question's word and the two that go with it (a census takes all of it; the list is the frame)
     ('POPULATION', POPN, 'first'), ('CENSUS', POPN, 'first'), ('FRAME', POPN, 'first'), ('POP', POPN, 'first'),
+    # Jun22 Q16(b)(i), (c): the question's words; dtable() (a distribution's table) one row down, rth(), leastn(), cpdf() kept
+    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', DTABLE, 'second'), ('PROBABILIT', 'rth()  r-th Success on Trial n', 'listed'),
+    ('PROBABILIT', 'leastn()  Least n (At Least One)', 'listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
+    ('RANDOM', PCNT, 'first'), ('RANDOM', DTABLE, 'second'), ('RANDOM', 'cpdf()  Continuous pdf E, Var', 'listed'),
+    ('TABLE', PCNT, 'first'), ('TABLE', DTABLE, 'second'), ('COUNTS', PCNT, 'first'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -142,6 +154,7 @@ POP = [
     ('COMPARE', [CMP, CMP2, CMP3]), ('SPREAD', [CMP, CMP2, CMP3]), ('VARIED', [CMP, CMP2, CMP3]),   # Jun22 Q18(d)
     ('SKEWED', [BOXP, BOXP2, BOXP3]), ('SYMMETRICA', [BOXP, BOXP2, BOXP3]), ('BOX', [BOXP, BOXP2, BOXP3]),   # Jun22 Q12
     ('POPULATION', [POPN, POPN2, POPN3]), ('CENSUS', [POPN, POPN2, POPN3]), ('FRAME', [POPN, POPN2, POPN3]),   # Jun22 Q15(a)
+    ('PROBABILIT', [PCNT, PCNT2, PCNT3]), ('CHOSEN', [PCNT, PCNT2, PCNT3]), ('TOTAL', [PCNT, PCNT2, PCNT3]),   # Jun22 Q16
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -174,6 +187,9 @@ with ThreadPoolExecutor(16) as ex:
     # Jun22 Q15(a): the novice's keys, HOME CATALOG POPULATION, EXE
     pop_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'POPULATION') + ' EXE'))
     off6 = said(run(SEARCH('POPULATION') + ' EXE', True))
+    # Jun22 Q16: the novice's keys, HOME CATALOG PROBABILIT (from "Find the probability"), EXE
+    prob_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'PROBABILIT') + ' EXE'))
+    off7 = said(run(SEARCH('PROBABILIT') + ' EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -407,4 +423,55 @@ check('Jun22 Q15(a): "all adults in the town" (no list named) is B0; the line na
 got = pops[[w for w, _ in POP].index('CENSUS')]
 check('CENSUS EXE: a census is "all of it" and the population is the whole group (a sample is part of it)',
       any('census: all of it' in l for l in got) and any(l.startswith('Whole group') for l in got), '-> %r' % got)
+# 12. Jun22 Q16: "A sample of 240 households were asked which, if any, of the following animals they own as pets"; the
+# table: C 153, D 70, T 45, C and D 48, C and T 21, D and T 32, C, D and T 17. (b) "A household is chosen at random from
+# the sample. (i) Find the probability that the household owns a cat only." (the paper's Venn diagram prints 101 in the
+# cat-only region) (c) "Determine whether a household owning a cat and a household owning a tortoise are independent".
+# Mark scheme: (b)(i) B1 101/240, AWFW [0.42, 0.421]; (c) M1 153/240 x 45/240 = 153/1280, R1 21/240 not= 153/1280 so not
+# independent (all figures correct). Expected values written by hand from it.
+check('Jun22 Q16 the novice\'s keys: HOME CATALOG PROBABILIT EXE: the counts row and both lines',
+      all(l in prob_home for l in (PCNT, PCNT2, PCNT3)), '-> %r' % prob_home)
+check('+ off: PROBABILIT EXE draws no row or line', not any(n in t for t in off7 for n in (PCNT, PCNT2, PCNT3, 'Search')),
+      '-> %r' % off7)
+stem = 'A sample of 240 households were asked which, if any, of the following animals they own as pets'
+table = {'C': 153, 'D': 70, 'T': 45, 'C and D': 48, 'C and T': 21, 'D and T': 32, 'C, D and T': 17}
+diagram = {'C only': 101}                   # printed on the paper's Venn diagram
+total_n = int(re.search(r'sample of (\d+)', stem).group(1))
+# what the student writes from the screen's lines: 'P(..) = number in A / total' with the question's numbers put in
+got = pops[[w for w, _ in POP].index('PROBABILIT')]
+one = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A) = ')), '')
+two = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+def write(rhs, number):                     # the line with the counts put in: '153 / 240'
+    return rhs.replace('number in both', str(number)).replace('number in A', str(number)).replace('total', str(total_n))
+value = lambda e: eval(re.sub(r'\d+', lambda m: 'Fraction(%s)' % m.group(0), e.replace(DIV, '/')), {'Fraction': Fraction})
+pc, pt, pct = write(one, table['C']), write(one, table['T']), write(two, table['C and T'])
+check('Jun22 Q16(c): P(C) = 153 %s 240, P(T) = 45 %s 240 (line 2), P(C and T) = 21 %s 240 (line 3, the table\'s "C and T")'
+      % (DIV, DIV, DIV), (pc, pt, pct) == ('153 %s 240' % DIV, '45 %s 240' % DIV, '21 %s 240' % DIV), '-> %r' % ((pc, pt, pct),))
+# then the Independent events row (#28): P(A and B) = P(A) x P(B), "If not equal: not independent"
+got = pops[[w for w, _ in POP].index('INDEPENDE')]
+rule = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+said_not = any('not equal' in l and l.endswith('not independent') for l in got)
+prod = eval(rule.replace('P(A)', repr(value(pc))).replace('P(B)', repr(value(pt))).replace(TIMES, '*'), {'Fraction': Fraction}) if rule and one else None
+joint = value(pct) if two else None
+check('Jun22 Q16(c) M1: P(C) %s P(T) = 153/240 %s 45/240 = 153/1280 = 0.1195' % (TIMES, TIMES),
+      prod == Fraction(153, 1280) and round(float(prod), 4) == 0.1195, '-> %r' % prod)
+check('Jun22 Q16(c) R1: P(C and T) = 21/240 = 7/80 = 0.0875 not= 153/1280, so not independent (the row\'s words)',
+      joint == Fraction(7, 80) and float(joint) == 0.0875 and joint != prod and said_not, '-> %r %r' % (joint, prod))
+pco = write(one, diagram['C only'])
+check('Jun22 Q16(b)(i) B1: P(cat only) = 101 %s 240 = 0.4208, in the mark scheme\'s [0.42, 0.421]' % DIV,
+      pco == '101 %s 240' % DIV and value(pco) == Fraction(101, 240) and 0.42 <= float(value(pco)) <= 0.421, '-> %r' % pco)
+# counting: 240 households from the mark scheme's Venn regions (16(a): 17 in all three; 31, 4, 15 in two; 101, 7, 9 in
+# one; 56 none), each equally likely when one is chosen at random
+regions = {'CDT': 17, 'CD': 31, 'CT': 4, 'DT': 15, 'C': 101, 'D': 7, 'T': 9, '': 56}
+homes = [set(k) for k, m in regions.items() for _ in range(m)]
+count = lambda *pets: sum(all(p in h for p in pets) for h in homes)
+check('counting 240 households: the table\'s C 153, T 45, C and T 21 are "number in A", "number in both"; cat only is 101',
+      len(homes) == total_n == 240 and (count('C'), count('T'), count('C', 'T')) == (table['C'], table['T'], table['C and T'])
+      and sum(h == {'C'} for h in homes) == diagram['C only'] and all(count(*k.replace(' and ', '').replace(', ', '')) == v
+      for k, v in table.items()), '-> %r' % ((count('C'), count('T'), count('C', 'T')),))
+check('chosen at random: P by counting = the lines\' values (153/240, 45/240, 21/240, 101/240); the total is the 240'
+      ' households, not the table\'s sum 386', bool(one and two) and
+      (Fraction(count('C'), len(homes)), Fraction(count('T'), len(homes)), Fraction(count('C', 'T'), len(homes)),
+       Fraction(sum(h == {'C'} for h in homes), len(homes))) == (value(pc), value(pt), value(pct), value(pco))
+      and sum(table.values()) == 386 != total_n, '-> %r' % ((value(pc), value(pt), value(pct)),) if one and two else '')
 print('passed %d of %d' % (passed, total))
