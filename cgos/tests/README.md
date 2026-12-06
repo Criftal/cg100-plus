@@ -105,6 +105,9 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
     python3 cgos/tests/uxtest.py             UX1: the hint bar for every command and argument, arguments typed as (x,y) / [ ] / Vct A /
                                              side by side, Argument ERROR texts (uxtest_expected.txt), the SHIFT CATALOG search; frames in ux_frames/
     python3 cgos/tests/uxtest.py --update    write the frames and texts again (look at them first)
+    python3 cgos/tests/searchtest.py         G3a: Paper 3's words (correlation, mutually exclusive, normal, quartile, sampling,
+                                             significance ...) typed from HOME find their row first, its fact or route, and the
+                                             route's screen; words drawn (SIM_TEXTLOG), no frames
 
 ## UX2
 

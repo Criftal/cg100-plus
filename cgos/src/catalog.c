@@ -828,8 +828,10 @@ static int find_in(char const *s, int n, char const *q)
 }
 
 /* PFIX4: setup screens and hints found by topic words (not Catalog items): EXE opens the form (Formula
-   Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is */
-enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY };
+   Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is.
+   G3a: SC_TOPIC says where (or gives the fact) like SC_SAY, but is listed with the screens that open, ahead of
+   typed commands found only by a keyword (PLAN rule 2: SIGNIFICAN finds Hypothesis Test before binomtest()) */
+enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_TOPIC };
 typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; } cat_screen_t;
 static cat_screen_t const screens[] = {
     { "Arithmetic Series  Formula Solver", "arith arithmetic series sequence progression ap nth term sum", SC_FORM, XF_PURE, 0, 0, 0 },
@@ -855,6 +857,24 @@ static cat_screen_t const screens[] = {
     { "cot x = 1\xb9tan x", "cot cotangent", SC_TYPE, TOK_TAN, 0, 0, 0 },
     { "sec x = 1\xb9" "cos x", "sec secant", SC_TYPE, TOK_COS, 0, 0, 0 },
     { "cosec x = 1\xb9sin x", "cosec csc cosecant", SC_TYPE, TOK_SIN, 0, 0, 0 },
+    /* G3a: AQA Paper 3's words (no moment, product, coefficient, independent: Paper 1/2 and mechanics use them) */
+    { "Hypothesis Test", "significance level evidence investigate", SC_TOPIC, 0, 0,
+      "Statistics, Setup tab: top row >", "Hypothesis Test" },
+    { "Mean, SD, quartiles  1-Variable", "standard deviation median interquartile iqr outliers", SC_TOPIC, 0, 0,
+      "Statistics: data in List 1, then", "Results tab: TOOLS > Comment" },
+    { "Normal  Distribution", "normally distributed standard deviation", SC_TOPIC, 0, 0,
+      "Distribution > Normal: \xe6\x4b = mean,", "\xe6\x51 = standard deviation" },
+    { "Binomial  Distribution", "assumption", SC_TOPIC, 0, 0,
+      "Distribution > Binomial", "Assumptions: TOOLS > Conditions" },
+    { "Sampling methods", "sample quota stratified systematic opportunity cluster", SC_TOPIC, 0, 0,
+      "Statistics, List Editor: TOOLS >", "Sampling (the last row)" },
+    /* facts with no screen that shows them without data (Jun23 Q10, Q11) */
+    { "Correlation r (pmcc)", "", SC_TOPIC, 0, 0,
+      "r is always between -1 and 1;", "any other value is impossible" },
+    { "Mutually exclusive", "", SC_TOPIC, 0, 0,
+      "P(A and B) = 0", "P(A or B) = P(A) + P(B)" },
+    { "Conditional: P(A given B)", "", SC_TOPIC, 0, 0,
+      "P(A given B) = P(A and B)\xb9P(B)", "A, knowing that B has happened" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
@@ -888,7 +908,7 @@ static int search_fill(char const *q, uint16_t *found)
     for(int i = 0; i < CAT_ITEMS; i++)
         score[i] = (i >= cat_letter[27] && i < CAT_ALG_FIRST) ? 255 : *q ? search_score(i, q) : 0;
     for(int s = 0; s < SCORES; s++) {
-        /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
+        /* PFIX4: screens that open here (and G3a's topics) first; those that say where a screen is, after all of them */
         for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind != SC_SAY && s < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
         for(int pass = 0; pass < 2; pass++)
             for(int i = pass ? 0 : CAT_ALG_FIRST; i < (pass ? CAT_ALG_FIRST : CAT_ITEMS); i++)
