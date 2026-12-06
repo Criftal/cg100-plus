@@ -38,7 +38,8 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 14. Jun24 Q13 ((A u C) n B: which Venn diagram) and Q18(a)(ii), (iii) (a table of probabilities; P[(G n H)'], P(H | G')):
    VENN, UNION, COMPLEMENT, SYMBOLS list the symbols row first, PROBABILIT second (the counts row still first), EVENT
    second (Independent events first); INTERSECTI, NOT, NOTATION, SET (vmeet(), fnrange(): Paper 1/2) and REGION
-   (binomtest()) list what they did and never the row; EXE, also from HOME; it draws Casio's cap and cup (E6 C4, E6 C3); the
+   (binomtest()) list what they did and never the row, EVEN keeps nproof() second, COMPLETE compsq() and UNIT vmag() first;
+   EXE, also from HOME; it draws Casio's cap and cup (E6 C4, E6 C3); the
    questions' symbols turned into the screen's words pick the third diagram (the four written as their shaded regions)
    and give 1 - 0.21 = 0.79 and, with the Conditional row, 0.07/0.61 = 7/61, as the mark scheme and as counting 100.
 Prints 'passed N of M'."""
@@ -160,7 +161,8 @@ LIST = [
     ('VENN', VSYM, 'first'), ('UNION', VSYM, 'first'), ('COMPLEMENT', VSYM, 'first'), ('SYMBOL', VSYM, 'first'),
     ('SYMBOLS', VSYM, 'first'), ('PROBABILIT', VSYM, 'second'), ('EVENT', INDEP, 'first'), ('EVENT', VSYM, 'second'),
     ('EVENTS', VSYM, 'second'), ('INTERSECTI', VMEET, 'first'), ('NOT', FNRANGE, 'first'), ('NOTATION', FNRANGE, 'first'),
-    ('SET', FNRANGE, 'first'), ('REGION', BINOMT, 'first'),
+    ('SET', FNRANGE, 'first'), ('REGION', BINOMT, 'first'), ('EVEN', 'nproof()  Proof: Odd, Even, Multiple', 'second'),
+    ('COMPLETE', 'compsq()  Complete Square', 'first'), ('UNIT', 'vmag()  Magnitude, Unit Vector', 'first'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),

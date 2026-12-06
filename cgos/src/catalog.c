@@ -910,8 +910,9 @@ static cat_screen_t const screens[] = {
     /* Jun24 Q13, Q18(a): (A u C) n B, P[(G n H)'], P(H | G') give no word to search. Casio's own cap and cup (E6 C4,
        E6 C3), as the paper prints them; in words they lead to the counts and Conditional rows (0.79, 7/61). No
        intersection, not, set, notation (vmeet(), fnrange(): Paper 1/2) or region (binomtest()) in the keys, and no
-       shaded, diagram (Paper 1/2's area questions) */
-    { "\xe6\xc4 \xe6\xc3 ' |  Venn symbols", "union complement probability events", SC_TOPIC, 0, 0,
+       shaded, diagram (Paper 1/2's area questions). "events" only inside a word: EVENT finds it after Independent
+       events, and EVEN (Paper 1's odd/even proofs) keeps nproof() above it */
+    { "\xe6\xc4 \xe6\xc3 ' |  Venn symbols", "union complement probabilityevents", SC_TOPIC, 0, 0,
       "A\xe6\xc4" "B: A and B (both);  A\xe6\xc3" "B: A or B", "A': not A;  P(A|B): P(A given B)" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
