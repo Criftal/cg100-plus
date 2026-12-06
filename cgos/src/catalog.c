@@ -877,9 +877,12 @@ static cat_screen_t const screens[] = {
       "Distribution > Binomial", "Assumptions: TOOLS > Conditions" },
     { "Sampling methods", "sample quota stratified systematic opportunity cluster", SC_TOPIC, 0, 0,
       "Statistics, List Editor: TOOLS >", "Sampling (the last row)" },
-    /* facts with no screen that shows them without data (Jun23 Q10, Q11) */
-    { "Correlation r (pmcc)", "", SC_TOPIC, 0, 0,
-      "r is always between -1 and 1;", "any other value is impossible" },
+    /* facts with no screen that shows them without data (Jun23 Q10, Q11). Jun25 Q13: which scatter diagram has
+       r = 0.47 needs the sign (rising) and the size (not near 1: scattered), so both ends of the spread are named.
+       "scatter" only inside a word: SCATTER finds the row, SC and SCA keep vangle() first. No diagram, product,
+       moment, coefficient, positive, negative: they lead to Paper 1/2 routes */
+    { "Correlation r (pmcc)", "pmccscatter", SC_TOPIC, 0, 0,
+      "r is -1 to 1 only; r>0: rise, r<0: fall", "Near 1 or -1: in a line; 0: scattered" },
     { "Mutually exclusive", "", SC_TOPIC, 0, 0,
       "P(A and B) = 0", "P(A or B) = P(A) + P(B)" },
     { "Conditional: P(A given B)", "", SC_TOPIC, 0, 0,

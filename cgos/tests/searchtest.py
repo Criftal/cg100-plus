@@ -4,10 +4,12 @@
 Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), SHIFT CATALOG, the word's letters
 (no ALPHA; ten are kept). The words drawn are read from SIM_TEXTLOG (no frames, so no real-OS image needed):
 1. each exam word's row comes first (or is listed, or comes above a typed command), drawn in full;
-2. EXE on it: the fact (Q10 pmcc, Q11 mutually exclusive, conditional) or where the screen is;
+2. EXE on it: the fact (Q10 pmcc, now with what r looks like for Jun25 Q13; Q11 mutually exclusive, conditional) or
+   where the screen is;
 3. each route a row names, replayed from HOME: the screen is there;
 4. rows that were there keep their place (STATI, COMPOS, TANGENT, BINOMIAL); + off: no search;
-5. Q10's and Q11's answers worked out here (fractions, a small sample space) and found in what the screen says;
+5. Q10's and Q11's answers worked out here (fractions, a small sample space) and found in what the screen says (Q10:
+   the bounds read from "r is -1 to 1 only");
 6. Jun22 Q18(c), Jun24 Q14 (sums given, no data): the row's lines with the questions' numbers put in give the mark
    schemes' 1.73 and sqrt(2.81/40) = 0.265, and 2700 and 400 (sigma, divide by n: Jun24 takes 400 only), also typed in
    Calculate from HOME (the novice's keys: MEAN, the row); on random data they agree with python's statistics module
@@ -71,6 +73,12 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    keep their page; EXE, also from HOME (the novice's keys); + off: no row. Q17's eight values through the row's lines from
    HOME (Statistics, List 1, Results tab): n=8, mean 3, sigma x and sx as python's statistics gets them, whose squares are the
    mark scheme's 1.5 (divide by n) and 12/7 (AWRT 1.7); TOOLS > Comment then opens these data's Comment.
+19. Jun25 Q13 (r = 0.47: which of four scatter diagrams): SCATTER, SCAT, SCATT list the Correlation row first (No Match
+   before); SC and SCA keep vangle() first ("scatter" is only inside a key word), DIAGRAM, POSITIVE, NEGATIVE, PRODUCT,
+   MOMENT, COEFFICIEN (Paper 1/2 words) never list it; EXE, also from HOME (SCATTER, CORRELATIO); + off: no row. The four
+   diagrams as their dots read from the paper (page 20), r by python's statistics.correlation: the lines' sign rule matches
+   every diagram, and 0.47 through the lines (r>0: rise; not near 1, so not in a line: scattered) picks the bottom right one,
+   the mark scheme's B1 (python: the diagram whose r is nearest 0.47); Jun23 Q10 still from the same line (5.).
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -115,6 +123,10 @@ said = lambda d: [t for x, y, t in d]
 NORMAL, BINOM, HYP = 'Normal  Distribution', 'Binomial  Distribution', 'Hypothesis Test'
 ONEVAR, SAMP = 'Mean, SD, quartiles  1-Variable', 'Sampling methods'
 PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional: P(A given B)'
+# Jun23 Q10 (the bounds) and Jun25 Q13 (the sign and the spread), written from the mark schemes: -6/5 is outside -1 to 1;
+# r = 0.47 is the rising, scattered diagram
+PMCC2, PMCC3 = 'r is -1 to 1 only; r>0: rise, r<0: fall', 'Near 1 or -1: in a line; 0: scattered'
+VANGLE = 'vangle()  Angle Between Vectors'
 # Jun22 Q18(c), Jun24 Q14(b), written from the mark schemes: x-bar = sum x / n, sigma = root(Sxx / n), Sxx either form
 XB, SUMG, SQ2, ROOT = '\xc2', '\xe5\x51', '\xe5\xc2', '\x86'
 SUMS = 'Mean, SD from sums'
@@ -238,6 +250,13 @@ LIST = [
     ('VARIAN', DTABLE, 'second'), ('VARIANC', ONEVAR, 'first'), ('VARIANCES', ONEVAR, 'first'),
     ('VAR', ONEVAR, 'first'), ('VAR', CMP, 'second'), ('VAR', FREQT, 'third'), ('VARI', CMP, 'second'), ('VARIA', FREQT, 'third'),
     ('VARIABLE', ONEVAR, 'first'), ('VARIABLE', FREQT, 'second'), ('VARIED', ONEVAR, 'not listed'),
+    # Jun25 Q13: the question's word lists the Correlation row (CORRELATION, PMCC above); "scatter" is only inside a key word,
+    # so SC, SCA keep vangle() first. The other words of the question (Paper 1/2 routes) never list it, and keep their command
+    ('SCATTER', PMCC, 'first'), ('SCAT', PMCC, 'first'), ('SCATT', PMCC, 'first'), ('SC', VANGLE, 'first'),
+    ('SC', PMCC, 'not listed'), ('SCA', VANGLE, 'first'), ('SCA', VANGLE, PMCC), ('DIAGRAM', PMCC, 'not listed'),
+    ('POSITIVE', PMCC, 'not listed'), ('NEGATIVE', PMCC, 'not listed'), ('NEGATIVE', 'rth()  r-th Success on Trial n', 'first'),
+    ('PRODUCT', PMCC, 'not listed'), ('PRODUCT', VANGLE, 'first'), ('MOMENT', PMCC, 'not listed'),
+    ('COEFFICIEN', PMCC, 'not listed'), ('COEFFICIEN', BINTERM, 'first'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -245,7 +264,7 @@ LIST = [
 ]
 # 2. (word, the row's popup lines after EXE)
 POP = [
-    ('PMCC', [PMCC, 'r is always between -1 and 1;', 'any other value is impossible']),
+    ('PMCC', [PMCC, PMCC2, PMCC3]),                                                     # Jun23 Q10, Jun25 Q13
     ('EXCLUSIVE', [MUTEX, 'P(A and B) = 0', 'P(A or B) = P(A) + P(B)']),
     ('GIVEN', [GIVEN, 'P(A given B) = P(A and B)%sP(B)' % DIV, 'A, knowing that B has happened']),
     ('SIGNIFICANCE', [HYP, 'Statistics, Setup tab: top row >', 'Hypothesis Test']),
@@ -265,6 +284,7 @@ POP = [
     ('FREQUENCY', [FREQT, FREQT2, FREQT3]),                                                             # Jun24 Q12
     ('HISTOGRAM', [HIST1, HIST1B, HIST1C]), ('WIDTH', [HIST1, HIST1B, HIST1C]), ('GROUPED', [HIST2, HIST2B, HIST2C]),   # Jun25 Q16
     ('VARIANCE', [ONEVAR, ONEVAR2, ONEVAR3]), ('VARIANCES', [ONEVAR, ONEVAR2, ONEVAR3]),                                # Jun25 Q17(b)
+    ('CORRELATION', [PMCC, PMCC2, PMCC3]), ('SCATTER', [PMCC, PMCC2, PMCC3]),                                          # Jun25 Q13
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -350,6 +370,10 @@ with ThreadPoolExecutor(16) as ex:
     Q17K = 'HOME 4 ' + ' '.join(' '.join(str(x)) + ' EXE' for x in Q17) + ' NEXTTAB NEXTTAB'
     q17_res = run(Q17K)
     q17_com = said(run(Q17K + ' TOOLS OK OK'))
+    # Jun25 Q13: the novice's keys, HOME CATALOG SCATTER (the question's "scatter diagrams") and CORRELATIO EXE
+    sc_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SCATTER') + ' EXE'))
+    co_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'CORRELATIO') + ' EXE'))
+    off15 = said(run(SEARCH('SCATTER') + ' EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -371,7 +395,7 @@ check('+ off: COMPARE EXE draws no row or line', not any(n in t for t in off3 fo
 
 # 5. Q10: the options; the bounds read from the screen's line; only -6/5 (the mark scheme's answer) falls outside
 q10 = [Fraction(-6, 5), Fraction(-3, 5), Fraction(0), Fraction(1)]
-m = re.search(r'between (-?\d+) and (-?\d+)', ' '.join(pops[0]))
+m = re.search(r'r is (-?\d+) to (-?\d+) only', ' '.join(pops[0]))
 lo, hi = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
 check('Q10: the screen\'s rule leaves only -6/5 impossible', [v for v in q10 if not lo <= v <= hi] == [Fraction(-6, 5)],
       'bounds %r' % ((lo, hi),))
@@ -1003,4 +1027,52 @@ check('Jun25 Q17(b) B1: the variance is %sx%s = %.9g (%s n) or sx%s = %.9g (%s (
       and round(sq17[1], 1) == 1.7, '-> %r' % (sq17,))
 check('Jun25 Q17: TOOLS > Comment, as the row\'s line 3 says: the Comment of these eight values (n=8)',
       'Comment: 1-Variable' in q17_com and any(t.startswith('n=8,') for t in q17_com), '-> %r' % q17_com[:4])
+# 19. Jun25 Q13: "The variables A and B have a product moment correlation coefficient of 0.47. Identify which one of the scatter
+# diagrams shows the relationship between A and B." B1: the bottom right box. The dots' centres as read from the paper's page 20
+# (pdftoppm render, 1786 x 2526 px, each dark round blob inside a diagram's axes; y up), written down here by hand
+check('Jun25 Q13 the novice\'s keys: HOME CATALOG SCATTER EXE: the Correlation row and both lines',
+      all(l in sc_home for l in (PMCC, PMCC2, PMCC3)), '-> %r' % sc_home)
+check('Jun25 Q13 HOME CATALOG CORRELATIO EXE (the question\'s "correlation"): the same lines',
+      all(l in co_home for l in (PMCC, PMCC2, PMCC3)), '-> %r' % co_home)
+check('+ off: SCATTER EXE draws no row or line', not any(n in t for t in off15 for n in (PMCC, PMCC2, PMCC3, 'Search')),
+      '-> %r' % off15)
+Q13 = {
+    'top left': [(444, 1062), (458, 1041), (468, 1005), (476, 1022), (480, 1046), (485, 1004), (499, 985), (502, 1019), (515, 975),
+                 (522, 957), (529, 998), (533, 973), (544, 941), (550, 960), (566, 916), (572, 940), (587, 916), (590, 890),
+                 (600, 866), (623, 885)],
+    'top right': [(1129, 885), (1152, 866), (1162, 890), (1164, 916), (1180, 940), (1186, 916), (1202, 960), (1208, 941),
+                  (1219, 973), (1223, 998), (1230, 957), (1237, 976), (1250, 1019), (1253, 985), (1267, 1004), (1272, 1046),
+                  (1276, 1022), (1284, 1005), (1294, 1041), (1308, 1062)],
+    'bottom left': [(435, 1618), (471, 1688), (482, 1646), (482, 1604), (484, 1575), (508, 1702), (521, 1667), (536, 1611),
+                    (540, 1719), (543, 1645), (545, 1688), (555, 1761), (572, 1696), (573, 1651), (578, 1729), (602, 1681),
+                    (606, 1733), (611, 1761), (633, 1698), (646, 1741)],
+    'bottom right': [(1122, 1741), (1135, 1698), (1157, 1761), (1163, 1733), (1166, 1681), (1190, 1729), (1196, 1651), (1197, 1695),
+                     (1214, 1761), (1223, 1688), (1226, 1645), (1228, 1719), (1232, 1611), (1247, 1667), (1260, 1702), (1285, 1575),
+                     (1286, 1604), (1286, 1646), (1298, 1688), (1334, 1618)],
+}
+r13 = {k: statistics.correlation([x for x, y in p], [-y for x, y in p]) for k, p in Q13.items()}     # page y runs down
+slope13 = {k: statistics.linear_regression([x for x, y in p], [-y for x, y in p]).slope for k, p in Q13.items()}
+# what the student reads off the screen: "r>0: word, r<0: word" on line 2, "Near 1 or -1: words; 0: word" on line 3
+m2 = re.search(r'r>0: (\w+), r<0: (\w+)', ' '.join(sc_home))
+m3 = re.search(r'Near 1 or -1: ([\w ]+); 0: (\w+)', ' '.join(sc_home))
+up, down = m2.groups() if m2 else ('?', '?')
+line_w, spread_w = m3.groups() if m3 else ('?', '?')
+look = {k: up if slope13[k] > 0 else down for k in Q13}             # the diagram's direction in the screen's word
+check('Jun25 Q13: the lines\' sign rule fits all four diagrams (python r: %s): r>0 "%s" = the points rise, r<0 "%s" = they fall'
+      % (', '.join('%s %.2f' % (k, r13[k]) for k in Q13), up, down),
+      (up, down) == ('rise', 'fall') and all((r13[k] > 0) == (look[k] == 'rise') for k in Q13), '-> %r %r' % (m2 and m2.groups(), look))
+# the spread: of each pair with the same direction, the one "in a line" is near 1 or -1, the other is the scattered one
+pairs13 = [('top left', 'bottom right'), ('top right', 'bottom left')]
+check('Jun25 Q13: "%s" near 1 or -1, "%s" toward 0: the two in-a-line diagrams have |r| %.2f, %.2f, the scattered ones %.2f, %.2f'
+      % (line_w, spread_w, abs(r13['top left']), abs(r13['top right']), abs(r13['bottom right']), abs(r13['bottom left'])),
+      (line_w, spread_w) == ('in a line', 'scattered') and all(look[a] == look[b] and abs(r13[a]) > 0.9 > abs(r13[b]) for a, b in pairs13),
+      '-> %r' % (m3 and m3.groups(),))
+# 0.47 through the lines: its sign gives the direction word; nearer 0 than 1, so not "in a line": the scattered one of the two
+r = 0.47
+rising = [k for k in Q13 if look[k] == (up if r > 0 else down)]
+pick = min(rising, key=lambda k: abs(r13[k])) if abs(r) < 0.5 and len(rising) == 2 else max(rising, key=lambda k: abs(r13[k]))
+near = min(Q13, key=lambda k: abs(r13[k] - r))
+check('Jun25 Q13 B1: r = 0.47 > 0, so the points %s (%s); not near 1, so not %s: the %s one, %s (the mark scheme\'s box;'
+      ' python: the diagram with r nearest 0.47 is %s, r = %.2f)' % (up, ' or '.join(rising), line_w, spread_w, pick, near, r13[near]),
+      sorted(rising) == ['bottom right', 'top left'] and pick == near == 'bottom right', '-> %r %r' % (rising, pick))
 print('passed %d of %d' % (passed, total))
