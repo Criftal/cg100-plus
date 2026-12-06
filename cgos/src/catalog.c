@@ -903,8 +903,9 @@ static cat_screen_t const screens[] = {
       "P(A) = number in A \xb9 total", "P(A and B) = number in both \xb9 total" },
     /* Jun23 Q13: two coins, put back. "At least one" is 1 - none, "same type" is the two "both" cases added: with
        the Independent events row, 1 - 0.8 x 0.8 = 0.36 and 0.2 x 0.2 + 0.8 x 0.8 = 0.68. Keys: the phrases typed
-       without spaces (search takes letters only) */
-    { "At least one, same type", "atleastone sametype", SC_TOPIC, 0, 0,
+       without spaces (search takes letters only). "1", and no "one" in the keys: ONE stays the "one-to-one" route
+       to inverse() (Paper 1/2) */
+    { "At least 1, same type", "atleast sametype", SC_TOPIC, 0, 0,
       "P(at least one A) = 1 - P(no A)", "Same type: P(both A) + P(both B)" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)

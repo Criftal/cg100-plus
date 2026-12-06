@@ -31,7 +31,8 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    into its two lines and then into the Independent events row gives 153/1280 not= 7/80 (not independent) and 101/240,
    as the mark scheme, and the same numbers come from counting 240 households built from the mark scheme's Venn regions.
 13. Jun23 Q13 (20% bronze, 80% silver, two coins with replacement; (a) same type, (b) both bronze given at least one):
-   ATLEAST, ATLEASTONE, SAME, TYPE list the row first, LEAST keeps leastn() first and lists it second; EXE, also from HOME;
+   ATLEAST, SAME, TYPE list the row first, LEAST keeps leastn() first and lists it second, ONE and ON don't list it (they
+   stay Paper 1/2's "one-to-one" route to inverse(), so the label says "1"); EXE, also from HOME;
    its lines with the question's numbers and the Independent events row give 0.04 + 0.64 = 0.68 and 1 - 0.64 = 0.36, the
    Conditional row then 0.04/0.36 = 1/9, as the mark scheme, and both lines agree with counting picks.
 Prints 'passed N of M'."""
@@ -101,7 +102,7 @@ POPN, POPN2, POPN3 = 'Population (census: all of it)', 'Whole group the sample i
 PCNT, DTABLE = 'Probability from counts (table)', 'dtable()  Discrete Table E, Var'
 PCNT2, PCNT3 = 'P(A) = number in A %s total' % DIV, 'P(A and B) = number in both %s total' % DIV
 # Jun23 Q13, written from the mark scheme: at least one = 1 - none (1 - 0.8 x 0.8); same type = both bronze + both silver
-ALO, LEASTN = 'At least one, same type', 'leastn()  Least n (At Least One)'
+ALO, LEASTN, INVERSE = 'At least 1, same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
 ALO2, ALO3 = 'P(at least one A) = 1 - P(no A)', 'Same type: P(both A) + P(both B)'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
@@ -141,9 +142,9 @@ LIST = [
     ('PROBABILIT', 'leastn()  Least n (At Least One)', 'listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
     ('RANDOM', PCNT, 'first'), ('RANDOM', DTABLE, 'second'), ('RANDOM', 'cpdf()  Continuous pdf E, Var', 'listed'),
     ('TABLE', PCNT, 'first'), ('TABLE', DTABLE, 'second'), ('COUNTS', PCNT, 'first'),
-    # Jun23 Q13: the question's phrases (typed whole or as one word); LEAST keeps leastn() (a different task) first, ONE moves it down
-    ('ATLEAST', ALO, 'first'), ('ATLEASTONE', ALO, 'first'), ('SAME', ALO, 'first'), ('TYPE', ALO, 'first'),
-    ('SAMETYPE', ALO, 'first'), ('LEAST', LEASTN, 'first'), ('LEAST', ALO, 'second'), ('ONE', ALO, 'first'), ('ONE', LEASTN, 'second'),
+    # Jun23 Q13: the question's phrases (typed whole or as one word); LEAST keeps leastn() (a different task) first; ONE, ON as before
+    ('ATLEAST', ALO, 'first'), ('SAME', ALO, 'first'), ('TYPE', ALO, 'first'), ('SAMETYPE', ALO, 'first'),
+    ('LEAST', LEASTN, 'first'), ('LEAST', ALO, 'second'), ('ONE', LEASTN, 'first'), ('ONE', INVERSE, 'second'), ('ON', LEASTN, 'listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -165,7 +166,7 @@ POP = [
     ('SKEWED', [BOXP, BOXP2, BOXP3]), ('SYMMETRICA', [BOXP, BOXP2, BOXP3]), ('BOX', [BOXP, BOXP2, BOXP3]),   # Jun22 Q12
     ('POPULATION', [POPN, POPN2, POPN3]), ('CENSUS', [POPN, POPN2, POPN3]), ('FRAME', [POPN, POPN2, POPN3]),   # Jun22 Q15(a)
     ('PROBABILIT', [PCNT, PCNT2, PCNT3]), ('CHOSEN', [PCNT, PCNT2, PCNT3]), ('TOTAL', [PCNT, PCNT2, PCNT3]),   # Jun22 Q16
-    ('ATLEAST', [ALO, ALO2, ALO3]), ('ATLEASTONE', [ALO, ALO2, ALO3]), ('SAME', [ALO, ALO2, ALO3]),          # Jun23 Q13
+    ('ATLEAST', [ALO, ALO2, ALO3]), ('SAMETYPE', [ALO, ALO2, ALO3]), ('SAME', [ALO, ALO2, ALO3]),            # Jun23 Q13
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -503,6 +504,8 @@ check('Jun23 Q13(a) the novice\'s keys: HOME CATALOG SAME EXE: the same lines', 
       '-> %r' % same_home)
 check('Jun23 Q13: LEAST, the row (row %d, under leastn()), EXE: the same lines'
       % (lists['LEAST'].index(ALO) + 1 if ALO in lists['LEAST'] else 0), all(l in least for l in (ALO, ALO2, ALO3)), '-> %r' % least)
+check('ONE, ON: the row is not listed (the "one-to-one" route to inverse() as before)', ALO not in lists['ONE'] + lists['ON'],
+      '-> %r %r' % (lists['ONE'], lists['ON']))
 check('+ off: ATLEAST EXE draws no row or line', not any(n in t for t in off8 for n in (ALO, ALO2, ALO3, 'Search')),
       '-> %r' % off8)
 q13 = 'There are two types of coins in a money box: 20% are bronze coins, 80% are silver coins'
