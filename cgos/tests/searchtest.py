@@ -44,6 +44,13 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    EXE, also from HOME; it draws Casio's cap and cup (E6 C4, E6 C3); the
    questions' symbols turned into the screen's words pick the third diagram (the four written as their shaded regions)
    and give 1 - 0.21 = 0.79 and, with the Conditional row, 0.07/0.61 = 7/61, as the mark scheme and as counting 100.
+15. Jun24 Q12 (a frequency table of websites visited by 84 students; circle the IQR: 3, 4, 19, 42): FREQUENCY,
+   FREQUENCIES, FREQ list the frequency row first, INTERQUART, IQR, QUARTILE second (1-Variable, "data in List 1", still
+   first); F keeps factor() (Paper 1) first, INTER, MEAN, TABLE don't have it on their page; EXE, also from HOME (INTERQUART,
+   DOWN to the row by its text); + off: no row. Q12 replayed from HOME as the lines say (values in List 1, frequencies in
+   List 2, the Setup row and choice they name found by their text, Results tab: TOOLS > Comment): n=84 and IQR=3, Results
+   Q1=2, Q3=5, as python gets from the 84 values with 1-Variable's rule (the halves' medians; statistics.quantiles agrees);
+   the same keys without the Setup step give 4, the paper's wrong second choice.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -117,6 +124,8 @@ ALO2, ALO3 = 'P(at least one A) = 1 - P(no A)', 'Same type: P(both A) + P(both B
 CAP, CUP, FNRANGE, BINOMT = '\xe6\xc4', '\xe6\xc3', 'fnrange()  Range on Interval', 'binomtest()  Binomial Test'
 VSYM = '%s %s \' |  Venn symbols' % (CAP, CUP)
 VSYM2, VSYM3 = 'A%sB: A and B (both);  A%sB: A or B' % (CAP, CUP), "A': not A;  P(A|B): P(A given B)"
+# Jun24 Q12: a frequency table; Casio's Setup row "1Var Freq" and its choice "List" by name (read from the Setup screen)
+FREQT, FREQT2, FREQT3 = '1-Variable: frequencies in List 2', 'Setup tab: 1Var Freq > List > 2,', 'then Results tab: TOOLS > Comment'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -168,6 +177,13 @@ LIST = [
     ('EVENTS', VSYM, 'second'), ('INTERSECTI', VMEET, 'first'), ('NOT', FNRANGE, 'first'), ('NOTATION', FNRANGE, 'first'),
     ('SET', FNRANGE, 'first'), ('REGION', BINOMT, 'first'), ('EVEN', 'nproof()  Proof: Odd, Even, Multiple', 'second'),
     ('COMPLETE', 'compsq()  Complete Square', 'first'), ('UNIT', 'vmag()  Magnitude, Unit Vector', 'first'),
+    # Jun24 Q12: the table's heading and the question's words; 1-Variable ("data in List 1") stays first. F keeps factor()
+    # (Paper 1) first (the label starts with a digit); INTER (on the way to INTERSECTI, INTERVAL), MEAN (meanval()) and
+    # TABLE (the counts row, dtable()) don't have the row on their page
+    ('FREQUENCY', FREQT, 'first'), ('FREQUENCIES', FREQT, 'first'), ('FREQ', FREQT, 'first'),
+    ('INTERQUARTILE', FREQT, 'second'), ('IQR', FREQT, 'second'), ('QUARTILE', FREQT, 'second'),
+    ('F', 'factor()  Factorize', 'first'), ('INTER', FREQT, 'not listed'), ('MEAN', FREQT, 'not listed'),
+    ('TABLE', FREQT, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -192,6 +208,7 @@ POP = [
     ('ATLEAST', [ALO, ALO2, ALO3]), ('SAMETYPE', [ALO, ALO2, ALO3]), ('SAME', [ALO, ALO2, ALO3]),            # Jun23 Q13
     ('VENN', [VSYM, VSYM2, VSYM3]), ('UNION', [VSYM, VSYM2, VSYM3]), ('SYMBOLS', [VSYM, VSYM2, VSYM3]),       # Jun24 Q13, Q18
     ('COMPLEMENT', [VSYM, VSYM2, VSYM3]),
+    ('FREQUENCY', [FREQT, FREQT2, FREQT3]),                                                             # Jun24 Q12
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -247,6 +264,11 @@ with ThreadPoolExecutor(16) as ex:
     MN = ' '.join(LETTER[c] for c in 'MEAN')
     mean_rows = rows(run('HOME CATALOG ' + MN))
     sums_home = said(run('HOME CATALOG ' + MN + ' DOWN' * (mean_rows.index(SUMS) if SUMS in mean_rows else 0) + ' EXE'))
+    # Jun24 Q12: the novice's keys, HOME CATALOG INTERQUART (the question's word), DOWN to the frequency row by its text, EXE
+    IQ = ' '.join(LETTER[c] for c in 'INTERQUART')
+    iq_rows = rows(run('HOME CATALOG ' + IQ))
+    freq_home = said(run('HOME CATALOG ' + IQ + ' DOWN' * (iq_rows.index(FREQT) if FREQT in iq_rows else 0) + ' EXE'))
+    off10 = said(run(SEARCH('FREQUENCY') + ' EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -706,4 +728,49 @@ staff = [(g, h) for (g, h), p in cells.items() for _ in range(int(p * 100))]
 check('counting 100 employees: P(not (G and H)) = 79/100 and P(H given not G) = 7 of the 61 not G, as the lines give',
       len(staff) == 100 and Fraction(sum(not (g and h) for g, h in staff), 100) == pb
       and pc is not None and Fraction(sum(h and not g for g, h in staff), sum(not g for g, h in staff)) == pc, '-> %r %r' % (pb, pc))
+# 15. Jun24 Q12: "A random sample of 84 students was asked how many revision websites they had visited in the past month."
+# Number of websites 0-7, frequency 1, 4, 18, 16, 5, 37, 2, 1. "Find the interquartile range ... Circle your answer": 3, 4,
+# 19, 42. Mark scheme B1: circles the 1st answer, 3. Written by hand from the paper
+Q12X, Q12F, Q12C = [0, 1, 2, 3, 4, 5, 6, 7], [1, 4, 18, 16, 5, 37, 2, 1], [3, 4, 19, 42]
+data = sorted(x for x, f in zip(Q12X, Q12F) for _ in range(f))
+half = len(data) // 2
+med = lambda a: Fraction(a[(len(a) - 1) // 2] + a[len(a) // 2], 2)
+q1, q3 = med(data[:half]), med(data[-half:])    # 1-Variable's rule (statmath.h, Q1Q3 Type Standard): each half's median
+cum = lambda w: next(x for x, c in zip(Q12X, [sum(Q12F[:i + 1]) for i in range(8)]) if c >= w)   # OnData: first to reach
+qe, qi = statistics.quantiles(data, n=4, method='exclusive'), statistics.quantiles(data, n=4, method='inclusive')
+check('python: the 84 values, 1-Variable\'s rule Q1 = %s, Q3 = %s, IQR = %s = statistics.quantiles (both methods) = OnData'
+      % (q1, q3, q3 - q1), len(data) == 84 and (q1, q3) == (2, 5) and (qe[0], qe[2]) == (qi[0], qi[2]) == (2, 5) and
+      (cum(84 / 4), cum(3 * 84 / 4)) == (2, 5) and Q12C.index(q3 - q1) == 0, '-> %r %r' % (qe, qi))
+check('Jun24 Q12 the novice\'s keys: HOME CATALOG INTERQUART, the row (row %d, under 1-Variable), EXE: the label and both lines'
+      % (iq_rows.index(FREQT) + 1 if FREQT in iq_rows else 0), iq_rows[:1] == [ONEVAR] and all(l in freq_home for l in (FREQT, FREQT2, FREQT3)),
+      '-> %r %r' % (iq_rows, freq_home))
+check('+ off: FREQUENCY EXE draws no row or line', not any(n in t for t in off10 for n in (FREQT, FREQT2, FREQT3, 'Search')), '-> %r' % off10)
+# the replay: what the lines say, done from HOME (HOME 4 = Statistics); each screen read for the next key
+lines = lambda d: [''.join(t for x, yy, t in sorted(d) if yy == y) for y in sorted({y for x, y, t in d})]
+m = re.match(r'Setup tab: (.+?) > (.+?) > (\d+),$', next((l for l in freq_home if l.startswith('Setup tab: ')), ''))
+field, choice, lno = m.groups() if m else ('?', '?', '0')
+m = re.match(r'then Results tab: TOOLS > (.+)$', next((l for l in freq_home if l.startswith('then Results tab: ')), ''))
+tool = m.group(1) if m else '?'
+enter = lambda v: ' '.join(str(v)) + ' EXE'
+keys = 'HOME 4 ' + ' '.join(enter(x) for x in Q12X) + ' RIGHT ' + ' '.join(enter(f) for f in Q12F) + ' NEXTTAB'
+setup = [t for x, y, t in sorted(run(keys), key=lambda r: r[1]) if x <= 18]          # the Setup tab's rows, the cursor on the first
+k_setup = keys + ' DOWN' * (setup.index(field) if field in setup else 0) + ' OK'
+pop = [t for x, y, t in sorted(run(k_setup), key=lambda r: r[1]) if x == 85]          # the popup's choices
+k_setup += ' DOWN' * (pop.index(choice) if choice in pop else 0) + ' OK ' + enter(lno)
+now = lines(run(k_setup))
+check('Jun24 Q12: the line\'s "%s" is a Setup row, its popup offers "%s", and after %s EXE the row reads %s' % (field, choice, lno, field + ':List' + lno),
+      field in setup and choice in pop and field + ':List' + lno in now, '-> %r %r %r' % (setup, pop, now))
+res = lines(run(k_setup + ' NEXTTAB PGDOWN'))
+check('Jun24 Q12: Results tab (PGDOWN) Q1=2, Med=4, Q3=5, as python', all(('%s=%s' % (n, v)) in res for n, v in (('Q1', q1), ('Med', 4), ('Q3', q3))),
+      '-> %r' % res)
+menu = [t for x, y, t in sorted(run(k_setup + ' NEXTTAB TOOLS'), key=lambda r: r[1]) if x == 67]
+comment = lines(run(k_setup + ' NEXTTAB TOOLS' + ' DOWN' * (menu.index(tool) if tool in menu else 0) + ' OK OK'))   # its first row: Describe
+iqr = lambda got: next((l.split('IQR=', 1)[1].split(',')[0].split('=')[-1] for l in got if 'IQR=' in l), '?')   # IQR=3 or IQR=Q3-Q1=5-2=3
+check('Jun24 Q12: Results tab: TOOLS > %s says n=84 (the frequencies are used)' % tool, tool in menu and any(l.startswith('n=84,') for l in comment),
+      '-> %r %r' % (menu, comment))
+check('Jun24 Q12 B1: the screen says IQR=%s = python\'s Q3 - Q1 = 3, the paper\'s first choice (the mark scheme)' % iqr(comment),
+      iqr(comment) == str(q3 - q1) == '3', '-> %r' % comment)
+plain = lines(run(keys + ' NEXTTAB TOOLS' + ' DOWN' * (menu.index(tool) if tool in menu else 0) + ' OK OK'))
+check('Jun24 Q12: the same keys without the Setup step say IQR=%s (the 8 values 0-7 alone), the paper\'s wrong second choice'
+      % iqr(plain), iqr(plain) == '4' == str(Q12C[1]) and med(Q12X[4:]) - med(Q12X[:4]) == 4, '-> %r' % plain)
 print('passed %d of %d' % (passed, total))

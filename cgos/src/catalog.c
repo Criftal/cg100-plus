@@ -916,6 +916,12 @@ static cat_screen_t const screens[] = {
        events, and EVEN (Paper 1's odd/even proofs) keeps nproof() above it */
     { "\xe6\xc4 \xe6\xc3 ' |  Venn symbols", "union complement probabilityevents", SC_TOPIC, 0, 0,
       "A\xe6\xc4" "B: A and B (both);  A\xe6\xc3" "B: A or B", "A': not A;  P(A|B): P(A given B)" },
+    /* Jun24 Q12: a frequency table typed as data gives IQR 4 (a printed wrong choice), not 3. Casio's Setup row and
+       choice by name; the 1-Variable row above it says "data in List 1". The label starts with a digit: "Frequency"
+       first would top F (factor(), fnrange(): Paper 1). "interquartile" only inside a word: INTERQUART, QUARTILE list
+       it after 1-Variable, and IN..INTER (integrate(), binterm(), fnrange() on the way) keep their page */
+    { "1-Variable: frequencies in List 2", "frequency iqrinterquartile", SC_TOPIC, 0, 0,
+      "Setup tab: 1Var Freq > List > 2,", "then Results tab: TOOLS > Comment" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
