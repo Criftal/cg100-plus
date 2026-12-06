@@ -896,9 +896,13 @@ static cat_screen_t const screens[] = {
       "P(A given B) = P(A and B)\xb9P(B)", "A, knowing that B has happened" },
     /* Jun22 Q16(c), Q18(b)(iii). "Independent" in the label, not the keys: INDEPENDE lists this row first and
        binterm() (Paper 1's "term independent of x") next. No "Both:" on the rule: BOTH also finds this row for
-       "A or B or both", where multiplying is wrong */
-    { "Independent events", "both", SC_TOPIC, 0, 0,
-      "P(A and B) = P(A) \xa9 P(B)", "If not equal: not independent" },
+       "A or B or both", where multiplying is wrong.
+       Jun19 Q13(c)(i): "at least 5 times on each of the 5 days" is the day's 0.745 multiplied five times (0.229), so
+       the rule goes on past two events and EACH finds it. "each" only inside a key word, after "both" (B..BOTH find
+       the row as before): as a word of its own, EA would list the row first and push linmodel() off page 1. No
+       "every" (Jun22 Q15's every 100th: sampling), "consecutive" (Paper 1/2's integers, terms) or "day" */
+    { "Independent events", "botheach", SC_TOPIC, 0, 0,
+      "P(A and B) = P(A) \xa9 P(B), and so on", "If not equal: not independent" },
     /* Jun22 Q18(d): x_statnotes' Compare words (C_AVG, C_VAR) without the two data lists they need. "Bigger"
        says which group goes where; no "range" on the line: the mark scheme refuses a comparison that has it */
     { "Compare two groups", "comparison varied variation spread consistent average", SC_TOPIC, 0, 0,

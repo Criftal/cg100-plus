@@ -99,6 +99,13 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    Normal (X<=) 35 with (a)'s mu and sigma (python from P(X < 30) = 0.1, P(X > 32.5) = 0.8), then line 1's "x out of n" with
    3 out of 13 on Binomial's x and Numtrial (default tail X<=) gives P(X<=3) = 0.2938686736 as python's math.comb, the
    mark scheme's 0.294; line 2's TOOLS > Conditions then shows X~B(13, p) and n=13 (the M1's model).
+23. Jun19 Q13(c)(i) (30 attempts a day, P(fall) = 0.2, B(30, 0.2); P(at least 5 falls on each of 5 days)): EACH, EAC list
+   the Independent events row first (No Match before); "each" is only inside a key word, so EA keeps parea() first and
+   linmodel() on page 1, E keeps expand() first; INDEPENDE, BOTH, EVENT as before, ATLEAST keeps #46's row alone, EVERY
+   (Jun22 Q15's "every 100th"), CONSECUTIV, DAYS never list it; EXE, also from HOME; + off: no row. From HOME: (b)(ii)'s
+   P(X>=5) from Binomial (Tail (X>=) by its text, x 5, Numtrial 30, p 0.2) as python's 1 - P(X<=4) (math.comb); line 1's
+   rule "and so on" for the question's 5 days, five factors typed in Calculate, gives 0.2291402504 as python with that p
+   (0.2291402503 with the exact p), the mark scheme's 0.745^5 = 0.229.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -154,7 +161,10 @@ SUMS2 = '%s = %sx %s n,  %s = %s(Sxx %s n)' % (XB, SUMG, DIV, SG, ROOT, DIV)
 SUMS3 = 'Sxx = %s(x-%s)%s or %sx%s - (%sx)%s %s n' % (SUMG, XB, SQ2, SUMG, SQ2, SUMG, SQ2, DIV)
 # Jun22 Q16(c), Q18(b)(iii), written from the mark scheme: P(C) x P(T) compared with P(C and T); 0.335 squared
 TIMES, INDEP, BINTERM = '\xa9', 'Independent events', 'binterm()  Binomial: Term in x^k'
-INDEP2, INDEP3 = 'P(A and B) = P(A) %s P(B)' % TIMES, 'If not equal: not independent'
+# Jun19 Q13(c)(i), written from the mark scheme (0.745 to the power 5): the rule goes on past two events; the two-event
+# checks (Jun22, Jun23, Jun24, Jun25) read the formula before ", and so on"
+SOON = ', and so on'
+INDEP2, INDEP3 = 'P(A and B) = P(A) %s P(B)%s' % (TIMES, SOON), 'If not equal: not independent'
 # Jun22 Q18(d), written from the mark scheme: the bigger mean is higher "on average", the bigger SD "more varied"/"spread"
 CMP, MEANVAL = 'Compare two groups', 'meanval()  Mean Value of f'
 CMP2, CMP3 = 'Bigger mean: higher on average', 'Bigger SD: more varied (spread)'
@@ -290,6 +300,12 @@ LIST = [
     ('INDEPENDE', BINOM, 'not listed'), ('N', 'binomial()  Binomial Expansion', 'listed'), ('N', BINOM, 'not listed'),
     ('NO', 'vplane()  Plane Through 3 Points', 'listed'), ('NO', BINOM, 'not listed'), ('AT', 'statpts()  Stationary Points', 'listed'),
     ('AT', BINOM, 'not listed'), ('BA', 'logcombine()  Combine Logs', 'first'), ('BA', 'leastn()  Least n (At Least One)', 'listed'),
+    # Jun19 Q13(c)(i): "on each of the 5 days" lists the Independent events row first. "each" is only inside a key word, so EA
+    # keeps its Paper 1/2 commands (parea() first, linmodel() still on page 1) and E expand() first; ATLEAST keeps #46's row
+    # alone; EVERY (Jun22 Q15's "every 100th adult": sampling), CONSECUTIV (Paper 1/2's integers, terms), DAYS never list it
+    ('EACH', INDEP, 'first'), ('EAC', INDEP, 'first'), ('EA', 'parea()  Parametric Area', 'first'),
+    ('EA', 'linmodel()  Linearise a Model', 'listed'), ('EA', INDEP, 'not listed'), ('E', 'expand()  Expand', 'first'),
+    ('ATLEAST', INDEP, 'not listed'), ('EVERY', INDEP, 'not listed'), ('CONSECUTIV', INDEP, 'not listed'), ('DAYS', INDEP, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -321,6 +337,7 @@ POP = [
     ('INTERQUARTILE', [ONEVAR, ONEVAR2, ONEVAR3]), ('IQR', [ONEVAR, ONEVAR2, ONEVAR3]), ('QUARTILE', [ONEVAR, ONEVAR2, ONEVAR3]),  # Jun25 Q18(a)
     ('NOMORETHAN', [BINOM, BINOM2, BINOM3]), ('MORE', [BINOM, BINOM2, BINOM3]), ('ATMOST', [BINOM, BINOM2, BINOM3]),            # Jun19 Q17(c)
     ('BATCH', [BINOM, BINOM2, BINOM3]),
+    ('EACH', [INDEP, INDEP2, INDEP3]),                                                                                          # Jun19 Q13(c)(i)
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -442,6 +459,24 @@ with ThreadPoolExecutor(16) as ex:
     BWK = 'HOME 3 OK DOWN DOWN %s EXE %s EXE %s EXE' % (bw_keys(bw_fill.get('x', '0')), bw_keys(bw_fill.get('n', '0')), bw_keys(bw_p or '0'))
     bw_res = bw_flat(run(BWK + ' NEXTTAB'))
     bw_cond = bw_flat(run(BWK + ' TOOLS DOWN OK'))
+    # Jun19 Q13(c)(i): the novice's keys, HOME CATALOG EACH ("on each of the 5 days") EXE. Then from HOME: (b)(ii)'s P(X>=5),
+    # Distribution > Binomial (HOME 3, the first row), Tail (X>=) by its text ("at least 5"), x 5, Numtrial 30, p 0.2; line
+    # 1's product typed in Calculate (HOME OK), one factor a day
+    each_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'EACH') + ' EXE'))
+    off18 = said(run(SEARCH('EACH') + ' EXE', True))
+    sk_tails = [t for x, y, t in sorted(run('HOME 3 OK OK'), key=lambda r: r[1]) if y >= 60 and t.startswith('(') and t.endswith(')')]
+    sk_tail = str(sk_tails.index('(X\x12)') + 1) if '(X\x12)' in sk_tails else '0'
+    sk_res = bw_flat(run('HOME 3 OK OK %s DOWN DOWN 5 EXE 3 0 EXE 0 DOT 2 EXE NEXTTAB' % sk_tail))
+    sk_p = next((m.group(1) for m in (re.fullmatch(r'P\(X\x125\)=(0\.\d+)', l) for l in sk_res) if m), '')
+    sk_rule = next((l for l in each_home if l.startswith('P(A and B) = ')), '')
+    sk_days = int(re.search(r'on each of the (\d+) days', 'Calculate the probability that he will fall off his skateboard at'
+                            ' least 5 times on each of the 5 days.').group(1))
+    # "P(A and B) = P(A) x P(B), and so on": one event a day, A, B, C, D, E, each with P = (b)(ii)'s p
+    sk_expr = (' %s ' % TIMES).join('P(%s)' % c for c in 'ABCDEFGHIJ'[:sk_days]) if sk_rule.endswith(SOON) else ''
+    sk_typed = sk_expr
+    for c in 'ABCDEFGHIJ': sk_typed = sk_typed.replace('P(%s)' % c, sk_p or '0')
+    sk_got = [t for x, y, t in run('HOME OK ' + ' '.join('MUL' if ch == TIMES else bw_keys(ch) for ch in sk_typed.replace(' ', ''))
+                                   + ' EXE', maths=True) if re.fullmatch(r'\d+(\.\d+)?', t)] if sk_typed else []
 
 for w, row, how in LIST:
     r = lists[w]
@@ -555,7 +590,7 @@ check('Jun24 Q14(b): the screen\'s %s line typed in Calculate from HOME gives %s
 
 # 7. Jun22 Q16(c), Q18(b)(iii): the rule as the screen says it after INDEPENDE EXE ('lhs = rhs', no 'Both:')
 got = pops[[w for w, _ in POP].index('INDEPENDE')]
-rule = [l.split(' = ') for l in got if l.startswith('P(A and B) = ') and l.count(' = ') == 1]
+rule = [l.removesuffix(SOON).split(' = ') for l in got if l.startswith('P(A and B) = ') and l.count(' = ') == 1]
 lhs, rhs = rule[0] if rule else ('', '')
 said_not = any('not equal' in l and l.endswith('not independent') for l in got)
 put = lambda e, a, b: eval(e.replace('P(A)', repr(a)).replace('P(B)', repr(b)).replace(TIMES, '*'), {'Fraction': Fraction})
@@ -738,7 +773,7 @@ check('Jun22 Q16(c): P(C) = 153 %s 240, P(T) = 45 %s 240 (line 2), P(C and T) = 
       % (DIV, DIV, DIV), (pc, pt, pct) == ('153 %s 240' % DIV, '45 %s 240' % DIV, '21 %s 240' % DIV), '-> %r' % ((pc, pt, pct),))
 # then the Independent events row (#28): P(A and B) = P(A) x P(B), "If not equal: not independent"
 got = pops[[w for w, _ in POP].index('INDEPENDE')]
-rule = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+rule = next((l.removesuffix(SOON).split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
 said_not = any('not equal' in l and l.endswith('not independent') for l in got)
 prod = eval(rule.replace('P(A)', repr(value(pc))).replace('P(B)', repr(value(pt))).replace(TIMES, '*'), {'Fraction': Fraction}) if rule and one else None
 joint = value(pct) if two else None
@@ -792,7 +827,7 @@ q13 = 'There are two types of coins in a money box: 20% are bronze coins, 80% ar
 pb, ps = (Fraction(int(v), 100) for v in re.findall(r'(\d+)% are', q13))
 # what the student writes: "both" from the Independent events row (#28), its P(A), P(B) = one coin's chance each
 got = pops[[w for w, _ in POP].index('BOTH')]
-rule = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+rule = next((l.removesuffix(SOON).split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
 both = lambda p: eval(rule.replace('P(A)', repr(p)).replace('P(B)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction}) if rule else None
 bb, ss = both(pb), both(ps)
 check('Jun23 Q13(a) M1: P(both bronze) = 0.2 %s 0.2 = 0.04, P(both silver) = 0.8 %s 0.8 = 0.64 (the Independent events row)'
@@ -1013,7 +1048,7 @@ check('Jun24 Q18(a)(iii) M1 A1: P(H and not G) %s P(not G) = 0.07 %s (1 - 0.39) 
       and 0.11 <= float(p3) <= 0.115, '-> %r %r %r' % (q18c, w3, p3))
 # (b): the Independent events row, P(G) from (a)(i), P(H) and P(G and H) from the counts row with the row's total
 got = pops[[w for w, _ in POP].index('INDEPENDE')]
-rule = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+rule = next((l.removesuffix(SOON).split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
 said_not = any('not equal' in l and l.endswith('not independent') for l in got)
 ph = num(written(one, 'H'))
 prod = val(rule.replace(TIMES, '*'), {'P(A)': num(pg), 'P(B)': ph}) if rule else None
@@ -1253,7 +1288,7 @@ check('Jun25 Q19(d) M1 A1: P(not Y given not Z) = P(not Y and not Z) %s P(not Z)
       and done19 and p19d == (venn['X'] + venn['']) / (1 - venn['YZ'] - venn['Z']) and 0.647 <= float(p19d) <= 0.65,
       '-> %r %r %r %r' % (sym19['d'], pab19, w19, p19d))
 # (e): the Independent events row with P(Y), (a)'s P(Z), and all of Y and Z from (b)
-rule19 = next((l.split(' = ', 1)[1] for l in indep_home if l.startswith('P(A and B) = ')), '')
+rule19 = next((l.removesuffix(SOON).split(' = ', 1)[1] for l in indep_home if l.startswith('P(A and B) = ')), '')
 not19 = any('not equal' in l and l.endswith('not independent') for l in indep_home)
 prod19 = val(rule19.replace(TIMES, '*'), {'P(A)': pY, 'P(B)': pz}) if rule19 else None
 joint19 = allof19('Y and Z')
@@ -1295,4 +1330,22 @@ check('Jun19 Q17(c) M1 A1 from HOME: x=3, Numtrial=13, p=%s gives P(X<=3)=%s (py
 check('Jun19 Q17(c) line 2\'s TOOLS > Conditions: X~B(13, %s) and "1. A fixed number of trials, n=13": the M1\'s model, the'
       ' line\'s n is the form\'s Numtrial' % bw_p, bw_p and 'X~B(13, %s)' % bw_p in bw_cond and '1. A fixed number of trials, n=13' in bw_cond,
       '-> %r' % bw_cond)
+# 23. Jun19 Q13: Patrick has 30 attempts at a trick each day, P(falls off) = 0.2 each time, B(30, 0.2). "(c) Patrick has 30
+# attempts to perform the trick on each of 5 consecutive days. (i) Calculate the probability that he will fall off his
+# skateboard at least 5 times on each of the 5 days." M1 raises their 0.745 ((b)(ii)) to the power 5, A1F AWRT their 0.229.
+# Written by hand from the paper and the mark scheme; python's math.comb and Fraction
+check('Jun19 Q13(c)(i) the novice\'s keys: HOME CATALOG EACH (the question\'s "on each of the 5 days") EXE: "%s / %s / %s"'
+      % (INDEP, INDEP2, INDEP3), all(l in each_home for l in (INDEP, INDEP2, INDEP3)), '-> %r' % each_home)
+check('+ off: EACH EXE draws no row or line', not any(n in t for t in off18 for n in (INDEP, INDEP2, INDEP3, 'Search')), '-> %r' % off18)
+sk_le4 = sum(math.comb(30, i) * Fraction(1, 5)**i * Fraction(4, 5)**(30 - i) for i in range(5))
+check('Jun19 Q13(b)(ii) from HOME: Binomial, Tail (X>=) (row %s), x=5, Numtrial=30, p=0.2 gives P(X>=5) = %s (python: 1 - P(X<=4)'
+      ' = 1 - %.10f = %.10f; the mark scheme\'s [0.74, 0.75])' % (sk_tail, sk_p, float(sk_le4), float(1 - sk_le4)),
+      sk_p == '%.10f' % float(1 - sk_le4) and 0.74 <= float(1 - sk_le4) <= 0.75, '-> %r %r' % (sk_tails, sk_res))
+sk_want = Fraction(sk_p) ** sk_days if sk_p else None
+check('Jun19 Q13(c)(i) M1 A1F from HOME: line 1\'s rule "and so on" for the question\'s %d days, %s with each P = %s, typed in'
+      ' Calculate gives %s (python with that p: %.10f; with the exact p (1 - P(X<=4))^5 = %.10f; the mark scheme\'s 0.745^5 = 0.229)'
+      % (sk_days, sk_expr, sk_p, sk_got[-1] if sk_got else '?', sk_want or 0, float((1 - sk_le4) ** 5)),
+      sk_days == 5 and sk_rule == 'P(A and B) = P(A) %s P(B)%s' % (TIMES, SOON) and sk_want is not None
+      and sk_got[-1:] == ['%.10f' % sk_want] and round(float(sk_want), 3) == round(float((1 - sk_le4) ** 5), 3) == round(0.745 ** 5, 3) == 0.229,
+      '-> %r %r %r' % (sk_rule, sk_typed, sk_got))
 print('passed %d of %d' % (passed, total))
