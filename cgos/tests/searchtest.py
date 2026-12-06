@@ -65,9 +65,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    second (#62's row keeps first), SKEW third (the box plot row and vmeet() keep first and second); CLASS doesn't (CLA keeps
    Maclaurin Expansions third), AREA and ESTIMATE never list them; H, DEN, FR, W, SK keep their Paper 1/2 commands (the
    rows are SC_SAY, listed after commands); EXE and DOWN EXE, also from HOME; + off: no row. Q16 worked through the rows'
-   lines with the bars read from the paper: (a)(i) 340 x 9.5 / 17 = 190 (or 340 x 19 / 34 in big squares), (a)(ii) the
-   exact distances are unknown, (b) the long tail is on the left: negative, (c) the class widths differ, as the mark scheme
-   and python on the bars (frequencies, mean below the median).
+   lines with the bars read from the paper: (a)(i) the bar squares counted (no scale on the axis), 340 x 19 / 34 = 190 in
+   big squares (340 x 475 / 850 in small ones; the mark scheme's 340 / 17 x 9.5 in units agrees), (a)(ii) the exact
+   distances are unknown, (b) the long tail is on the left: negative, (c) the class widths differ, as the mark scheme and
+   python on the bars (frequencies, mean below the median).
 18. Jun25 Q17(b) ("find the variance" of 2 4 3 1 4 5 2 3; the 1-Variable Comment gives sigma^2 and s^2): VARIANCE, VARIAN,
    VARIANC, VARIANCES list the 1-Variable row first, VARIANCE dtable() and cpdf() second and third (they were first and
    second: dtable() needs probabilities, Q17 gives none); VAR, VARI, VARIA (the label's "1-Variable"), VARIABLE and VARIED
@@ -176,7 +177,7 @@ FREQT, FREQT2, FREQT3 = '1-Variable: frequencies in List 2', 'Setup tab: 1Var Fr
 TOT1, TOT2, TOT3 = "1 = P(A) + P(A')", 'Probabilities (table, Venn) add to 1,', "so P(A') = P(not A) = 1 - P(A)"
 # Jun25 Q16: a histogram with no scale; why density, the skew, the count from a to b, why only an estimate
 HIST1, HIST1B, HIST1C = 'Histogram: frequency density', 'Used as the class widths differ', 'Long tail on the left: negative skew'
-HIST2, HIST2B, HIST2C = 'Histogram: number from a to b', '= total %s area a to b %s all area' % (TIMES, DIV), 'An estimate: exact values unknown'
+HIST2, HIST2B, HIST2C = 'Histogram: number from a to b', '= total %s bar squares a to b %s all' % (TIMES, DIV), 'An estimate: exact values unknown'
 CPDF, MACL = 'cpdf()  Continuous pdf E, Var', 'Maclaurin  Expansions'
 # Jun25 Q17(b): the 1-Variable row's lines, the route to its Comment (sigma^2 and s^2 there); Jun25 Q18(a), written from the
 # mark scheme (b - a): the interquartile range of quartiles given without data
@@ -1001,18 +1002,27 @@ Q16 = [((Fraction(1, 2), Fraction(5, 2)), 1), ((Fraction(5, 2), Fraction(7, 2)),
 def q16_area(lo=0, hi=99):                  # the bars' area from lo to hi km (km x the grid's density unit)
     return sum(max(0, min(b, hi) - max(a, lo)) * h for (a, b), h in Q16)
 dec16 = lambda f: str(f.numerator) if f.denominator == 1 else str(float(f))     # 9.5 as the student writes it
-# what the student writes: the second row's line as the screen says it, the question's total and the two areas put in
+# the grid's squares inside the bars: a big square is 0.5 km x 1 unit (2 a km-unit), a small one a fifth of that each way (50)
+q16_sq = lambda lo=0, hi=99, per=2: q16_area(lo, hi) * per
+# what the student writes: the second row's line as the screen says it, the question's total and the counted squares put in
 line = next((l for l in hist2_home if l.startswith('= total ')), '')
-put = lambda part, whole: line[2:].replace('total', '340').replace('area a to b', part).replace('all area', whole) if line else ''
-w_units, w_squares = put(dec16(q16_area(3, 5)), dec16(q16_area())), put(dec16(q16_area(3, 5) * 2), dec16(q16_area() * 2))
+put = lambda part, whole: re.sub(r' all$', ' ' + whole, line[2:].replace('total', '340').replace('bar squares a to b', part)) if line else ''
+w_big, w_small = put(dec16(q16_sq(3, 5)), dec16(q16_sq())), put(dec16(q16_sq(3, 5, 50)), dec16(q16_sq(per=50)))
+calc16 = lambda w: num(w) if re.fullmatch(r'[\d. %s%s]+' % (TIMES, DIV), w) else None   # None while words are left in it
 freq16 = [Fraction(340) / q16_area() * (b - a) * h for (a, b), h in Q16]    # frequency = width x density, the scale from 340
 even = sum(f * max(0, min(b, 5) - max(a, 3)) / (b - a) for ((a, b), h), f in zip(Q16, freq16))   # spread evenly in each class
-check('Jun25 Q16(a)(i) M1 M1 M1 A1: all the bars\' area 17 (the mark scheme\'s), 3 to 5 km 9.5: %s = 190 (python: frequencies %s'
-      ' add to 340, spread evenly inside each class 190)' % (w_units, [int(f) for f in freq16]),
-      w_units == '340 %s 9.5 %s 17' % (TIMES, DIV) and num(w_units) == 190 == even and Fraction(340) / q16_area() == 20
-      and sum(freq16) == 340, '-> %r = %r' % (w_units, num(w_units)))
-check('Jun25 Q16(a)(i) counted in big squares (0.5 km x 1 unit): 34 in all, 19 from 3 to 5 km: %s = 190, the mark scheme\'s'
-      ' 340 / 34 x 19' % w_squares, w_squares == '340 %s 19 %s 34' % (TIMES, DIV) and num(w_squares) == 190, '-> %r' % w_squares)
+check('Jun25 Q16(a)(i) M1 M1 M1 A1 through the line: the big squares in the bars, 34 in all (4 + 4 + 3 + 21 + 2), 19 from 3 to'
+      ' 5 km (2 + 3 + 14): %s = 190, the mark scheme\'s 340 / 34 x 19 (python: frequencies %s add to 340, 10 people a big'
+      ' square, spread evenly inside each class 190)' % (w_big, [int(f) for f in freq16]),
+      w_big == '340 %s 19 %s 34' % (TIMES, DIV) and calc16(w_big) == 190 == even and Fraction(340) / q16_sq() == 10
+      and sum(freq16) == 340, '-> %r = %r' % (w_big, calc16(w_big)))
+check('Jun25 Q16(a)(i) counted in small squares (0.1 km x 0.2 unit): 850 in all, 475 from 3 to 5 km: %s = 190, the mark'
+      ' scheme\'s 340 / 850 x 475' % w_small, w_small == '340 %s 475 %s 850' % (TIMES, DIV) and calc16(w_small) == 190, '-> %r' % w_small)
+# no scale on the axis: the line names what to count (the squares in the bars), not an area; the mark scheme's typical solution
+# in units (17 for all the bars, 9.5 from 3 to 5 km) is half the big squares and gives the same 190
+check('Jun25 Q16(a)(i) the line says to count the bar squares, not "area" (the axis has no scale); the mark scheme\'s 340 / 17 x'
+      ' 9.5 in units = 190, the same', HIST2B in hist2_home and not any('area' in l for l in hist2_home)
+      and q16_area() * 2 == q16_sq() == 34 and Fraction(340) / q16_area() * q16_area(3, 5) == 190 == calc16(w_big), '-> %r' % hist2_home)
 # (a)(ii): the third line's reason with the question's word for the values; python: the class counts allow 30 to 280 from 3 to 5
 reason = next((l.split(': ', 1)[1] for l in hist2_home if l.startswith('An estimate: ')), '')
 lo16 = sum(f for ((a, b), h), f in zip(Q16, freq16) if 3 <= a and b <= 5)

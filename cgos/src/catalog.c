@@ -938,15 +938,16 @@ static cat_screen_t const screens[] = {
        "Probabilities" leads the line) */
     { "1 = P(A) + P(A')", "probabilitytable", SC_TOPIC, 0, 0,
       "Probabilities (table, Venn) add to 1,", "so P(A') = P(not A) = 1 - P(A)" },
-    /* Jun25 Q16: a histogram with no scale (340 people; how many from 3 to 5 km, 340 x 9.5 / 17 = 190; why only an
+    /* Jun25 Q16: a histogram with no scale (340 people; how many from 3 to 5 km, 340 x 19 / 34 = 190; why only an
        estimate; the skew; why density). SC_SAY, not SC_TOPIC: listed after the commands, so H (showthat(), factorthm()),
        DEN, FR, G, N, TO, W keep their page; nothing else matches HISTOGRAM, WIDTH, GROUPED, so the rows still come first.
        No area, estimate, interval, range (Paper 1/2 routes, the sums row), and no "class": CLA would list it above
-       Maclaurin Expansions */
+       Maclaurin Expansions. With no scale, "area" gives the novice nothing to measure: the grid squares inside the bars
+       are the mark scheme's own unit (34 in all, 19 from 3 to 5 km); "squares" alone could mean the whole grid column */
     { "Histogram: frequency density", "widths skewed skewness", SC_SAY, 0, 0,
       "Used as the class widths differ", "Long tail on the left: negative skew" },
     { "Histogram: number from a to b", "grouped", SC_SAY, 0, 0,
-      "= total \xa9 area a to b \xb9 all area", "An estimate: exact values unknown" },
+      "= total \xa9 bar squares a to b \xb9 all", "An estimate: exact values unknown" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
