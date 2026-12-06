@@ -893,6 +893,10 @@ static cat_screen_t const screens[] = {
        names all five lines: told only Q1, Med, Q3, a novice can take them as the first three numbers */
     { "Box plot: min, Q1, Med, Q3, max", "skewed skewness symmetrical whisker shape boxplot", SC_TOPIC, 0, 0,
       "Q3-Med > Med-Q1: positive skew", "<: negative skew, =: symmetrical" },
+    /* Jun22 Q15(a): "identify the population". It names the list the sample is taken from, so the answer has the
+       question's list in it: the mark scheme needs "adults on the electoral register", not "adults in the town" */
+    { "Population (census: all of it)", "frame", SC_TOPIC, 0, 0,
+      "Whole group the sample is from:", "all ___ on the list (sampling frame)" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */

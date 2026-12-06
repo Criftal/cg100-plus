@@ -23,6 +23,9 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    the box plot row first, SKEW keeps vmeet() (Paper 1) second; EXE, also from HOME; the plot's five numbers put on the
    label's five names and through its rule give 11 > 2, positive skew (the mark scheme's circle), a symmetric and a
    negatively skewed plot give the other two, and the rule agrees with the exponential, its mirror and the Normal.
+11. Jun22 Q15(a) (every 100th adult on a town's electoral register; identify the population): POPULATION, CENSUS, FRAME
+   list the population row first; EXE, also from HOME; the question's sample put into its line gives "all adults on the
+   electoral register" (the mark scheme's B1 needs the register: "adults in the town" is B0).
 Prints 'passed N of M'."""
 import math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -84,6 +87,8 @@ NRM3 = '%s = standard deviation = %s(2nd)' % (SG, ROOT)
 # Jun22 Q12, written from x_statnotes' skew rule and the mark scheme: the plot's five lines named, Q3-Med against Med-Q1
 BOXP, VMEET = 'Box plot: min, Q1, Med, Q3, max', 'vmeet()  Lines Meet?'
 BOXP2, BOXP3 = 'Q3-Med > Med-Q1: positive skew', '<: negative skew, =: symmetrical'
+# Jun22 Q15(a), written from the mark scheme: the population is the group the sample is taken from, named by its list
+POPN, POPN2, POPN3 = 'Population (census: all of it)', 'Whole group the sample is from:', 'all ___ on the list (sampling frame)'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -115,6 +120,8 @@ LIST = [
     ('SKEWED', BOXP, 'first'), ('SKEWNESS', BOXP, 'first'), ('SYMMETRICA', BOXP, 'first'), ('BOX', BOXP, 'first'),
     ('BOXPLOT', BOXP, 'first'), ('PLOT', BOXP, 'first'), ('SHAPE', BOXP, 'first'), ('WHISKER', BOXP, 'first'),
     ('SKEW', BOXP, 'first'), ('SKEW', VMEET, 'second'),
+    # Jun22 Q15(a): the question's word and the two that go with it (a census takes all of it; the list is the frame)
+    ('POPULATION', POPN, 'first'), ('CENSUS', POPN, 'first'), ('FRAME', POPN, 'first'), ('POP', POPN, 'first'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -134,6 +141,7 @@ POP = [
     ('INDEPENDE', [INDEP, INDEP2, INDEP3]), ('BOTH', [INDEP, INDEP2, INDEP3]),          # Jun22 Q16(c), Q18(b)(iii)
     ('COMPARE', [CMP, CMP2, CMP3]), ('SPREAD', [CMP, CMP2, CMP3]), ('VARIED', [CMP, CMP2, CMP3]),   # Jun22 Q18(d)
     ('SKEWED', [BOXP, BOXP2, BOXP3]), ('SYMMETRICA', [BOXP, BOXP2, BOXP3]), ('BOX', [BOXP, BOXP2, BOXP3]),   # Jun22 Q12
+    ('POPULATION', [POPN, POPN2, POPN3]), ('CENSUS', [POPN, POPN2, POPN3]), ('FRAME', [POPN, POPN2, POPN3]),   # Jun22 Q15(a)
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -163,6 +171,9 @@ with ThreadPoolExecutor(16) as ex:
     # Jun22 Q12: the novice's keys, HOME CATALOG SKEWED (the row is the only one), EXE
     skew_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SKEWED') + ' EXE'))
     off5 = said(run(SEARCH('SKEWED') + ' EXE', True))
+    # Jun22 Q15(a): the novice's keys, HOME CATALOG POPULATION, EXE
+    pop_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'POPULATION') + ' EXE'))
+    off6 = said(run(SEARCH('POPULATION') + ' EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -373,4 +384,27 @@ check('exponential: Q3-Med = ln 2 > Med-Q1 = ln 1.5: positive skew; its mirror: 
       shape(expo) == 'positive skew' and shape([-x for x in reversed(expo)]) == 'negative skew' and
       all(math.isclose(float(v), nd.inv_cdf(p)) for v, p in zip(norm, (0.01, 0.25, 0.5, 0.75, 0.99))) and shape(norm) == 'symmetrical',
       '-> %r %r %r' % (shape(expo), shape([-x for x in reversed(expo)]), shape(norm)))
+
+# 11. Jun22 Q15(a): "Researchers are investigating ... adults on the electoral register of a town. They select every 100th
+# adult from the electoral register". Mark scheme B1 "Adults on the electoral register": people, names or members allowed
+# for adults; must see electoral register (written by hand from the mark scheme)
+B1 = lambda a: 'electoral register' in a.lower() and any(w in a.lower() for w in ('adult', 'people', 'name', 'member'))
+check('Jun22 Q15(a) the novice\'s keys: HOME CATALOG POPULATION EXE: the population row and both lines',
+      all(l in pop_home for l in (POPN, POPN2, POPN3)), '-> %r' % pop_home)
+check('+ off: POPULATION EXE draws no row or line', not any(n in t for t in off6 for n in (POPN, POPN2, POPN3, 'Search')),
+      '-> %r' % off6)
+# what the student writes: the screen's line with the question's sample put in, ___ = who is picked, the list = where from
+got = pops[[w for w, _ in POP].index('POPULATION')]
+fill = next((l for l in got if '___' in l and 'the list' in l), '')
+q15 = 'They select every 100th adult from the electoral register for their investigation.'
+m = re.search(r'select every \w+ (\w+) from (the [\w ]+?) for', q15)
+said_from = any(l.endswith('the sample is from:') for l in got)
+answer = re.sub(r' \([^()]*\)$', '', fill).replace('___', m.group(1) + 's').replace('the list', m.group(2))
+check('Jun22 Q15(a) B1: the group the sample is from, all ___ on the list -> "all adults on the electoral register"',
+      said_from and answer == 'all adults on the electoral register' and B1(answer), '-> %r %r' % (answer, got))
+check('Jun22 Q15(a): "all adults in the town" (no list named) is B0; the line names the list, and "(sampling frame)" is that list',
+      not B1('all adults in the town') and B1(answer) and fill.endswith('on the list (sampling frame)'), '-> %r' % fill)
+got = pops[[w for w, _ in POP].index('CENSUS')]
+check('CENSUS EXE: a census is "all of it" and the population is the whole group (a sample is part of it)',
+      any('census: all of it' in l for l in got) and any(l.startswith('Whole group') for l in got), '-> %r' % got)
 print('passed %d of %d' % (passed, total))
