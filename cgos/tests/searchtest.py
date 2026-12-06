@@ -9,7 +9,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 4. rows that were there keep their place (STATI, COMPOS, TANGENT, BINOMIAL); + off: no search;
 5. Q10's and Q11's answers worked out here (fractions, a small sample space) and found in what the screen says;
 6. Jun22 Q18(c) (sums given, no data): the row's lines with the question's numbers put in give the mark scheme's
-   1.73 and sqrt(2.81/39), and on random data they agree with python's statistics module.
+   1.73 and sqrt(2.81/39), and on random data they agree with python's statistics module;
+7. Jun22 Q16(c), Q18(b)(iii) (independent, both): INDEPENDE lists the row first and binterm() (Paper 1) second, BOTH
+   finds it; its lines with the questions' numbers put in give 0.112 and 153/1280 not= 21/240 (not independent), and
+   they agree with counting two picks and with the conditional test.
 Prints 'passed N of M'."""
 import math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -58,7 +61,10 @@ XB, SUMG, SQ2, ROOT = '\xc2', '\xe5\x51', '\xe5\xc2', '\x86'
 SUMS = 'Mean, SD from sums'
 SUMS2 = '%s = %sx %s n,  s = %s(Sxx %s (n-1))' % (XB, SUMG, DIV, ROOT, DIV)
 SUMS3 = 'Sxx = %s(x-%s)%s or %sx%s - (%sx)%s %s n' % (SUMG, XB, SQ2, SUMG, SQ2, SUMG, SQ2, DIV)
-# 1. (word, row, how): 'first', 'listed', or a command's row it must be above
+# Jun22 Q16(c), Q18(b)(iii), written from the mark scheme: P(C) x P(T) compared with P(C and T); 0.335 squared
+TIMES, INDEP, BINTERM = '\xa9', 'Independent events', 'binterm()  Binomial: Term in x^k'
+INDEP2, INDEP3 = 'Both: P(A and B) = P(A) %s P(B)' % TIMES, 'If not equal: not independent'
+# 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
     ('MUTUALLY', MUTEX, 'first'), ('EXCLUSIVE', MUTEX, 'first'),                          # Q11
@@ -79,6 +85,9 @@ LIST = [
     ('ESTIMATE', SUMS, 'first'), ('ESTIMATE', 'trap()  Trapezium Rule', 'listed'), ('ESTIMATES', SUMS, 'first'),
     ('SUMMARISED', SUMS, 'first'), ('SUMMARY', SUMS, 'first'), ('SXX', SUMS, 'first'), ('UNBIASED', SUMS, 'first'),
     ('SUMS', SUMS, 'listed'), ('MEAN', SUMS, 'listed'), ('MEAN', ONEVAR, SUMS), ('SD', SUMS, 'listed'),
+    # Jun22 Q16(c), Q18(b)(iii): the novice's words; binterm() (Paper 1's "term independent of x") one row down
+    ('INDEPENDE', INDEP, 'first'), ('INDEPENDE', BINTERM, 'second'), ('INDEPENDENT', INDEP, 'first'),
+    ('INDEPENDENT', BINTERM, 'second'), ('BOTH', INDEP, 'first'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -95,6 +104,7 @@ POP = [
     ('ASSUMPTION', [BINOM, 'Distribution > Binomial', 'Assumptions: TOOLS > Conditions']),
     ('QUOTA', [SAMP, 'Statistics, List Editor: TOOLS >', 'Sampling (the last row)']),
     ('ESTIMATE', [SUMS, SUMS2, SUMS3]), ('SUMMARISED', [SUMS, SUMS2, SUMS3]),           # Jun22 Q18(c)
+    ('INDEPENDE', [INDEP, INDEP2, INDEP3]), ('BOTH', [INDEP, INDEP2, INDEP3]),          # Jun22 Q16(c), Q18(b)(iii)
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -112,18 +122,21 @@ with ThreadPoolExecutor(16) as ex:
     pops = list(ex.map(lambda p: said(run(SEARCH(p[0]) + ' EXE')), POP))
     routes = list(ex.map(lambda r: said(run(r[1])), ROUTES))
     off = said(run(SEARCH('NORMAL'), True))
+    off2 = said(run(SEARCH('BOTH') + ' EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
     if how == 'first': ok = r[:1] == [row]
+    elif how == 'second': ok = r[1:2] == [row]
     elif how == 'listed': ok = row in r
     else: ok = row in r and (how not in r or r.index(row) < r.index(how))
-    check('search %s: %s %s' % (w[:10], row, how if how in ('first', 'listed') else 'above ' + how), ok, '-> %r' % r)
+    check('search %s: %s %s' % (w[:10], row, how if how in ('first', 'second', 'listed') else 'above ' + how), ok, '-> %r' % r)
 for (w, want), got in zip(POP, pops):
     check('search %s EXE: %s' % (w[:10], want[1]), all(l in got for l in want), '-> %r' % got)
 for (name, keys, want), got in zip(ROUTES, routes):
     check('route ' + name, all(any(l in t for t in got) for l in want), '-> %r' % got)
 check('+ off: SHIFT CATALOG is not search, no rows', not any(n in t for t in off for n in (NORMAL, HYP, PMCC, 'Search')), '-> %r' % off)
+check('+ off: BOTH EXE draws no row or line', not any(n in t for t in off2 for n in (INDEP, INDEP2, INDEP3, 'Search')), '-> %r' % off2)
 
 # 5. Q10: the options; the bounds read from the screen's line; only -6/5 (the mark scheme's answer) falls outside
 q10 = [Fraction(-6, 5), Fraction(-3, 5), Fraction(0), Fraction(1)]
@@ -183,4 +196,37 @@ for _ in range(40):
 check('data: x-bar = sum x / n is statistics.mean (40 random samples)', ok_m)
 check('data: both Sxx forms are the same number, (n-1) x statistics.variance', ok_x)
 check('data: s = root(Sxx / (n-1)) is statistics.stdev', ok_s)
+
+# 7. Jun22 Q16(c), Q18(b)(iii): the rule as the screen says it after INDEPENDE EXE ('Both: lhs = rhs')
+got = pops[[w for w, _ in POP].index('INDEPENDE')]
+rule = [l[len('Both: '):].split(' = ') for l in got if l.startswith('Both: ') and l.count(' = ') == 1]
+lhs, rhs = rule[0] if rule else ('', '')
+said_not = any('not equal' in l and l.endswith('not independent') for l in got)
+put = lambda e, a, b: eval(e.replace('P(A)', repr(a)).replace('P(B)', repr(b)).replace(TIMES, '*'), {'Fraction': Fraction})
+# Q18(b)(iii): A and B = each athlete between 1.70 and 1.90 m, 0.3351 from (b)(ii); the mark scheme's 0.335^2 = 0.112
+both = put(rhs, Fraction('0.3351'), Fraction('0.3351')) if rhs else None
+check('Q18(b)(iii) B1F: both = 0.3351 %s 0.3351 = 0.11229 -> 0.112' % TIMES, lhs == 'P(A and B)' and
+      both == Fraction('0.11229201') and round(float(both), 3) == round(0.335 ** 2, 3) == 0.112, '-> %r = %r' % (lhs, rhs))
+# "both" of two picks at random: counting the ordered pairs of a 6-outcome space gives P(A) x P(B) for every A, B
+S = range(6)
+picks = all(Fraction(sum(i in A and j in B for i in S for j in S), 36) == put(rhs, P(A), P(B)) for A in subsets for B in subsets) if rhs else False
+check('two picks at random: P(first in A and second in B) by counting 36 pairs = the screen\'s P(A) %s P(B)' % TIMES, picks)
+# Q16(c): 240 households, C 153, T 45, C and T 21 (the question's table)
+n, c, t, ct = 240, 153, 45, 21
+prod, joint = (put(rhs, Fraction(c, n), Fraction(t, n)), Fraction(ct, n)) if rhs else (None, None)
+check('Q16(c) M1: P(C) %s P(T) = 153/240 %s 45/240 = 153/1280 = 0.1195' % (TIMES, TIMES), prod == Fraction(153, 1280) and
+      round(float(prod), 4) == 0.1195, '-> %r' % prod)
+check('Q16(c) R1: P(C and T) = 21/240 = 0.0875 not= 0.1195, and the screen says not equal: not independent',
+      joint == Fraction(7, 80) and joint != prod and said_not, '-> %r %r' % (joint, got))
+# the screen's test agrees with the conditional one (the mark scheme's other route: P(T given C) = 21/153 not= 45/240),
+# on Q16's numbers, on a table that is independent (240, 120, 60, 30) and on random tables
+rnd = random.Random(16)
+tables = [(240, 153, 45, 21), (240, 120, 60, 30)] + [(m, m // 3, m // 4, m // 12) for m in (12, 24, 240)]
+for _ in range(300):
+    m = rnd.randint(2, 300); a = rnd.randint(1, m); b = rnd.randint(1, m)
+    tables.append((m, a, b, rnd.randint(max(0, a + b - m), min(a, b))))
+agree = bool(rhs) and all((Fraction(ab, m) == put(rhs, Fraction(a, m), Fraction(b, m))) == (Fraction(ab, a) == Fraction(b, m))
+                          for m, a, b, ab in tables)
+check('product test = conditional test, P(B given A) = P(B), on %d tables (Q16 not independent, 240/120/60/30 independent)'
+      % len(tables), agree and Fraction(21, 153) != Fraction(45, 240) and put(rhs, Fraction(120, 240), Fraction(60, 240)) == Fraction(30, 240))
 print('passed %d of %d' % (passed, total))

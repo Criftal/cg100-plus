@@ -878,6 +878,10 @@ static cat_screen_t const screens[] = {
       "P(A and B) = 0", "P(A or B) = P(A) + P(B)" },
     { "Conditional: P(A given B)", "", SC_TOPIC, 0, 0,
       "P(A given B) = P(A and B)\xb9P(B)", "A, knowing that B has happened" },
+    /* Jun22 Q16(c), Q18(b)(iii). "Independent" in the label, not the keys: INDEPENDE lists this row first and
+       binterm() (Paper 1's "term independent of x") next */
+    { "Independent events", "both", SC_TOPIC, 0, 0,
+      "Both: P(A and B) = P(A) \xa9 P(B)", "If not equal: not independent" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
