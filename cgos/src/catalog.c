@@ -857,9 +857,12 @@ static cat_screen_t const screens[] = {
     { "cot x = 1\xb9tan x", "cot cotangent", SC_TYPE, TOK_TAN, 0, 0, 0 },
     { "sec x = 1\xb9" "cos x", "sec secant", SC_TYPE, TOK_COS, 0, 0, 0 },
     { "cosec x = 1\xb9sin x", "cosec csc cosecant", SC_TYPE, TOK_SIN, 0, 0, 0 },
-    /* G3a: AQA Paper 3's words (no moment, product, coefficient, independent: Paper 1/2 and mechanics use them) */
+    /* G3a: AQA Paper 3's words (no moment, product, coefficient, independent: Paper 1/2 and mechanics use them).
+       Jun19 Q16(c) "with reference to the 10% significance level": what the level means is on a test result's TOOLS >
+       Assumptions (x_statnotes' T_LEVEL), which LEVEL and SIGNIFICAN never named. "level: TOOLS > Assumptions" is
+       too wide; the Results tab's TOOLS is the test's only menu with Assumptions. No error, chance, type keys */
     { "Hypothesis Test", "significance level evidence investigate", SC_TOPIC, 0, 0,
-      "Statistics, Setup tab: top row >", "Hypothesis Test" },
+      "Statistics, Setup tab: top row >", "Hypothesis Test; level: Assumptions" },
     /* Jun25 Q17(b) "find the variance" of a data list: its Comment line gives sigma^2 and s^2. "variances" finds
        VARIANCE too, above dtable() and cpdf() (help keys); VAR..VARIA already list the row by its label.
        Jun25 Q18(a): quartiles a, b of a Normal model and no data, so the Comment is out of reach: the line says

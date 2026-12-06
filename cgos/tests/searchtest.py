@@ -113,6 +113,13 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    (38/120) / (50/120) = 38/50 with the stem's 50 (the Low column's 65 gives 38/65, M1 only); (b) none in both would need
    14 + 38 = 52 of the 50 low-exercise teachers (14/50 + 38/50 = 26/25 > 1), as the mark scheme and as counting 120 teachers
    built from the table (at least 2 of the 50 have both).
+25. Jun19 Q16(c) (at the 10% significance level H0 is rejected; with reference to the 10% level, why there may be no change):
+   from HOME, LEVEL and SIGNIFICAN EXE give the Hypothesis Test row, line 2 now "Hypothesis Test; level: Assumptions"; + off:
+   no row. Then as the lines say, from HOME: Statistics, Setup tab, top row > Hypothesis Test (by its text), a 1-Sample Z Test
+   with (b)'s numbers and the question's 10% as Level (the Level row found by its text) rejects H0 (p as python's NormalDist,
+   < 0.1); Assumptions, the place line 2 names, is on the Results tab's TOOLS, not the Setup tab's; there it says "6. 10%: a
+   10% chance of rejecting H0 when it is true (in error)", the mark scheme's E1 E1 ("a 10% chance of rejecting null
+   hypothesis in error").
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -155,6 +162,9 @@ rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x == 44 and 
 said = lambda d: [t for x, y, t in d]
 
 NORMAL, BINOM, HYP = 'Normal  Distribution', 'Binomial  Distribution', 'Hypothesis Test'
+# the route to the test (Statistics, Setup tab, top row > Hypothesis Test); Jun19 Q16(c), from the mark scheme ("a 10% chance
+# of rejecting null hypothesis in error"): the level's meaning is on a result's TOOLS > Assumptions, which the line names
+HYP2, HYP3 = 'Statistics, Setup tab: top row >', 'Hypothesis Test; level: Assumptions'
 ONEVAR, SAMP = 'Mean, SD, quartiles  1-Variable', 'Sampling methods'
 PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional: P(A given B)'
 # Jun19 Q14(b), written from the mark scheme (14 + 38 = 52 > 50): mutually exclusive means nobody in both
@@ -326,7 +336,7 @@ POP = [
     ('PMCC', [PMCC, PMCC2, PMCC3]),                                                     # Jun23 Q10, Jun25 Q13
     ('EXCLUSIVE', [MUTEX, MUTEX2, MUTEX3]),
     ('GIVEN', [GIVEN, 'P(A given B) = P(A and B)%sP(B)' % DIV, 'A, knowing that B has happened']),
-    ('SIGNIFICANCE', [HYP, 'Statistics, Setup tab: top row >', 'Hypothesis Test']),
+    ('SIGNIFICANCE', [HYP, HYP2, HYP3]), ('LEVEL', [HYP, HYP2, HYP3]),                    # Jun23 Q14(b); Jun19 Q16(c)
     ('OUTLIER', [ONEVAR, ONEVAR2, ONEVAR3]),
     ('NORMAL', [NORMAL, NRM2, NRM3]),                                                   # Jun22 Q11
     ('ASSUMPTION', [BINOM, BINOM2, BINOM3]),
@@ -490,6 +500,29 @@ with ThreadPoolExecutor(16) as ex:
     for c in 'ABCDEFGHIJ': sk_typed = sk_typed.replace('P(%s)' % c, sk_p or '0')
     sk_got = [t for x, y, t in run('HOME OK ' + ' '.join('MUL' if ch == TIMES else bw_keys(ch) for ch in sk_typed.replace(' ', ''))
                                    + ' EXE', maths=True) if re.fullmatch(r'\d+(\.\d+)?', t)] if sk_typed else []
+    # Jun19 Q16(c): the novice's keys, HOME CATALOG LEVEL and SIGNIFICAN (the question's "10% significance level") EXE. Then
+    # from HOME what the lines say: Statistics (HOME 4), the Setup tab, its top row, line 2's test by its text; a 1-Sample Z
+    # Test with (b)'s numbers (Data: Variable, mu not= mu0) and the question's 10% as Level, on the Level row found by its text
+    # (after n it is one row down on this build, none with #4's order); the Results tab, its TOOLS, the place line 2 names
+    # by its text, PGDOWN to the significance level
+    lv_home, sig_home = (said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE')) for w in ('LEVEL', 'SIGNIFICAN'))
+    off20 = said(run(SEARCH('LEVEL') + ' EXE', True))
+    lv_l2 = next((l for l in lv_home if '; level: ' in l), '')
+    lv_test, lv_place = lv_l2.split('; level: ') if lv_l2 else ('', '')
+    lv_q = 'At the 10% significance level, the null hypothesis is rejected.'
+    lv_pc = int(re.search(r'At the (\d+)% significance level', lv_q).group(1))
+    lv_lvl = Fraction(lv_pc, 100)
+    lv_types = [t for x, y, t in sorted(run('HOME 4 NEXTTAB OK'), key=lambda r: r[1]) if x == 85 and y >= 72]
+    LVS = 'HOME 4 NEXTTAB OK' + ' DOWN' * (lv_types.index(lv_test) if lv_test in lv_types else 0) + ' OK'
+    LVF = LVS + ' DOWN DOWN OK 2 DOWN OK 1 DOWN 7 8 DOT 9 EXE 2 5 EXE 8 0 DOT 4 EXE 9 1 8 EXE'
+    lv_type = ' '.join('DOT' if c == '.' else c for c in '%g' % float(lv_lvl))
+    lv_forms = [(k, bw_flat(run(LVF + ' DOWN' * k + ' %s EXE' % lv_type))) for k in range(3)]
+    lv_k = next((k for k, f in lv_forms if 'Level:%g' % float(lv_lvl) in f), 0)
+    LVK = LVF + ' DOWN' * lv_k + ' %s EXE' % lv_type
+    lv_res = bw_flat(run(LVK + ' NEXTTAB'))
+    lv_set_tools = [t for x, y, t in sorted(run(LVS + ' TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
+    lv_tools = [t for x, y, t in sorted(run(LVK + ' NEXTTAB TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
+    lv_ass = bw_flat(run(LVK + ' NEXTTAB TOOLS' + ' DOWN' * (lv_tools.index(lv_place) if lv_place in lv_tools else 0) + ' OK PGDOWN'))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -1436,4 +1469,34 @@ check('counting 120 teachers from the table: back and high 10/120, depression 12
       and sum({'Back trouble', 'Stress'} <= p for p in lows) > 0
       and min(k for k in range(15) if 14 + 38 - k <= 50) == 52 - 50 == 2, '-> %r' % len(staff14))
 check('+ off: MUTUALLY EXE draws no row or line', not any(n in t for t in off19 for n in (MUTEX, MUTEX2, MUTEX3, 'Search')), '-> %r' % off19)
+# 25. Jun19 Q16: (b) the sugar test (2014 mean 78.9 g, SD 25.0 g; 2018 sample of 918, mean 80.4 g; changed? 5%). "(c) Another
+# test is performed to determine whether the mean amount of fat purchased per person has changed between 2014 and 2018. At
+# the 10% significance level, the null hypothesis is rejected. With reference to the 10% significance level, explain why it
+# is not necessarily true that there has been a change." E1 the significance level's role in rejecting the null hypothesis
+# in error (Type I error accepted), E1 a 10% chance of this: "There is a 10% chance of rejecting null hypothesis in error".
+# Written by hand from the paper (pages 23, 24) and the mark scheme; python's statistics.NormalDist
+H0 = 'H\xe5\xd0'                                   # H with Casio's subscript 0, as the Assumptions lines write it
+check('Jun19 Q16(c) the novice\'s keys: HOME CATALOG LEVEL (the question\'s "10%% significance level") EXE: "%s / %s / %s"'
+      % (HYP, HYP2, HYP3), all(l in lv_home for l in (HYP, HYP2, HYP3)), '-> %r' % lv_home)
+check('Jun19 Q16(c) from HOME, SIGNIFICAN EXE: the same lines, line 2 names the level\'s place: "%s"' % HYP3,
+      all(l in sig_home for l in (HYP, HYP2, HYP3)) and (lv_test, lv_place) == (HYP, 'Assumptions'), '-> %r' % sig_home)
+lv_z = (80.4 - 78.9) / (25.0 / math.sqrt(918))            # (b)'s numbers; mu not= 78.9, two tails
+lv_p = 2 * (1 - statistics.NormalDist().cdf(lv_z))
+lv_scr = {l.split('=')[0]: l.split('=', 1)[1] for l in lv_res if re.fullmatch(r'[zp]=-?\d+\.\d+', l)}
+check('Jun19 Q16(c) from HOME as lines 1 and 2 say: Statistics, Setup tab, top row > %s (item %d), 1-Sample Z Test with (b)\'s'
+      ' numbers at the question\'s %d%% (Level %s, row found %d down after n): z=%s, p=%s < %s, Reject H0, as (c)\'s "rejected"'
+      ' (python: z = %.10g, p = %.10g)' % (lv_test, lv_types.index(lv_test) + 1 if lv_test in lv_types else 0, lv_pc,
+                                          '%g' % float(lv_lvl), lv_k, lv_scr.get('z'), lv_scr.get('p'), '%g' % float(lv_lvl), lv_z, lv_p),
+      lv_lvl == Fraction(1, 10) and abs(float(lv_scr.get('z', 0)) - lv_z) < 5e-9 and abs(float(lv_scr.get('p', 1)) - lv_p) < 5e-9
+      and lv_p < lv_lvl and 'Reject H0' in lv_res, '-> %r' % lv_res)
+check('Jun19 Q16(c): the place line 2 names, %s, is on the Results tab\'s TOOLS (%r), not the Setup tab\'s (%r)'
+      % (lv_place, lv_tools, lv_set_tools), lv_place and lv_place in lv_tools and lv_place not in lv_set_tools)
+lv_after = lv_ass[lv_ass.index('Significance level:') + 1:] if 'Significance level:' in lv_ass else []
+lv_line = re.sub(r' +', ' ', ' '.join(lv_after)).strip()                 # the line wraps after "when it is"
+lv_ms = 'There is a 10% chance of rejecting null hypothesis in error'
+check('Jun19 Q16(c) E1 E1 from HOME: Results tab TOOLS > %s, PGDOWN: "Significance level: / %s": the mark scheme\'s "%s" (its'
+      ' %d%% the question\'s, H0 the null hypothesis, "when it is true (in error)" the Type I error)' % (lv_place, lv_line, lv_ms, lv_pc),
+      lv_ass[:1] == ['Assumptions'] and lv_line == '6. %d%%: a %d%% chance of rejecting %s when it is true (in error)' % (lv_pc, lv_pc, H0)
+      and '%d%% chance of rejecting' % lv_pc in lv_ms and lv_ms.endswith('in error'), '-> %r' % lv_ass)
+check('+ off: LEVEL EXE draws no row or line', not any(n in t for t in off20 for n in (HYP, HYP2, HYP3, 'Search')), '-> %r' % off20)
 print('passed %d of %d' % (passed, total))
