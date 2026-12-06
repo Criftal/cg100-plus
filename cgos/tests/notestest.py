@@ -7,8 +7,8 @@ checked by hand against the mark schemes named in each case (PAPER-COVERAGE PG08
 A case with a 'pre' part runs that first in the same SIM_STORE folder (Statistics' last data in
 Distribution). Then: with SIM_VANILLA=1 no Tools menu shows any of the five rows, and with the extras on
 each one does. Which Test? (AQA 7357's three tests only) also: its popup's rows, the routes its lines name
-followed on the form, and no non-AQA test (K-S, Wilcoxon, Spearman) behind any of its choices. Sampling >
-Systematic also: the words on its two prompts, and nothing of it with the + off.
+followed on the form, and no non-AQA test (K-S, Wilcoxon, Spearman) behind any of its choices. Sampling
+also: the words on the prompts of Systematic, Simple Random and Stratified, and nothing of them with the + off.
 
     tests/notestest.py [word ...] [-v]       -v: print every list
     tests/notestest.py --update               write notestest_expected.txt again (check each new line first)
@@ -37,6 +37,8 @@ HT0 = 'HOME 4 NEXTTAB OK DOWN DOWN OK'                                       # f
 WT = HT0 + ' TOOLS DOWN OK'                                                  # its Tools > Which Test?
 WT23 = 'HOME RIGHT RIGHT RIGHT OK NEXTTAB OK DOWN DOWN OK TOOLS DOWN OK'      # the same, Statistics by the arrows
 SYS = 'HOME 4 TOOLS UP OK DOWN OK'                                           # from HOME: List Editor > Tools > Sampling > Systematic
+SRS = 'HOME 4 TOOLS UP OK OK'                                                # ... > Simple Random
+STR = 'HOME 4 3 7 EXE 4 5 EXE 1 8 EXE TOOLS UP OK DOWN DOWN OK'              # ... > Stratified, strata 37, 45, 18 in List 1
 
 # name, app, keys, mark scheme, pre (app, keys) or None
 CASES = [
@@ -83,6 +85,7 @@ CASES = [
     # the novice's keys from HOME (critique Jun22 Q15(b)): "every 100th adult" -> the method's name (B1) and an advantage (E1)
     ('smp-sys-jun22q15b', 'os', SYS + ' 1 0 0 0 EXE 1 0 EXE', 'a3 Jun22 Q15b', None),
     ('smp-strat', 'stat', one_list(['120', '80', '50']) + ' TOOLS 8 3 2 5 EXE', 'stratum sizes', None),
+    ('smp-strat-round', 'os', STR + ' 1 5 EXE', 'from HOME: n is the whole sample, largest remainders', None),
     ('smp-other', 'stat', L + ' TOOLS 8 4', 'definitions', None),
     ('smp-design', 'stat', L + ' TOOLS 8 5', 'y422 jun19 Q8b, y432 SAM Q2(iii), y432 Jun23 Q2c', None),
     # PG13 Which Test? (AQA 7357 O1-O3 only), from HOME as the novice opens it on the test questions (critiques Jun23
@@ -122,13 +125,18 @@ WT_CHECKS = [
      ['0 48 1-Sample Z Test', '180 72 Variable']),                                    #  "Data: Variable"
 ]
 
-# Systematic's prompts say which number is which (critique Jun22 Q15(b): "N:" and "n:" were guessed), as the input
-# panel's label at x 48, y 86; with the + off the same keys reach no Sampling screen
+# Sampling's prompts say which number is which (critique Jun22 Q15(b): Systematic's "N:" and "n:" were guessed), the
+# same words on every screen, as the input panel's label at x 48, y 86; with the + off the same keys reach no Sampling screen
 SMP_CHECKS = [
     # name, keys from HOME, + off, strings ('x y text') the last screen must draw, words no screen may draw
     ('smp-sys-prompt-list', SYS, False, ['48 86 N (how many on the list):'], []),
     ('smp-sys-prompt-sample', SYS + ' 1 0 0 0 EXE', False, ['48 86 n (sample size):'], []),
     ('smp-sys-plus-off', SYS + ' 1 0 0 0 EXE 1 0 EXE', True, ['59 28 List 1'], ['Sampling', 'Systematic', 'on the list', 'sample size']),
+    ('smp-srs-prompt-list', SRS, False, ['48 86 N (how many on the list):'], []),
+    ('smp-srs-prompt-sample', SRS + ' 4 7 3 5 EXE', False, ['48 86 n (sample size):'], []),
+    ('smp-srs-plus-off', SRS + ' 4 7 3 5 EXE 2 5 EXE', True, ['59 28 List 1'], ['Sampling', 'Simple Random', 'on the list', 'sample size']),
+    ('smp-strat-prompt-sample', STR, False, ['48 86 n (sample size):'], []),
+    ('smp-strat-plus-off', STR + ' 1 5 EXE', True, ['59 28 List 1'], ['Sampling', 'Stratified', 'Strata', 'sample size']),
 ]
 
 def run(app, keys, store, vanilla=False):

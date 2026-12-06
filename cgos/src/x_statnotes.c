@@ -716,6 +716,10 @@ void sn_comment(int ctype, int xl, int yl, int fl, void (*behind)(void))
 
 //--- PG11: List Editor > Tools > Sampling ---------------------------------------------
 
+/* the prompts say which number is the list and which the sample (same words on every screen) */
+#define ASK_LIST "N (how many on the list):"
+#define ASK_SAMPLE "n (sample size):"
+
 static bool ask_int(char const *label, double *v, double lo, double hi, void (*behind)(void))
 {
     if(!gt_ask_number(label, v, 0, behind)) return false;
@@ -756,7 +760,7 @@ static void number_rows(double const *v, int n)
 static void simple_random(void (*behind)(void))
 {
     double N, n;
-    if(!ask_int("N:", &N, 2, 1e6, behind) || !ask_int("n:", &n, 1, N, behind)) return;
+    if(!ask_int(ASK_LIST, &N, 2, 1e6, behind) || !ask_int(ASK_SAMPLE, &n, 1, N, behind)) return;
     char top[48];
     setn(1, N, 10); setn(2, n, 10);
     snprintf(top, sizeof top, "N=%s, n=%s", slot[0], slot[1]);
@@ -787,9 +791,7 @@ static void simple_random(void (*behind)(void))
 static void systematic(void (*behind)(void))
 {
     double N, n;
-    /* the prompts say which number is the list and which the sample */
-    if(!ask_int("N (how many on the list):", &N, 2, 1e6, behind)
-        || !ask_int("n (sample size):", &n, 1, N, behind)) return;
+    if(!ask_int(ASK_LIST, &N, 2, 1e6, behind) || !ask_int(ASK_SAMPLE, &n, 1, N, behind)) return;
     double k = N / n, kk = floor(k);
     char top[48];
     setn(1, N, 10); setn(2, n, 10);
@@ -830,7 +832,7 @@ static void stratified(int col, void (*behind)(void))
         return;
     }
     double n;
-    if(!ask_int("n:", &n, 1, N, behind)) return;
+    if(!ask_int(ASK_SAMPLE, &n, 1, N, behind)) return;
     /* n x Ni / N, rounded by the largest remainders so that they add to n */
     int take[12], left = (int)n;
     double ex[12];

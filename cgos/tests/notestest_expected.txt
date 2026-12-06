@@ -482,6 +482,21 @@ Definitions:
 4. Advantage: each group represented in proportion
 5. Disadvantage: needs the groups and a list of each
 
+## smp-strat-round (from HOME: n is the whole sample, largest remainders)
+title: Sampling: Stratified
+top: N=100, n=15
+Method:
+   Strata (List): 37, 45, 18 (N=100)
+   15\xa937/100=5.55, take 5
+   15\xa945/100=6.75, take 7
+   15\xa918/100=2.7, take 3
+1. Rounded so they add to 15
+2. A simple random sample of that size from each stratum
+Definitions:
+3. Stratified: each group sampled in proportion to its size
+4. Advantage: each group represented in proportion
+5. Disadvantage: needs the groups and a list of each
+
 ## smp-other (definitions)
 title: Sampling: Methods
 top: Quota, opportunity, cluster
