@@ -907,6 +907,12 @@ static cat_screen_t const screens[] = {
        to inverse() (Paper 1/2) */
     { "At least 1, same type", "atleast sametype", SC_TOPIC, 0, 0,
       "P(at least one A) = 1 - P(no A)", "Same type: P(both A) + P(both B)" },
+    /* Jun24 Q13, Q18(a): (A u C) n B, P[(G n H)'], P(H | G') give no word to search. Casio's own cap and cup (E6 C4,
+       E6 C3), as the paper prints them; in words they lead to the counts and Conditional rows (0.79, 7/61). No
+       intersection, not, set, notation (vmeet(), fnrange(): Paper 1/2) or region (binomtest()) in the keys, and no
+       shaded, diagram (Paper 1/2's area questions) */
+    { "\xe6\xc4 \xe6\xc3 ' |  Venn symbols", "union complement probability events", SC_TOPIC, 0, 0,
+      "A\xe6\xc4" "B: A and B (both);  A\xe6\xc3" "B: A or B", "A': not A;  P(A|B): P(A given B)" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */

@@ -35,6 +35,12 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    stay Paper 1/2's "one-to-one" route to inverse(), so the label says "1"); EXE, also from HOME;
    its lines with the question's numbers and the Independent events row give 0.04 + 0.64 = 0.68 and 1 - 0.64 = 0.36, the
    Conditional row then 0.04/0.36 = 1/9, as the mark scheme, and both lines agree with counting picks.
+14. Jun24 Q13 ((A u C) n B: which Venn diagram) and Q18(a)(ii), (iii) (a table of probabilities; P[(G n H)'], P(H | G')):
+   VENN, UNION, COMPLEMENT, SYMBOLS list the symbols row first, PROBABILIT second (the counts row still first), EVENT
+   second (Independent events first); INTERSECTI, NOT, NOTATION, SET (vmeet(), fnrange(): Paper 1/2) and REGION
+   (binomtest()) list what they did and never the row; EXE, also from HOME; it draws Casio's cap and cup (E6 C4, E6 C3); the
+   questions' symbols turned into the screen's words pick the third diagram (the four written as their shaded regions)
+   and give 1 - 0.21 = 0.79 and, with the Conditional row, 0.07/0.61 = 7/61, as the mark scheme and as counting 100.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -104,6 +110,10 @@ PCNT2, PCNT3 = 'P(A) = number in A %s total' % DIV, 'P(A and B) = number in both
 # Jun23 Q13, written from the mark scheme: at least one = 1 - none (1 - 0.8 x 0.8); same type = both bronze + both silver
 ALO, LEASTN, INVERSE = 'At least 1, same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
 ALO2, ALO3 = 'P(at least one A) = 1 - P(no A)', 'Same type: P(both A) + P(both B)'
+# Jun24 Q13, Q18(a): the symbols in words. Cap and cup are Casio's own codes (fx-9860G/fx-CG table: E6 C4, E6 C3)
+CAP, CUP, FNRANGE, BINOMT = '\xe6\xc4', '\xe6\xc3', 'fnrange()  Range on Interval', 'binomtest()  Binomial Test'
+VSYM = '%s %s \' |  Venn symbols' % (CAP, CUP)
+VSYM2, VSYM3 = 'A%sB: A and B (both);  A%sB: A or B' % (CAP, CUP), "A': not A;  P(A|B): P(A given B)"
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -138,13 +148,19 @@ LIST = [
     # Jun22 Q15(a): the question's word and the two that go with it (a census takes all of it; the list is the frame)
     ('POPULATION', POPN, 'first'), ('CENSUS', POPN, 'first'), ('FRAME', POPN, 'first'), ('POP', POPN, 'first'),
     # Jun22 Q16(b)(i), (c): the question's words; dtable() (a distribution's table) one row down, rth(), leastn(), cpdf() kept
-    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', DTABLE, 'second'), ('PROBABILIT', 'rth()  r-th Success on Trial n', 'listed'),
+    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', DTABLE, 'third'), ('PROBABILIT', 'rth()  r-th Success on Trial n', 'listed'),
     ('PROBABILIT', 'leastn()  Least n (At Least One)', 'listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
     ('RANDOM', PCNT, 'first'), ('RANDOM', DTABLE, 'second'), ('RANDOM', 'cpdf()  Continuous pdf E, Var', 'listed'),
     ('TABLE', PCNT, 'first'), ('TABLE', DTABLE, 'second'), ('COUNTS', PCNT, 'first'),
     # Jun23 Q13: the question's phrases (typed whole or as one word); LEAST keeps leastn() (a different task) first; ONE, ON as before
     ('ATLEAST', ALO, 'first'), ('SAME', ALO, 'first'), ('TYPE', ALO, 'first'), ('SAMETYPE', ALO, 'first'),
     ('LEAST', LEASTN, 'first'), ('LEAST', ALO, 'second'), ('ONE', LEASTN, 'first'), ('ONE', INVERSE, 'second'), ('ON', LEASTN, 'listed'),
+    # Jun24 Q13, Q18(a): the questions' other words; PROBABILIT keeps the counts row first, EVENT Independent events first;
+    # Paper 1/2's words and REGION keep their command first (the row is never listed for them: checked below)
+    ('VENN', VSYM, 'first'), ('UNION', VSYM, 'first'), ('COMPLEMENT', VSYM, 'first'), ('SYMBOL', VSYM, 'first'),
+    ('SYMBOLS', VSYM, 'first'), ('PROBABILIT', VSYM, 'second'), ('EVENT', INDEP, 'first'), ('EVENT', VSYM, 'second'),
+    ('EVENTS', VSYM, 'second'), ('INTERSECTI', VMEET, 'first'), ('NOT', FNRANGE, 'first'), ('NOTATION', FNRANGE, 'first'),
+    ('SET', FNRANGE, 'first'), ('REGION', BINOMT, 'first'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -167,6 +183,8 @@ POP = [
     ('POPULATION', [POPN, POPN2, POPN3]), ('CENSUS', [POPN, POPN2, POPN3]), ('FRAME', [POPN, POPN2, POPN3]),   # Jun22 Q15(a)
     ('PROBABILIT', [PCNT, PCNT2, PCNT3]), ('CHOSEN', [PCNT, PCNT2, PCNT3]), ('TOTAL', [PCNT, PCNT2, PCNT3]),   # Jun22 Q16
     ('ATLEAST', [ALO, ALO2, ALO3]), ('SAMETYPE', [ALO, ALO2, ALO3]), ('SAME', [ALO, ALO2, ALO3]),            # Jun23 Q13
+    ('VENN', [VSYM, VSYM2, VSYM3]), ('UNION', [VSYM, VSYM2, VSYM3]), ('SYMBOLS', [VSYM, VSYM2, VSYM3]),       # Jun24 Q13, Q18
+    ('COMPLEMENT', [VSYM, VSYM2, VSYM3]),
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -207,14 +225,26 @@ with ThreadPoolExecutor(16) as ex:
     same_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SAME') + ' EXE'))
     least = said(run(SEARCH('LEAST') + ' DOWN' * (lists['LEAST'].index(ALO) if ALO in lists['LEAST'] else 0) + ' EXE'))
     off8 = said(run(SEARCH('ATLEAST') + ' EXE', True))
+    # Jun24: the novice's keys, HOME CATALOG VENN (Q13's "Venn diagrams") EXE, and PROBABILIT / EVENT (Q18's "table of
+    # probabilities", "Event G") then DOWN to the row by its text; Paper 1/2's words and the area words, for "not listed"
+    to_row = lambda r: ' DOWN' * (r.index(VSYM) if VSYM in r else 0)
+    venn_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'VENN') + ' EXE'))
+    PRB, EVT = (' '.join(LETTER[c] for c in w) for w in ('PROBABILIT', 'EVENT'))
+    prob_rows, event_rows = rows(run('HOME CATALOG ' + PRB)), rows(run('HOME CATALOG ' + EVT))
+    vprob_home = said(run('HOME CATALOG ' + PRB + to_row(prob_rows) + ' EXE'))
+    vevent_home = said(run('HOME CATALOG ' + EVT + to_row(event_rows) + ' EXE'))
+    vprob = said(run(SEARCH('PROBABILIT') + to_row(lists['PROBABILIT']) + ' EXE'))
+    pure = {w: rows(run(SEARCH(w))) for w in ('INTERSECTI', 'INTERSECT', 'NOT', 'NOTATION', 'SET', 'SETS', 'REGION', 'SHADED', 'DIAGRAM', 'ONE')}
+    off9 = said(run(SEARCH('VENN') + ' EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
     if how == 'first': ok = r[:1] == [row]
     elif how == 'second': ok = r[1:2] == [row]
+    elif how == 'third': ok = r[2:3] == [row]
     elif how == 'listed': ok = row in r
     else: ok = row in r and (how not in r or r.index(row) < r.index(how))
-    check('search %s: %s %s' % (w[:10], row, how if how in ('first', 'second', 'listed') else 'above ' + how), ok, '-> %r' % r)
+    check('search %s: %s %s' % (w[:10], row, how if how in ('first', 'second', 'third', 'listed') else 'above ' + how), ok, '-> %r' % r)
 for (w, want), got in zip(POP, pops):
     check('search %s EXE: %s' % (w[:10], want[1]), all(l in got for l in want), '-> %r' % got)
 for (name, keys, want), got in zip(ROUTES, routes):
@@ -562,4 +592,73 @@ for _ in range(60):
         ok_same &= val(same, {'P(both A)': cnt(lambda x, y: x == y == 'A'), 'P(both B)': cnt(lambda x, y: x == y == 'B')}) == cnt(lambda x, y: x == y)
 check('counting: P(at least one A) = 1 - P(no A) for every A on 6 outcomes, 2 and 3 picks; same type = P(both A) + P(both B)'
       ' on 60 random two-type boxes, put back or not', ok_alo and ok_same)
+# 14. Jun24 Q13: "The shaded region on one of the Venn diagrams below represents (A u C) n B. Identify this Venn diagram."
+# Mark scheme B1: the bottom left box (the modified paper's third diagram). Q18: "the table of probabilities below": G and H
+# 0.21, G and H' 0.18, G' and H 0.07, G' and H' 0.54. (a)(ii) "Find P[(G n H)']": M1 1 - P(G n H) or 0.07 + 0.18 + 0.54,
+# A1 0.79; (a)(iii) "Find P(H | G')": M1 P(H n G')/P(G'), 0.07 or 0.61 seen, A1 7/61 or AWFW [0.11, 0.115]. Written by
+# hand from the paper and the mark scheme
+check('Jun24 Q13 the novice\'s keys: HOME CATALOG VENN EXE: the symbols row and both lines',
+      all(l in venn_home for l in (VSYM, VSYM2, VSYM3)), '-> %r' % venn_home)
+check('Jun24 Q18 the novice\'s keys: HOME CATALOG PROBABILIT, the row (row %d, under the counts row), EXE: the same lines'
+      % (prob_rows.index(VSYM) + 1 if VSYM in prob_rows else 0), prob_rows[:1] == [PCNT] and all(l in vprob_home for l in (VSYM, VSYM2, VSYM3)),
+      '-> %r %r' % (prob_rows, vprob_home))
+check('Jun24 Q18 the novice\'s keys: HOME CATALOG EVENT, the row (row %d, under Independent events), EXE: the same lines'
+      % (event_rows.index(VSYM) + 1 if VSYM in event_rows else 0), event_rows[:1] == [INDEP] and all(l in vevent_home for l in (VSYM, VSYM2, VSYM3)),
+      '-> %r %r' % (event_rows, vevent_home))
+check('PROBABILIT, DOWN to the row, EXE (from Calculate): the same lines', all(l in vprob for l in (VSYM, VSYM2, VSYM3)), '-> %r' % vprob)
+got = pops[[w for w, _ in POP].index('VENN')]
+check('the row draws Casio\'s own cap (E6 C4) and cup (E6 C3), as the paper prints them: no ASCII stand-in',
+      sum(l.count(CAP) for l in got) == 2 and sum(l.count(CUP) for l in got) == 2 and not any(' n ' in l or ' u ' in l for l in got), '-> %r' % got)
+for ws, cmd in ((('INTERSECTI', 'INTERSECT'), VMEET), (('NOT', 'NOTATION', 'SET'), FNRANGE), (('REGION',), BINOMT)):
+    check('%s: %s first as before, the row never listed' % ('/'.join(ws), cmd.split('(')[0]),
+          all(pure[w][:1] == [cmd] and VSYM not in pure[w] for w in ws), '-> %r' % [pure[w] for w in ws])
+check('SETS, SHADED, DIAGRAM (Paper 1/2\'s area words), ONE (one-to-one, inverse()): the row is not listed',
+      not any(VSYM in pure[w] for w in ('SETS', 'SHADED', 'DIAGRAM', 'ONE')), '-> %r' % [pure[w] for w in ('SETS', 'SHADED', 'DIAGRAM', 'ONE')])
+check('+ off: VENN EXE draws no row or line', not any(n in t for t in off9 for n in (VSYM, VSYM2, VSYM3, 'Search')), '-> %r' % off9)
+# what the student writes: the question's symbols (the paper's cap U+2229 and cup U+222A are Casio's E6 C4 and E6 C3)
+# swapped for the words the screen gives them
+l2 = next((l for l in got if l.startswith('A' + CAP)), '')
+l3 = next((l for l in got if l.startswith("A'")), '')
+sym = {m.group(1): m.group(2) for m in re.finditer(r'A(\S+?)B: A (\w+) B', l2)}
+m1, m2 = re.search(r"A'\s*: (\w+) A", l3), re.search(r'P\(A(.)B\): P\(A (\w+) B\)', l3)
+prime, bar = (m1.group(1) if m1 else '?'), (m2.groups() if m2 else ('|', '?'))
+def say(expr):
+    e = expr.replace('\u2229', CAP).replace('\u222a', CUP)
+    e = re.sub(r"(\([^()]*\)|[A-Z])'", r'(%s \1)' % prime, e)          # X' -> (not X)
+    for k, v in sym.items(): e = e.replace(k, ' %s ' % v)
+    return re.sub(r'\s+', ' ', e.replace(bar[0], ' %s ' % bar[1])).replace('( ', '(').replace(' )', ')').strip()
+def truth(e, env):                          # the words as python logic; words that aren't logic: no region, no cell
+    try: return bool(eval(e, {'__builtins__': {}}, env))
+    except Exception: return False
+q13, q18b, q18c = say('(A \u222a C) \u2229 B'), say("(G \u2229 H)'"), say("H | G'")
+check('Jun24 the screen\'s words: (A u C) n B = "(A or C) and B", (G n H)\' = "(not (G and H))", H | G\' = "H given (not G)"',
+      (q13, q18b, q18c) == ('(A or C) and B', '(not (G and H))', 'H given (not G)'), '-> %r %r' % ((q13, q18b, q18c), sym))
+# Q13: the four diagrams as the paper shades them, each region named by the sets it is in ('AB': in A and B, not C)
+diagrams = [{'A', 'AB', 'AC', 'ABC', 'C', 'BC'}, {'B', 'AB', 'BC', 'ABC', 'C', 'AC'}, {'AB', 'ABC', 'BC'}, {'AB', 'ABC', 'AC'}]
+regions = ['', 'A', 'B', 'C', 'AB', 'AC', 'BC', 'ABC']
+inside = lambda e: {r for r in regions if truth(e, {k: k in r for k in 'ABC'})}
+pick = [i + 1 for i, d in enumerate(diagrams) if d == inside(q13)]
+check('Jun24 Q13 B1: in B and in A or C is shaded only on the third diagram (the mark scheme\'s bottom left box)',
+      pick == [3] and inside(q13) == {'AB', 'BC', 'ABC'}, '-> %r %r' % (pick, sorted(inside(q13))))
+# Q18: the table's four cells, (in G, in H); a table of probabilities adds to 1, so "number in A / total" is the cells' sum
+cells = {(True, True): Fraction('0.21'), (True, False): Fraction('0.18'), (False, True): Fraction('0.07'), (False, False): Fraction('0.54')}
+prob = lambda e: sum(p for (g, h), p in cells.items() if truth(e, {'G': g, 'H': h}))
+the = [k for k in cells if truth(q18b, {'G': k[0], 'H': k[1]})]
+pb = prob(q18b)
+check('Jun24 Q18(a)(ii) M1 A1: not (G and H) = the other three cells, 0.18 + 0.07 + 0.54 = 0.79 = 1 - 0.21',
+      sum(cells.values()) == 1 and sorted(the) == [(False, False), (False, True), (True, False)] and pb == Fraction('0.79') == 1 - cells[(True, True)],
+      '-> %r = %r' % (q18b, pb))
+# (a)(iii): "given" -> the Conditional row (#14): P(A given B) = P(A and B) / P(B), A = H, B = not G
+cond = next((l.split(' = ', 1)[1] for l in pops[[w for w, _ in POP].index('GIVEN')] if l.startswith('P(A given B) = ')), '')
+a_ev, b_ev = q18c.split(' %s ' % bar[1]) if (' %s ' % bar[1]) in q18c else ('', '')
+pbg = prob(b_ev) if b_ev else 0              # no event the words name: nothing to divide by
+pc = val(cond, {'P(A and B)': prob('(%s) and %s' % (a_ev, b_ev)) if a_ev else None, 'P(B)': pbg or None})
+check('Jun24 Q18(a)(iii) M1 A1: P(H given not G) = P(H and not G) %s P(not G) = 0.07 %s 0.61 = 7/61 = 0.1148, in [0.11, 0.115]' % (DIV, DIV),
+      cond == 'P(A and B)%sP(B)' % DIV and pbg == Fraction('0.61') and pc == Fraction(7, 61) and 0.11 <= float(pc) <= 0.115,
+      '-> %r = %r' % (q18c, pc))
+# counting: 100 employees built from the table (21, 18, 7, 54), one chosen at random
+staff = [(g, h) for (g, h), p in cells.items() for _ in range(int(p * 100))]
+check('counting 100 employees: P(not (G and H)) = 79/100 and P(H given not G) = 7 of the 61 not G, as the lines give',
+      len(staff) == 100 and Fraction(sum(not (g and h) for g, h in staff), 100) == pb
+      and pc is not None and Fraction(sum(h and not g for g, h in staff), sum(not g for g, h in staff)) == pc, '-> %r %r' % (pb, pc))
 print('passed %d of %d' % (passed, total))
