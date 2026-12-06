@@ -63,7 +63,7 @@ SUMS2 = '%s = %sx %s n,  s = %s(Sxx %s (n-1))' % (XB, SUMG, DIV, ROOT, DIV)
 SUMS3 = 'Sxx = %s(x-%s)%s or %sx%s - (%sx)%s %s n' % (SUMG, XB, SQ2, SUMG, SQ2, SUMG, SQ2, DIV)
 # Jun22 Q16(c), Q18(b)(iii), written from the mark scheme: P(C) x P(T) compared with P(C and T); 0.335 squared
 TIMES, INDEP, BINTERM = '\xa9', 'Independent events', 'binterm()  Binomial: Term in x^k'
-INDEP2, INDEP3 = 'Both: P(A and B) = P(A) %s P(B)' % TIMES, 'If not equal: not independent'
+INDEP2, INDEP3 = 'P(A and B) = P(A) %s P(B)' % TIMES, 'If not equal: not independent'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -197,9 +197,9 @@ check('data: x-bar = sum x / n is statistics.mean (40 random samples)', ok_m)
 check('data: both Sxx forms are the same number, (n-1) x statistics.variance', ok_x)
 check('data: s = root(Sxx / (n-1)) is statistics.stdev', ok_s)
 
-# 7. Jun22 Q16(c), Q18(b)(iii): the rule as the screen says it after INDEPENDE EXE ('Both: lhs = rhs')
+# 7. Jun22 Q16(c), Q18(b)(iii): the rule as the screen says it after INDEPENDE EXE ('lhs = rhs', no 'Both:')
 got = pops[[w for w, _ in POP].index('INDEPENDE')]
-rule = [l[len('Both: '):].split(' = ') for l in got if l.startswith('Both: ') and l.count(' = ') == 1]
+rule = [l.split(' = ') for l in got if l.startswith('P(A and B) = ') and l.count(' = ') == 1]
 lhs, rhs = rule[0] if rule else ('', '')
 said_not = any('not equal' in l and l.endswith('not independent') for l in got)
 put = lambda e, a, b: eval(e.replace('P(A)', repr(a)).replace('P(B)', repr(b)).replace(TIMES, '*'), {'Fraction': Fraction})
