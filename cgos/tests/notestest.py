@@ -96,6 +96,8 @@ CASES = [
     ('wt-mean-jun22q17', 'os', WT + ' 2', 'a3 Jun22 Q17', None),
     ('wt-pmcc', 'os', WT + ' 3', 'AQA 7357 O1: r and a critical value or p given', None),
     ('wt-pmcc-up', 'os', WT + ' UP OK', 'UP to the last row', None),
+    # the novice's keys from HOME (critique Jun24 Q16): H1 from the question's words (B1), the conclusion (R1)
+    ('wt-pmcc-jun24q16', 'os', WT + ' DOWN DOWN OK', 'a3 Jun24 Q16', None),
     ('wt-prop-on-1prop', 'os', HT0 + ' DOWN OK 1 3 TOOLS DOWN OK 1', 'form on 1-Prop Z Test: AQA tests a proportion with the binomial', None),
     ('wt-mean-on-t', 'os', HT0 + ' DOWN OK 2 1 TOOLS DOWN OK 2', 'form on 1-Sample t Test: AQA gives sigma, so Z', None),
     ('wt-prop-on-binomial', 'os', HT0 + ' TOOLS 3 TOOLS DOWN OK 1', 'from the Binomial Test form', None),

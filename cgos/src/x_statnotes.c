@@ -207,7 +207,12 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(W_Z,       "On this form: 2nd row > Z Test > 1-Sample Z Test") \
     X(W_ZVAR,    "Data: Variable; " SG " = standard deviation = " RT "variance") \
     X(W_R,       "Compare the r given with the critical value given: nothing to calculate") \
-    X(W_RDEC,    "r further from 0, on " H1 "'s side, or p < level: reject " H0 ": " RHO "=0")
+    X(W_RDEC,    "r further from 0, on " H1 "'s side, or p < level: reject " H0 ": " RHO "=0") \
+    X(W_RH1,     H1 ": " RHO "<0 if it says negative, " RHO ">0 positive, " RHO NE "0 any correlation") \
+    /* binomtest.c test_conclusion(TC_CORR)'s words and stattests.c's Reject lines, so both routes \
+       say the same: keep them in step (copied, so this file needs nothing of binomtest.c) */ \
+    X(W_RYES,    "Reject " H0 ": Sufficient evidence at the __%% level to suggest a negative (positive) correlation between ___ and ___") \
+    X(W_RNO,     "Do not reject " H0 ": Insufficient evidence at the __%% level to suggest a negative (positive) correlation between ___ and ___")
 
 #define X_ID(id, s) id,
 enum { NOTES(X_ID) N_NOTES };
@@ -934,6 +939,6 @@ void sn_which_test(void (*behind)(void))
     int r = popup_list("Tools > Which Test?", it, 3, 0, behind);
     if(r == 0) { say(W_BIN); show("Which Test?", "Binomial Test"); }
     if(r == 1) { say(W_Z); say(W_ZVAR); show("Which Test?", "1-Sample Z Test"); }
-    if(r == 2) { say(W_R); say(W_RDEC); show("Which Test?", "Correlation (pmcc)"); }
+    if(r == 2) { say(W_R); say(W_RDEC); say(W_RH1); say(W_RYES); say(W_RNO); show("Which Test?", "Correlation (pmcc)"); }
     reset();
 }
