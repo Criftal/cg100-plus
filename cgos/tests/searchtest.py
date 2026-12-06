@@ -7,9 +7,11 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 2. EXE on it: the fact (Q10 pmcc, Q11 mutually exclusive, conditional) or where the screen is;
 3. each route a row names, replayed from HOME: the screen is there;
 4. rows that were there keep their place (STATI, COMPOS, TANGENT, BINOMIAL); + off: no search;
-5. Q10's and Q11's answers worked out here (fractions, a small sample space) and found in what the screen says.
+5. Q10's and Q11's answers worked out here (fractions, a small sample space) and found in what the screen says;
+6. Jun22 Q18(c) (sums given, no data): the row's lines with the question's numbers put in give the mark scheme's
+   1.73 and sqrt(2.81/39), and on random data they agree with python's statistics module.
 Prints 'passed N of M'."""
-import os, re, subprocess, sys
+import math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from itertools import combinations
@@ -51,6 +53,11 @@ said = lambda d: [t for x, y, t in d]
 NORMAL, BINOM, HYP = 'Normal  Distribution', 'Binomial  Distribution', 'Hypothesis Test'
 ONEVAR, SAMP = 'Mean, SD, quartiles  1-Variable', 'Sampling methods'
 PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional: P(A given B)'
+# Jun22 Q18(c), written from the mark scheme: x-bar = sum x / n, s = root(Sxx / (n-1)), Sxx either form
+XB, SUMG, SQ2, ROOT = '\xc2', '\xe5\x51', '\xe5\xc2', '\x86'
+SUMS = 'Mean, SD from sums'
+SUMS2 = '%s = %sx %s n,  s = %s(Sxx %s (n-1))' % (XB, SUMG, DIV, ROOT, DIV)
+SUMS3 = 'Sxx = %s(x-%s)%s or %sx%s - (%sx)%s %s n' % (SUMG, XB, SQ2, SUMG, SQ2, SUMG, SQ2, DIV)
 # 1. (word, row, how): 'first', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -68,6 +75,10 @@ LIST = [
     ('STRATIFIED', SAMP, 'first'), ('OPPORTUNITY', SAMP, 'first'),
     ('GIVEN', GIVEN, 'first'), ('CONDITIONAL', GIVEN, 'first'),                           # Q13(b)
     ('BINOMIAL', BINOM, 'listed'), ('ASSUMPTION', BINOM, 'first'),                        # Q12(a), Q17
+    # Jun22 Q18(c): the novice's words; ESTIMATE keeps trap() (Paper 1) below; MEAN, SD keep 1-Variable first
+    ('ESTIMATE', SUMS, 'first'), ('ESTIMATE', 'trap()  Trapezium Rule', 'listed'), ('ESTIMATES', SUMS, 'first'),
+    ('SUMMARISED', SUMS, 'first'), ('SUMMARY', SUMS, 'first'), ('SXX', SUMS, 'first'), ('UNBIASED', SUMS, 'first'),
+    ('SUMS', SUMS, 'listed'), ('MEAN', SUMS, 'listed'), ('MEAN', ONEVAR, SUMS), ('SD', SUMS, 'listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -83,6 +94,7 @@ POP = [
     ('NORMAL', [NORMAL, 'Distribution > Normal: %s = mean,' % MU, '%s = standard deviation' % SG]),
     ('ASSUMPTION', [BINOM, 'Distribution > Binomial', 'Assumptions: TOOLS > Conditions']),
     ('QUOTA', [SAMP, 'Statistics, List Editor: TOOLS >', 'Sampling (the last row)']),
+    ('ESTIMATE', [SUMS, SUMS2, SUMS3]), ('SUMMARISED', [SUMS, SUMS2, SUMS3]),           # Jun22 Q18(c)
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -134,4 +146,41 @@ check('Q11: P(A or B) = P(A) + P(B) for every mutually exclusive pair',
 # conditional: counting outcomes of A inside B gives P(A and B)/P(B), for every pair of events
 check('given: P(A given B) by counting = P(A and B) / P(B)',
       all(Fraction(len(A & B), len(B)) == P(A & B) / P(B) for A in subsets for B in subsets))
+
+# 6. Jun22 Q18(c): the formulas as the screen says them after ESTIMATE EXE ('name = form or form', parts split by ',  ')
+got = pops[[w for w, _ in POP].index('ESTIMATE')]
+form = {}
+for l in got:
+    for part in l.split(',  '):
+        if ' = ' in part: form[part.split(' = ')[0]] = part.split(' = ', 1)[1].split(' or ')
+calc = lambda e: eval(e.replace(DIV, '/').replace(ROOT, 'math.sqrt'), {'math': math, 'Fraction': Fraction})
+# what the student writes: the question's sum h = 69.2 for sum x, its sum (h - h-bar)^2 = 2.81 for Sxx, its 40 for n
+put = lambda e: re.sub(r'\bn\b', '40', e.replace(SUMG + 'x', '69.2').replace('Sxx', '2.81'))
+mean, sd = put(form.get(XB, [''])[0]), put(form.get('s', [''])[0])
+check('Q18(c) B1: mean = 69.2 %s 40 = 1.73' % DIV, mean == '69.2 %s 40' % DIV and
+      calc(mean.replace('69.2', 'Fraction("69.2")')) == Fraction('1.73'), '-> %r' % mean)
+check('Q18(c) M1: s = %s(2.81 %s 39)' % (ROOT, DIV), sd == '%s(2.81 %s (40-1))' % (ROOT, DIV) and
+      abs(calc(sd) - math.sqrt(2.81 / 39)) < 1e-12, '-> %r' % sd)
+check('Q18(c) A1: s = 0.268, in the mark scheme\'s [0.265, 0.27]', sd and 0.265 <= calc(sd) <= 0.27 and
+      round(calc(sd), 3) == 0.268, '-> %r' % sd)
+check('Q18(c): the first Sxx form is the question\'s sum (h - h-bar)^2 written with x',
+      form.get('Sxx', [''])[0] == '%s(x-%s)%s' % (SUMG, XB, SQ2), '-> %r' % form.get('Sxx'))
+# on data: sum binds the term after it with its square (sum (x - x-bar)^2 = the sum of the squares)
+def over(e, d, xb=None, sxx=None):
+    e = e.replace(SQ2, '**2').replace(SUMG, 'S_').replace(XB, 'xb').replace(DIV, '/').replace(ROOT, 'math.sqrt')
+    e = re.sub(r'S_(\([^()]*\)|x)((?:\*\*2)?)', r'sum((\1\2 for x in d), Fraction(0))', e)
+    return eval(e, {'math': math, 'Fraction': Fraction, 'd': d, 'n': len(d), 'xb': xb, 'Sxx': sxx})
+rnd, ok_m, ok_x, ok_s = random.Random(18), True, True, True
+for _ in range(40):
+    d = [Fraction(rnd.randint(100, 250), 100) for _ in range(rnd.randint(2, 60))]
+    try:
+        xb = over(form[XB][0], d)
+        sxx = [over(f, d, xb) for f in form['Sxx']]
+        ok_m &= xb == statistics.mean(d)
+        ok_x &= len(sxx) == 2 and sxx[0] == sxx[1] == statistics.variance(d) * (len(d) - 1)
+        ok_s &= math.isclose(over(form['s'][0], d, xb, sxx[0]), statistics.stdev(d), rel_tol=1e-12)
+    except Exception: ok_m = ok_x = ok_s = False
+check('data: x-bar = sum x / n is statistics.mean (40 random samples)', ok_m)
+check('data: both Sxx forms are the same number, (n-1) x statistics.variance', ok_x)
+check('data: s = root(Sxx / (n-1)) is statistics.stdev', ok_s)
 print('passed %d of %d' % (passed, total))

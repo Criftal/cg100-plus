@@ -862,6 +862,9 @@ static cat_screen_t const screens[] = {
       "Statistics, Setup tab: top row >", "Hypothesis Test" },
     { "Mean, SD, quartiles  1-Variable", "standard deviation median interquartile iqr outliers", SC_TOPIC, 0, 0,
       "Statistics: data in List 1, then", "Results tab: TOOLS > Comment" },
+    /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one */
+    { "Mean, SD from sums", "estimates summarised summary sums sxx unbiased", SC_TOPIC, 0, 0,
+      "\xc2 = \xe5\x51x \xb9 n,  s = \x86(Sxx \xb9 (n-1))", "Sxx = \xe5\x51(x-\xc2)\xe5\xc2 or \xe5\x51x\xe5\xc2 - (\xe5\x51x)\xe5\xc2 \xb9 n" },
     { "Normal  Distribution", "normally distributed standard deviation", SC_TOPIC, 0, 0,
       "Distribution > Normal: \xe6\x4b = mean,", "\xe6\x51 = standard deviation" },
     { "Binomial  Distribution", "assumption", SC_TOPIC, 0, 0,
