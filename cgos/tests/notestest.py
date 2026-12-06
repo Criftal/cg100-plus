@@ -7,7 +7,8 @@ checked by hand against the mark schemes named in each case (PAPER-COVERAGE PG08
 A case with a 'pre' part runs that first in the same SIM_STORE folder (Statistics' last data in
 Distribution). Then: with SIM_VANILLA=1 no Tools menu shows any of the five rows, and with the extras on
 each one does. Which Test? (AQA 7357's three tests only) also: its popup's rows, the routes its lines name
-followed on the form, and no non-AQA test (K-S, Wilcoxon, Spearman) behind any of its choices.
+followed on the form, and no non-AQA test (K-S, Wilcoxon, Spearman) behind any of its choices. Sampling >
+Systematic also: the words on its two prompts, and nothing of it with the + off.
 
     tests/notestest.py [word ...] [-v]       -v: print every list
     tests/notestest.py --update               write notestest_expected.txt again (check each new line first)
@@ -35,6 +36,7 @@ POIS_DATA = ['2', '3', '1', '4', '2', '3', '5', '2', '3', '1', '0', '4']
 HT0 = 'HOME 4 NEXTTAB OK DOWN DOWN OK'                                       # from HOME: Statistics > Hypothesis Test
 WT = HT0 + ' TOOLS DOWN OK'                                                  # its Tools > Which Test?
 WT23 = 'HOME RIGHT RIGHT RIGHT OK NEXTTAB OK DOWN DOWN OK TOOLS DOWN OK'      # the same, Statistics by the arrows
+SYS = 'HOME 4 TOOLS UP OK DOWN OK'                                           # from HOME: List Editor > Tools > Sampling > Systematic
 
 # name, app, keys, mark scheme, pre (app, keys) or None
 CASES = [
@@ -78,6 +80,8 @@ CASES = [
     # PG11 Sampling
     ('smp-srs-nov20q15b', 'stat', L + ' TOOLS 8 1 4 7 3 5 EXE 2 5 EXE', 'a3 Nov20 Q15b', None),
     ('smp-sys-nov21q12', 'stat', L + ' TOOLS 8 2 8 0 0 0 EXE 1 0 0 EXE', 'a3 Nov21 Q12', None),
+    # the novice's keys from HOME (critique Jun22 Q15(b)): "every 100th adult" -> the method's name (B1) and an advantage (E1)
+    ('smp-sys-jun22q15b', 'os', SYS + ' 1 0 0 0 EXE 1 0 EXE', 'a3 Jun22 Q15b', None),
     ('smp-strat', 'stat', one_list(['120', '80', '50']) + ' TOOLS 8 3 2 5 EXE', 'stratum sizes', None),
     ('smp-other', 'stat', L + ' TOOLS 8 4', 'definitions', None),
     ('smp-design', 'stat', L + ' TOOLS 8 5', 'y422 jun19 Q8b, y432 SAM Q2(iii), y432 Jun23 Q2c', None),
@@ -116,6 +120,15 @@ WT_CHECKS = [
     ('wt-route-binomial', WT + ' 1 BACK TOOLS 3', ['0 48 Binomial Test']),            # "On this form: Tools > Binomial Test"
     ('wt-route-z', HT0 + ' DOWN OK 2 1 TOOLS DOWN OK 2 BACK PGUP DOWN OK 1 1 DOWN OK 2',  # "2nd row > Z Test > 1-Sample Z Test",
      ['0 48 1-Sample Z Test', '180 72 Variable']),                                    #  "Data: Variable"
+]
+
+# Systematic's prompts say which number is which (critique Jun22 Q15(b): "N:" and "n:" were guessed), as the input
+# panel's label at x 48, y 86; with the + off the same keys reach no Sampling screen
+SMP_CHECKS = [
+    # name, keys from HOME, + off, strings ('x y text') the last screen must draw, words no screen may draw
+    ('smp-sys-prompt-list', SYS, False, ['48 86 N (how many on the list):'], []),
+    ('smp-sys-prompt-sample', SYS + ' 1 0 0 0 EXE', False, ['48 86 n (sample size):'], []),
+    ('smp-sys-plus-off', SYS + ' 1 0 0 0 EXE 1 0 EXE', True, ['59 28 List 1'], ['Sampling', 'Systematic', 'on the list', 'sample size']),
 ]
 
 def run(app, keys, store, vanilla=False):
@@ -206,6 +219,16 @@ def main():
         if verbose: print(name, seen)
         if good: checks += 1
         else: print('FAIL', name, 'wanted', want, 'got', seen)
+    smp = [c for c in SMP_CHECKS if not words or any(w in c[0] for w in words)]
+    for name, keys, vanilla, want, never in smp:
+        with tempfile.TemporaryDirectory() as store:
+            log = run('os', keys, store, vanilla)
+        seen = last_screen(log, True)
+        drawn = [l.split(' ', 3)[3] for l in log.splitlines() if re.match(r'^TEXT -?\d+ -?\d+ ', l)]
+        bad = [w for w in never if any(w in d for d in drawn)]
+        if verbose: print(name, seen)
+        if all(w in seen for w in want) and not bad: checks += 1
+        else: print('FAIL', name, 'wanted', want, 'not', bad, 'got', seen)
     for pick in nonaqa:
         with tempfile.TemporaryDirectory() as store:
             log = run('os', WT + pick, store)
@@ -213,7 +236,7 @@ def main():
         bad = [w for w in NON_AQA if w in after]
         if not bad: checks += 1
         else: print('FAIL wt-non-aqa', repr(pick), 'shows', bad)
-    total = len(got) + 2 * len(menus) + len(wt) + len(nonaqa)
+    total = len(got) + 2 * len(menus) + len(wt) + len(smp) + len(nonaqa)
     print('notestest passed %d of %d' % (ok + rows + checks, total))
     return 0 if ok + rows + checks == total or update else 1
 

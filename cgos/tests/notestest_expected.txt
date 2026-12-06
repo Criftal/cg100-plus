@@ -454,6 +454,19 @@ Definitions:
 6. Advantage: simple; spread evenly over the list
 7. Disadvantage: biased if the list has a pattern
 
+## smp-sys-jun22q15b (a3 Jun22 Q15b)
+title: Sampling: Systematic
+top: N=1000, n=10
+Method:
+1. Number the ___ from 1 to 1000
+2. k = 1000/10 = 100
+3. Random start from 1 to 100: 1
+4. Then every 100th ___: 1, 101, 201, 301, ...
+Definitions:
+5. Systematic: every kth from a list, random start
+6. Advantage: simple; spread evenly over the list
+7. Disadvantage: biased if the list has a pattern
+
 ## smp-strat (stratum sizes)
 title: Sampling: Stratified
 top: N=250, n=25

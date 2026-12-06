@@ -787,7 +787,9 @@ static void simple_random(void (*behind)(void))
 static void systematic(void (*behind)(void))
 {
     double N, n;
-    if(!ask_int("N:", &N, 2, 1e6, behind) || !ask_int("n:", &n, 1, N, behind)) return;
+    /* the prompts say which number is the list and which the sample */
+    if(!ask_int("N (how many on the list):", &N, 2, 1e6, behind)
+        || !ask_int("n (sample size):", &n, 1, N, behind)) return;
     double k = N / n, kk = floor(k);
     char top[48];
     setn(1, N, 10); setn(2, n, 10);
