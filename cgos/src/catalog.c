@@ -922,6 +922,12 @@ static cat_screen_t const screens[] = {
        it after 1-Variable, and IN..INTER (integrate(), binterm(), fnrange() on the way) keep their page */
     { "1-Variable: frequencies in List 2", "frequency iqrinterquartile", SC_TOPIC, 0, 0,
       "Setup tab: 1Var Freq > List > 2,", "then Results tab: TOOLS > Comment" },
+    /* Jun24 Q18: a table of probabilities read with the counts row needs its total, 1, and (a)(ii)'s 1 - 0.21 needs
+       P(A') = 1 - P(A). No room on the counts or Venn rows. The label starts with a digit and "table" is only inside
+       a word: PROBABILIT, TABLE list it third, and P, PR, PRO, TA (partfrac(), Show That, statpts(): Paper 1) keep
+       their page */
+    { "1 = P(A) + P(A')", "probabilitytable", SC_TOPIC, 0, 0,
+      "A table of probabilities adds to 1,", "so P(A') = P(not A) = 1 - P(A)" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */

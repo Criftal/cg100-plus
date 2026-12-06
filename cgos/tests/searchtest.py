@@ -51,6 +51,12 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    List 2, the Setup row and choice they name found by their text, Results tab: TOOLS > Comment): n=84 and IQR=3, Results
    Q1=2, Q3=5, as python gets from the 84 values with 1-Variable's rule (the halves' medians; statistics.quantiles agrees);
    the same keys without the Setup step give 4, the paper's wrong second choice.
+16. Jun24 Q18 (a table of probabilities: G and H 0.21, G and H' 0.18, G' and H 0.07, G' and H' 0.54): PROBABILIT and
+   TABLE list the "1 = P(A) + P(A')" row third (the counts and Venn rows keep first and second, the counts row and dtable()
+   keep first and second), leastn() goes to PROBABILIT's second page; P, PR, PRO, TA (Paper 1/2 commands) don't list it;
+   EXE, also from HOME; + off: no row. Q18 worked through the rows' lines, the table's total read from this row: (a)(i)
+   (0.21 + 0.18) / 1 = 0.39, (a)(ii) 1 - 0.21 = 0.79, (a)(iii) 0.07 / (1 - 0.39) = 7/61, (b) 0.39 x 0.28 = 0.1092 not=
+   0.21, not independent, as the mark scheme, python on the four cells and counting 100 employees.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -126,6 +132,8 @@ VSYM = '%s %s \' |  Venn symbols' % (CAP, CUP)
 VSYM2, VSYM3 = 'A%sB: A and B (both);  A%sB: A or B' % (CAP, CUP), "A': not A;  P(A|B): P(A given B)"
 # Jun24 Q12: a frequency table; Casio's Setup row "1Var Freq" and its choice "List" by name (read from the Setup screen)
 FREQT, FREQT2, FREQT3 = '1-Variable: frequencies in List 2', 'Setup tab: 1Var Freq > List > 2,', 'then Results tab: TOOLS > Comment'
+# Jun24 Q18: a table of probabilities; its total for the counts row, and the complement for (a)(ii)'s 1 - P(G n H)
+TOT1, TOT2, TOT3 = "1 = P(A) + P(A')", 'A table of probabilities adds to 1,', "so P(A') = P(not A) = 1 - P(A)"
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -162,9 +170,10 @@ LIST = [
     ('SKEW', BOXP, 'first'), ('SKEW', VMEET, 'second'),
     # Jun22 Q15(a): the question's word and the two that go with it (a census takes all of it; the list is the frame)
     ('POPULATION', POPN, 'first'), ('CENSUS', POPN, 'first'), ('FRAME', POPN, 'first'), ('POP', POPN, 'first'),
-    # Jun22 Q16(b)(i), (c): the question's words; dtable() (a distribution's table) one row down, rth(), leastn(), cpdf() kept
-    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', DTABLE, 'third'), ('PROBABILIT', 'rth()  r-th Success on Trial n', 'listed'),
-    ('PROBABILIT', 'leastn()  Least n (At Least One)', 'listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
+    # Jun22 Q16(b)(i), (c): the question's words; dtable() (a distribution's table) one row down, rth(), cpdf() kept; since
+    # Jun24 Q18's row, dtable() is fourth and leastn() on PROBABILIT's second page (PGDOWN, checked in 16)
+    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', DTABLE, 'fourth'), ('PROBABILIT', 'rth()  r-th Success on Trial n', 'listed'),
+    ('PROBABILIT', LEASTN, 'not listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
     ('RANDOM', PCNT, 'first'), ('RANDOM', DTABLE, 'second'), ('RANDOM', 'cpdf()  Continuous pdf E, Var', 'listed'),
     ('TABLE', PCNT, 'first'), ('TABLE', DTABLE, 'second'), ('COUNTS', PCNT, 'first'),
     # Jun23 Q13: the question's phrases (typed whole or as one word); LEAST keeps leastn() (a different task) first; ONE, ON as before
@@ -184,6 +193,12 @@ LIST = [
     ('INTERQUARTILE', FREQT, 'second'), ('IQR', FREQT, 'second'), ('QUARTILE', FREQT, 'second'),
     ('F', 'factor()  Factorize', 'first'), ('INTER', FREQT, 'not listed'), ('MEAN', FREQT, 'not listed'),
     ('TABLE', FREQT, 'not listed'),
+    # Jun24 Q18: the question's "table of probabilities"; the counts and Venn rows keep first and second, the counts row and
+    # dtable() first and second for TABLE. The label starts with a digit and "table" is only inside a key word, so P, PR,
+    # PRO, TA (partfrac(), paramdiff(), Show That, statpts(): Paper 1/2) keep their page and never list it
+    ('PROBABILIT', TOT1, 'third'), ('PROB', TOT1, 'third'), ('TABLE', TOT1, 'third'), ('TABL', TOT1, 'third'),
+    ('P', 'paramdiff()  Parametric dy/dx', 'listed'), ('P', TOT1, 'not listed'), ('PR', 'Show That  (Start, Target)', 'listed'),
+    ('PRO', TOT1, 'not listed'), ('TA', 'statpts()  Stationary Points', 'listed'), ('TA', TOT1, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -269,16 +284,24 @@ with ThreadPoolExecutor(16) as ex:
     iq_rows = rows(run('HOME CATALOG ' + IQ))
     freq_home = said(run('HOME CATALOG ' + IQ + ' DOWN' * (iq_rows.index(FREQT) if FREQT in iq_rows else 0) + ' EXE'))
     off10 = said(run(SEARCH('FREQUENCY') + ' EXE', True))
+    # Jun24 Q18: the novice's keys, HOME CATALOG PROBABILIT ("table of probabilities"), DOWN to the row by its text, EXE;
+    # TABLE from Calculate the same; PROBABILIT PGDOWN for leastn()
+    to_tot = lambda r: ' DOWN' * (r.index(TOT1) if TOT1 in r else 0)
+    tot_home = said(run('HOME CATALOG ' + PRB + to_tot(prob_rows) + ' EXE'))
+    tot_table = said(run(SEARCH('TABLE') + to_tot(lists['TABLE']) + ' EXE'))
+    prob_pg2 = rows(run(SEARCH('PROBABILIT') + ' PGDOWN'))
+    off11 = said(run(SEARCH('PROBABILIT') + ' DOWN DOWN EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
     if how == 'first': ok = r[:1] == [row]
     elif how == 'second': ok = r[1:2] == [row]
     elif how == 'third': ok = r[2:3] == [row]
+    elif how == 'fourth': ok = r[3:4] == [row]
     elif how == 'listed': ok = row in r
     elif how == 'not listed': ok = row not in r
     else: ok = row in r and (how not in r or r.index(row) < r.index(how))
-    check('search %s: %s %s' % (w[:10], row, how if how in ('first', 'second', 'third', 'listed', 'not listed') else 'above ' + how), ok, '-> %r' % r)
+    check('search %s: %s %s' % (w[:10], row, how if how in ('first', 'second', 'third', 'fourth', 'listed', 'not listed') else 'above ' + how), ok, '-> %r' % r)
 for (w, want), got in zip(POP, pops):
     check('search %s EXE: %s' % (w[:10], want[1]), all(l in got for l in want), '-> %r' % got)
 for (name, keys, want), got in zip(ROUTES, routes):
@@ -773,4 +796,72 @@ check('Jun24 Q12 B1: the screen says IQR=%s = python\'s Q3 - Q1 = 3, the paper\'
 plain = lines(run(keys + ' NEXTTAB TOOLS' + ' DOWN' * (menu.index(tool) if tool in menu else 0) + ' OK OK'))
 check('Jun24 Q12: the same keys without the Setup step say IQR=%s (the 8 values 0-7 alone), the paper\'s wrong second choice'
       % iqr(plain), iqr(plain) == '4' == str(Q12C[1]) and med(Q12X[4:]) - med(Q12X[:4]) == 4, '-> %r' % plain)
+# 16. Jun24 Q18: "The director summarised the findings in the table of probabilities below": G and H 0.21, G and H' 0.18,
+# G' and H 0.07, G' and H' 0.54. (a)(i) "Find P(G)": B1 0.39. (a)(ii) "Find P[(G n H)']": M1 1 - P(G n H) or 0.07 + 0.18
+# + 0.54, A1 0.79. (a)(iii) "Find P(H | G')": M1 P(H n G') / P(G'), A1 7/61 or AWFW [0.11, 0.115]. (b) "Determine whether
+# the events G and H are independent": M1 their P(G) x 0.28, R1 not independent. Written by hand from the paper and the
+# mark scheme
+check('Jun24 Q18 the novice\'s keys: HOME CATALOG PROBABILIT, the row (row %d, under the counts and Venn rows), EXE: the label and both lines'
+      % (prob_rows.index(TOT1) + 1 if TOT1 in prob_rows else 0), prob_rows[:2] == [PCNT, VSYM] and all(l in tot_home for l in (TOT1, TOT2, TOT3)),
+      '-> %r %r' % (prob_rows, tot_home))
+check('TABLE (from Calculate), DOWN to the row by its text, EXE: the same lines', all(l in tot_table for l in (TOT1, TOT2, TOT3)),
+      '-> %r %r' % (lists['TABLE'], tot_table))
+check('PROBABILIT PGDOWN: leastn() is still listed, one row further down (6th: the row is 3rd)', prob_pg2[-1:] == [LEASTN] and TOT1 in prob_pg2,
+      '-> %r' % prob_pg2)
+check('+ off: PROBABILIT DOWN DOWN EXE draws no row or line', not any(n in t for t in off11 for n in (TOT1, TOT2, TOT3, 'Search')), '-> %r' % off11)
+# what the student writes, from the lines as the screen says them: the counts row (#44) with the table's cells as "number in
+# A" and this row's total, this row's complement, the Venn row's words (14), the Conditional (#14) and Independent events
+# (#28) rows. The cells the words pick come from the table, as in 14
+m = re.match(r'A table of probabilities adds to (\d+),$', next((l for l in tot_home if l.startswith('A table of ')), ''))
+tot = Fraction(m.group(1)) if m else None
+m = re.match(r"so P\(A'\) = P\((\w+) A\) = (.+)$", next((l for l in tot_home if l.startswith('so P(')), ''))
+comp_word, comp = m.groups() if m else ('?', '')
+got = pops[[w for w, _ in POP].index('PROBABILIT')]
+one = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A) = ')), '')
+two = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+num = lambda e: eval(re.sub(r'\d+(\.\d+)?', lambda g: "Fraction('%s')" % g.group(0), e.replace(DIV, '/').replace(TIMES, '*')),
+                     {'Fraction': Fraction}) if e else None
+dec = lambda p: '%.2f' % p                  # a cell or an answer as the student writes it: 0.21
+def number_in(e):                           # the cells the words pick, in the table's order, added: '(0.21 + 0.18)'
+    ps = [dec(p) for (g, h), p in sorted(cells.items(), reverse=True) if truth(e, {'G': g, 'H': h})]
+    return '(%s)' % ' + '.join(ps) if len(ps) > 1 else ps[0] if ps else '?'
+written = lambda rhs, e: (rhs.replace('number in both', number_in(e)).replace('number in A', number_in(e))
+                          .replace('total', str(tot))) if rhs and tot is not None else ''
+pg = written(one, 'G')
+check('Jun24 Q18(a)(i) B1: P(G) = number in G %s total = (0.21 + 0.18) %s 1 = 0.39, the total 1 read from the row (python: the'
+      ' four cells add to 1)' % (DIV, DIV), tot == 1 == sum(cells.values()) and pg == '(0.21 + 0.18) %s 1' % DIV
+      and num(pg) == Fraction('0.39') == cells[(True, True)] + cells[(True, False)], '-> %r = %r' % (pg, num(pg)))
+# (a)(ii): (G n H)' in the Venn row's words is "(not (G and H))"; this row's "P(not A) = 1 - P(A)" with A = G and H, whose
+# probability is the counts row's "number in both / total"
+inner = re.fullmatch(r'\(%s \((.+)\)\)' % comp_word, q18b)
+pgh = num(written(two, inner.group(1))) if inner else None
+w2 = comp.replace('P(A)', dec(pgh)) if comp and pgh is not None else ''
+check('Jun24 Q18(a)(ii) M1 A1: P(not (G and H)) = 1 - P(G and H) = 1 - 0.21 = 0.79 (the mark scheme\'s line; python: the'
+      ' other three cells)', comp_word == prime == 'not' and pgh == Fraction('0.21') and w2 == '1 - 0.21' and num(w2) == Fraction('0.79')
+      == cells[(True, False)] + cells[(False, True)] + cells[(False, False)] == pb, '-> %r %r = %r' % (q18b, w2, num(w2)))
+# (a)(iii): "H given (not G)"; the Conditional row's P(A and B) / P(B), P(H and not G) from the counts row, P(not G) from this
+# row and (a)(i)'s P(G)
+a_ev, b_ev = q18c.split(' given ') if ' given ' in q18c else ('', '')
+mb = re.fullmatch(r'\(%s (\w+)\)' % comp_word, b_ev)
+pab = num(written(two, '%s and %s' % (a_ev, b_ev))) if a_ev else None
+w3 = comp.replace('P(A)', dec(num(pg))) if comp and pg and mb and mb.group(1) == 'G' else ''
+pnotg = num(w3)
+p3 = val(cond, {'P(A and B)': pab, 'P(B)': pnotg})
+check('Jun24 Q18(a)(iii) M1 A1: P(H and not G) %s P(not G) = 0.07 %s (1 - 0.39) = 0.07 %s 0.61 = 7/61 = 0.1148 (python: 0.07 %s'
+      ' (0.07 + 0.54))' % (DIV, DIV, DIV, DIV), cond == 'P(A and B)%sP(B)' % DIV and pab == Fraction('0.07') and w3 == '1 - 0.39'
+      and pnotg == Fraction('0.61') and p3 == Fraction(7, 61) == cells[(False, True)] / (cells[(False, True)] + cells[(False, False)])
+      and 0.11 <= float(p3) <= 0.115, '-> %r %r %r' % (q18c, w3, p3))
+# (b): the Independent events row, P(G) from (a)(i), P(H) and P(G and H) from the counts row with the row's total
+got = pops[[w for w, _ in POP].index('INDEPENDE')]
+rule = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+said_not = any('not equal' in l and l.endswith('not independent') for l in got)
+ph = num(written(one, 'H'))
+prod = val(rule.replace(TIMES, '*'), {'P(A)': num(pg), 'P(B)': ph}) if rule else None
+check('Jun24 Q18(b) M1 R1: P(G) %s P(H) = 0.39 %s (0.21 + 0.07) = 0.39 %s 0.28 = 0.1092 not= P(G and H) = 0.21, so not independent'
+      ' (the row\'s words; python on the cells)' % (TIMES, TIMES, TIMES), written(one, 'H') == '(0.21 + 0.07) %s 1' % DIV
+      and ph == Fraction('0.28') and prod == Fraction('0.1092') == (cells[(True, True)] + cells[(True, False)]) * (cells[(True, True)]
+      + cells[(False, True)]) and pgh != prod and said_not, '-> %r %r %r' % (rule, ph, prod))
+check('counting 100 employees (21, 18, 7, 54): P(G) = 39/100, P(H) = 28/100, P(G and H) = 21/100 = the lines\' values; '
+      '39/100 x 28/100 not= 21/100', len(staff) == 100 and (Fraction(sum(g for g, h in staff), 100), Fraction(sum(h for g, h in staff), 100),
+      Fraction(sum(g and h for g, h in staff), 100)) == (num(pg), ph, pgh) and num(pg) * ph != pgh, '-> %r' % ((num(pg), ph, pgh),))
 print('passed %d of %d' % (passed, total))
