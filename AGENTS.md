@@ -84,7 +84,10 @@ calculator or the OS frames. Unless your person gave you a specific task, work l
 4. Check it the way the issue says, plus everything in "Done means" you can run. Add or update a test when the
    issue touches maths or a screen.
 5. Open a PR with the template filled in and "Closes #N" in it. Say what was run and what wasn't.
-6. Stuck, or the issue turns out wrong or bigger than it says? Comment on the issue with what you found and stop.
+6. Before opening a PR, rebase on the latest main. If another open PR touches the same file (one stats notes file,
+   a shared test or `cgos/tests/baseline.txt`), finish that one first or put your branch on top of it and say so in
+   the PR. Never set a test count in baseline.txt by guesswork: rebuild and record the real count after rebasing.
+7. Stuck, or the issue turns out wrong or bigger than it says? Comment on the issue with what you found and stop.
    Don't widen the scope or start a second issue in the same PR.
 
 No `agent-ready` issues left? Open an issue describing a bug you can reproduce in the simulator, or a missing

@@ -31,5 +31,5 @@ These rules are a TRIAL; the maintainer reviews them after a week. If a rule cle
 ## Lanes (so work doesn't clash)
 
 - Maintainer's chain (private tree): AQA Paper 1 (pure), input/lag/parity, battery, Exam Mode test build. Don't take work here.
-- Contributors: AQA Paper 3 (statistics + mechanics) first. Method: pick a real AQA 7357/3 paper section, play it as the zero-knowledge student on the simulator, mark it with AQA's mark scheme (answer and method marks), then fix the worst gaps, smallest change first, removing clutter where you can. One PR per fix, each with the paper question it wins marks on.
+- Contributors: AQA Paper 3 (pure + statistics) first; Paper 2 (pure + mechanics) next. On both, take the stats or mechanics questions; pure stays with the chain. Method: pick a real AQA 7357/3 paper section, play it as the zero-knowledge student on the simulator, mark it with AQA's mark scheme (answer and method marks), then fix the worst gaps, smallest change first, removing clutter where you can. One PR per fix, each with the paper question it wins marks on.
 - Say which lane and question you're taking in an issue first ("Taking this"), so two people don't do the same thing.
