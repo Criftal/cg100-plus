@@ -50,6 +50,8 @@ CASES = [
     ('nrm-data', 'dist', NRM % ('1', '9', '5', '2'), 'xbar 2s 3s vs min max', ('stat', one_list(['1', '2', '3', '4', '5', '6', '7', '30']) + CALC1)),
     ('nrm-data-neg', 'dist', NRM % ('1', '9', '5', '2'), 'xbar-2s<0, no negative value', ('stat', one_list(['1', '1', '2', '2', '3', '4', '6', '15']) + CALC1)),
     ('nrm-data-fit', 'dist', NRM % ('4 6', '5 4', '5 0', '3'), 'data inside xbar 3s', ('stat', one_list(['47', '44', '49', '50', '50', '51', '53', '56']) + CALC1)),
+    # the novice's keys from HOME (critique Jun23 Q14(a)): N(24500, 5200^2), then Conditions; "not equal to" is the B1 (1)
+    ('nrm-ne-jun23q14a', 'os', 'HOME RIGHT RIGHT OK DOWN OK DOWN DOWN DOWN DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE TOOLS DOWN DOWN DOWN OK', 'a3 Jun23 Q14a', None),
     ('geo', 'dist', GEO % digits('0.2'), 'geometric', None),
     ('test-1prop', 'stat', HT + ' PGUP PGUP DOWN OK 1 3 DOWN DOWN ' + digits('0.5') + ' EXE 1 5 EXE 2 0 EXE NEXTTAB TOOLS 2', '1-Prop Z', None),
     ('test-t1-jun19q16c', 'stat', HT + ' PGUP PGUP DOWN OK 2 1 PGDOWN DOWN DOWN ' + digits('0.1') + ' EXE NEXTTAB TOOLS 2', 'a3 Jun19 Q16c', None),

@@ -30,6 +30,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
 #define SQ "\xe5\xc2"
 #define LE "\x10"
 #define GE "\x12"
+#define NE "\x11"
 #define H0 "H\xe5\xd0"
 #define TM "\xa9"
 #define RT "\x86"
@@ -76,7 +77,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(N_2S,      "About 95% within 2" SG " of " MU ": %1 to %2") \
     X(N_3S,      "Nearly all within 3" SG " of " MU ": %1 to %2") \
     X(N_NEG,     MU "-3" SG "<0: P(X<0)=%1; not suitable if ___ cannot be negative") \
-    X(N_EQ,      "P(X=a)=0, so P(X<a)=P(X" LE "a)") \
+    X(N_EQ,      "P(X=a)=0 and P(X" NE "a)=1, so P(X<a)=P(X" LE "a)") \
     X(N_LO,      "Lower %1 is %2" SG " below " MU) \
     X(N_HI,      "Upper %1 is %2" SG " above " MU) \
     X(N_RANGE,   "P(%1<X<%2)=%3") \

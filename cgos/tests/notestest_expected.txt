@@ -154,7 +154,7 @@ Check:
 2. Symmetrical about \xe6K=1.78: mean = median
 3. About 95% within 2\xe6Q of \xe6K: 1.32 to 2.24
 4. Nearly all within 3\xe6Q of \xe6K: 1.09 to 2.47
-5. P(X=a)=0, so P(X<a)=P(X\x10a)
+5. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
 6. Lower 1.33 is 1.96\xe6Q below \xe6K
 7. Upper 2.22 is 1.91\xe6Q above \xe6K
 8. P(1.33<X<2.22)=0.9469
@@ -169,7 +169,7 @@ Check:
 3. About 95% within 2\xe6Q of \xe6K: 1 to 9
 4. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
 5. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
-6. P(X=a)=0, so P(X<a)=P(X\x10a)
+6. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
 7. Lower 1 is 2\xe6Q below \xe6K
 8. Upper 9 is 2\xe6Q above \xe6K
 9. P(1<X<9)=0.9545
@@ -184,7 +184,7 @@ Check:
 3. About 95% within 2\xe6Q of \xe6K: 1 to 9
 4. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
 5. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
-6. P(X=a)=0, so P(X<a)=P(X\x10a)
+6. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
 7. Lower 1 is 2\xe6Q below \xe6K
 8. Upper 9 is 2\xe6Q above \xe6K
 9. P(1<X<9)=0.9545
@@ -206,7 +206,7 @@ Check:
 3. About 95% within 2\xe6Q of \xe6K: 1 to 9
 4. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
 5. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
-6. P(X=a)=0, so P(X<a)=P(X\x10a)
+6. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
 7. Lower 1 is 2\xe6Q below \xe6K
 8. Upper 9 is 2\xe6Q above \xe6K
 9. P(1<X<9)=0.9545
@@ -227,7 +227,7 @@ Check:
 2. Symmetrical about \xe6K=50: mean = median
 3. About 95% within 2\xe6Q of \xe6K: 44 to 56
 4. Nearly all within 3\xe6Q of \xe6K: 41 to 59
-5. P(X=a)=0, so P(X<a)=P(X\x10a)
+5. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
 6. Lower 46 is 1.33\xe6Q below \xe6K
 7. Upper 54 is 1.33\xe6Q above \xe6K
 8. P(46<X<54)=0.8176
@@ -238,6 +238,16 @@ Statistics' last data:
 11. min is 1.66s below \xc2, max is 1.66s above
 12. min and max within \xc2-3s to \xc2+3s, so Normal may be suitable
 13. Mean 50, median 50: roughly symmetrical
+
+## nrm-ne-jun23q14a (a3 Jun23 Q14a)
+title: Conditions: Normal
+top: X~N(24500, 5200\xe5\xc2)
+Check:
+1. ___ is continuous
+2. Symmetrical about \xe6K=24500: mean = median
+3. About 95% within 2\xe6Q of \xe6K: 14100 to 34900
+4. Nearly all within 3\xe6Q of \xe6K: 8900 to 40100
+5. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
 
 ## geo (geometric)
 title: Conditions: Geometric
