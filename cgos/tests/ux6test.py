@@ -194,8 +194,9 @@ has('Q17 from HOME: binomial left at the default, H1 p not equal', 'os', TWO, 'p
 has('Q17 from HOME: binomial left at the default, CR in both tails', 'os', TWO, 'CR: X\\x1011 or X\\x1223')
 has('Q17 from HOME: binomial left at the default, actual level', 'os', TWO, 'Sig | = | 0.01495451')
 has('Q17 from HOME: binomial left at the default, do not reject H0', 'os', TWO, 'Do not reject H0')
-# the typed route (search "significan" -> binomtest()): H1 asked for in words, and never guessed from x
-BTT = 'HOME OK SHIFT CATALOG MUL COS COMMA 8 COS EXP COS SQRT XTT 8 EXE 2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA 0 DOT 0 2 5 COMMA'
+# the typed route (search "binomtest" -> binomtest(), by its own name: with #14, SIGNIFICAN lists the
+# Hypothesis Test screen first): H1 asked for in words, and never guessed from x
+BTT = 'HOME OK SHIFT CATALOG FRAC COS 8 9 7 DIV SQUARE MUL DIV EXE 2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA 0 DOT 0 2 5 COMMA'
 has('Q17 from HOME: binomtest H1 hint in words', 'os', BTT, 'H1: 1 changed 2 decreased 3 increased')
 has('Q17 from HOME: binomtest without H1 is refused', 'os', BTT[:-len(' COMMA')] + ' EXE', 'binomtest needs 5 values:')
 if want('Q17 from HOME: binomtest Working'):

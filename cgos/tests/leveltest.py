@@ -206,8 +206,8 @@ P1 = HT + ' DOWN OK 1 3 DOWN OK 3 DOWN 0 DOT 4 2 EXE 1 8 EXE 3 5 EXE 0 DOT 1 EXE
 # 2-Sample Z (Further Maths: kept as before): sigma 1 1, x-bar 5 and 4, n 10 10, z = 1/sqrt(0.2)
 assert 2 * (1 - phi(1 / math.sqrt(0.2))) <= 0.05
 Z2 = HT + ' DOWN OK 1 2 DOWN OK 2 DOWN DOWN 1 EXE 1 EXE 5 EXE 1 0 EXE 4 EXE 1 0 EXE NEXTTAB'
-# binomtest() typed (Jun23 Q17's search route): its Working's last row
-BTT = ('HOME OK SHIFT CATALOG MUL COS COMMA 8 COS EXP COS SQRT XTT 8 EXE 2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA'
+# binomtest() typed, searched by its own name (with #14, SIGNIFICAN lists the Hypothesis Test screen first): its Working's last row
+BTT = ('HOME OK SHIFT CATALOG FRAC COS 8 9 7 DIV SQUARE MUL DIV EXE 2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA'
        ' 0 DOT 0 2 5 COMMA 3 EXE TOOLS DOWN DOWN DOWN DOWN OK')
 def last_work(want):
     return lambda w: [] if w and w[-1] == want else ['last Working row %r' % (w[-1] if w else None)]
