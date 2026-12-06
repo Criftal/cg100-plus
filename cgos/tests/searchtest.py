@@ -57,6 +57,14 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    EXE, also from HOME; + off: no row. Q18 worked through the rows' lines, the table's total read from this row: (a)(i)
    (0.21 + 0.18) / 1 = 0.39, (a)(ii) 1 - 0.21 = 0.79, (a)(iii) 0.07 / (1 - 0.39) = 7/61, (b) 0.39 x 0.28 = 0.1092 not=
    0.21, not independent, as the mark scheme, python on the four cells and counting 100 employees.
+17. Jun25 Q16 (a histogram of 340 people's distances to work, frequency density with no scale): HISTOGRAM lists the two
+   histogram rows first and second; WIDTH, GROUPED, NUMBER list one first, DENSITY second (cpdf() keeps first), FREQUENCY
+   second (#62's row keeps first), SKEW third (the box plot row and vmeet() keep first and second); CLASS doesn't (CLA keeps
+   Maclaurin Expansions third), AREA and ESTIMATE never list them; H, DEN, FR, W, SK keep their Paper 1/2 commands (the
+   rows are SC_SAY, listed after commands); EXE and DOWN EXE, also from HOME; + off: no row. Q16 worked through the rows'
+   lines with the bars read from the paper: (a)(i) 340 x 9.5 / 17 = 190 (or 340 x 19 / 34 in big squares), (a)(ii) the
+   exact distances are unknown, (b) the long tail is on the left: negative, (c) the class widths differ, as the mark scheme
+   and python on the bars (frequencies, mean below the median).
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -134,6 +142,10 @@ VSYM2, VSYM3 = 'A%sB: A and B (both);  A%sB: A or B' % (CAP, CUP), "A': not A;  
 FREQT, FREQT2, FREQT3 = '1-Variable: frequencies in List 2', 'Setup tab: 1Var Freq > List > 2,', 'then Results tab: TOOLS > Comment'
 # Jun24 Q18: a table of probabilities; its total for the counts row, and the complement for (a)(ii)'s 1 - P(G n H)
 TOT1, TOT2, TOT3 = "1 = P(A) + P(A')", 'A table of probabilities adds to 1,', "so P(A') = P(not A) = 1 - P(A)"
+# Jun25 Q16: a histogram with no scale; why density, the skew, the count from a to b, why only an estimate
+HIST1, HIST1B, HIST1C = 'Histogram: frequency density', 'Used as the class widths differ', 'Long tail on the left: negative skew'
+HIST2, HIST2B, HIST2C = 'Histogram: number from a to b', '= total %s area a to b %s all area' % (TIMES, DIV), 'An estimate: exact values unknown'
+CPDF, MACL = 'cpdf()  Continuous pdf E, Var', 'Maclaurin  Expansions'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -199,6 +211,18 @@ LIST = [
     ('PROBABILIT', TOT1, 'third'), ('PROB', TOT1, 'third'), ('TABLE', TOT1, 'third'), ('TABL', TOT1, 'third'),
     ('P', 'paramdiff()  Parametric dy/dx', 'listed'), ('P', TOT1, 'not listed'), ('PR', 'Show That  (Start, Target)', 'listed'),
     ('PRO', TOT1, 'not listed'), ('TA', 'statpts()  Stationary Points', 'listed'), ('TA', TOT1, 'not listed'),
+    # Jun25 Q16: the question's words and the novice's. AREA, ESTIMATE (Paper 1/2's area, trap(), the sums row) never list the
+    # rows; CLASS doesn't either: CLA keeps Maclaurin Expansions third. The rows are SC_SAY (after the commands), so "Histogram"
+    # and the other words leave H, DEN, FR, W, SK's Paper 1/2 commands where they were
+    ('HISTOGRAM', HIST1, 'first'), ('HISTOGRAM', HIST2, 'second'), ('HIST', HIST1, 'first'), ('HIST', HIST2, 'second'),
+    ('WIDTH', HIST1, 'first'), ('WIDTHS', HIST1, 'first'), ('DENSITY', CPDF, 'first'), ('DENSITY', HIST1, 'second'),
+    ('FREQUENCY', HIST1, 'second'), ('SKEW', HIST1, 'third'), ('SKEWED', HIST1, 'second'), ('SKEWNESS', HIST1, 'second'),
+    ('GROUPED', HIST2, 'first'), ('NUMBER', HIST2, 'first'), ('CLASS', HIST1, 'not listed'), ('CLA', MACL, 'third'),
+    ('AREA', 'parea()  Parametric Area', 'first'), ('AREA', HIST1, 'not listed'), ('AREA', HIST2, 'not listed'),
+    ('ESTIMATE', HIST2, 'not listed'), ('ESTIMATE', HIST1, 'not listed'),
+    ('H', 'showthat()  Show That', 'listed'), ('H', 'factorthm()  Factor Theorem', 'listed'), ('H', HIST1, 'not listed'),
+    ('DEN', 'rationalise()  Rationalise', 'first'), ('DEN', BINTERM, 'listed'), ('FR', 'partfrac()  Partial Fractions', 'listed'),
+    ('W', 'vangle()  Angle Between Vectors', 'listed'), ('SK', VMEET, 'second'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -224,6 +248,7 @@ POP = [
     ('VENN', [VSYM, VSYM2, VSYM3]), ('UNION', [VSYM, VSYM2, VSYM3]), ('SYMBOLS', [VSYM, VSYM2, VSYM3]),       # Jun24 Q13, Q18
     ('COMPLEMENT', [VSYM, VSYM2, VSYM3]),
     ('FREQUENCY', [FREQT, FREQT2, FREQT3]),                                                             # Jun24 Q12
+    ('HISTOGRAM', [HIST1, HIST1B, HIST1C]), ('WIDTH', [HIST1, HIST1B, HIST1C]), ('GROUPED', [HIST2, HIST2B, HIST2C]),   # Jun25 Q16
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -291,6 +316,14 @@ with ThreadPoolExecutor(16) as ex:
     tot_table = said(run(SEARCH('TABLE') + to_tot(lists['TABLE']) + ' EXE'))
     prob_pg2 = rows(run(SEARCH('PROBABILIT') + ' PGDOWN'))
     off11 = said(run(SEARCH('PROBABILIT') + ' DOWN DOWN EXE', True))
+    # Jun25 Q16: the novice's keys, HOME CATALOG HISTOGRAM (the question's word), EXE; DOWN to the second row by its text, EXE
+    HG = ' '.join(LETTER[c] for c in 'HISTOGRAM')
+    hist_rows = rows(run('HOME CATALOG ' + HG))
+    hist1_home = said(run('HOME CATALOG ' + HG + ' EXE'))
+    hist2_home = said(run('HOME CATALOG ' + HG + ' DOWN' * (hist_rows.index(HIST2) if HIST2 in hist_rows else 0) + ' EXE'))
+    hist2 = said(run(SEARCH('HISTOGRAM') + ' DOWN EXE'))
+    off12 = said(run(SEARCH('HISTOGRAM') + ' EXE', True))
+    off13 = said(run(SEARCH('HISTOGRAM') + ' DOWN EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -864,4 +897,61 @@ check('Jun24 Q18(b) M1 R1: P(G) %s P(H) = 0.39 %s (0.21 + 0.07) = 0.39 %s 0.28 =
 check('counting 100 employees (21, 18, 7, 54): P(G) = 39/100, P(H) = 28/100, P(G and H) = 21/100 = the lines\' values; '
       '39/100 x 28/100 not= 21/100', len(staff) == 100 and (Fraction(sum(g for g, h in staff), 100), Fraction(sum(h for g, h in staff), 100),
       Fraction(sum(g and h for g, h in staff), 100)) == (num(pg), ph, pgh) and num(pg) * ph != pgh, '-> %r' % ((num(pg), ph, pgh),))
+# 17. Jun25 Q16: "The distance, in kilometres, travelled from home to work by 340 individuals is shown in the histogram"
+# (frequency density, no scale). (a)(i) "Estimate the number of individuals who travel between 3 km and 5 km from home to
+# work. Fully justify your answer": M1 the area of each bar (17, or 34 big squares, or 850 small ones), M1 their ratio (340 / 17
+# = 20), M1 340 / 17 x 9.5 (or 340 / 34 x 19), A1 190. (a)(ii) E1 "The actual distance for each person is unknown" (or the
+# distances are grouped). (b) B1 negative. (c) E1 "Class widths are different". The bars as read from the paper's grid (page 24;
+# a big square is 0.5 km wide and 1 unit of frequency density high): 0.5-2.5 km height 1, 2.5-3.5 height 2, 3.5-4 height 3,
+# 4-5.5 height 7, 5.5-6 height 2. Written by hand from the paper and the mark scheme
+check('Jun25 Q16 the novice\'s keys: HOME CATALOG HISTOGRAM lists the two rows first, EXE: the first row\'s label and both lines',
+      hist_rows[:2] == [HIST1, HIST2] and all(l in hist1_home for l in (HIST1, HIST1B, HIST1C)), '-> %r %r' % (hist_rows, hist1_home))
+check('HOME CATALOG HISTOGRAM, DOWN to the second row by its text, EXE: its label and both lines (the same from Calculate)',
+      all(l in hist2_home for l in (HIST2, HIST2B, HIST2C)) and all(l in hist2 for l in (HIST2, HIST2B, HIST2C)),
+      '-> %r %r' % (hist2_home, hist2))
+check('+ off: HISTOGRAM EXE and DOWN EXE draw no row or line',
+      not any(n in t for t in off12 + off13 for n in (HIST1, HIST1B, HIST1C, HIST2, HIST2B, HIST2C, 'Search')), '-> %r %r' % (off12, off13))
+Q16 = [((Fraction(1, 2), Fraction(5, 2)), 1), ((Fraction(5, 2), Fraction(7, 2)), 2), ((Fraction(7, 2), 4), 3),
+       ((4, Fraction(11, 2)), 7), ((Fraction(11, 2), 6), 2)]
+def q16_area(lo=0, hi=99):                  # the bars' area from lo to hi km (km x the grid's density unit)
+    return sum(max(0, min(b, hi) - max(a, lo)) * h for (a, b), h in Q16)
+dec16 = lambda f: str(f.numerator) if f.denominator == 1 else str(float(f))     # 9.5 as the student writes it
+# what the student writes: the second row's line as the screen says it, the question's total and the two areas put in
+line = next((l for l in hist2_home if l.startswith('= total ')), '')
+put = lambda part, whole: line[2:].replace('total', '340').replace('area a to b', part).replace('all area', whole) if line else ''
+w_units, w_squares = put(dec16(q16_area(3, 5)), dec16(q16_area())), put(dec16(q16_area(3, 5) * 2), dec16(q16_area() * 2))
+freq16 = [Fraction(340) / q16_area() * (b - a) * h for (a, b), h in Q16]    # frequency = width x density, the scale from 340
+even = sum(f * max(0, min(b, 5) - max(a, 3)) / (b - a) for ((a, b), h), f in zip(Q16, freq16))   # spread evenly in each class
+check('Jun25 Q16(a)(i) M1 M1 M1 A1: all the bars\' area 17 (the mark scheme\'s), 3 to 5 km 9.5: %s = 190 (python: frequencies %s'
+      ' add to 340, spread evenly inside each class 190)' % (w_units, [int(f) for f in freq16]),
+      w_units == '340 %s 9.5 %s 17' % (TIMES, DIV) and num(w_units) == 190 == even and Fraction(340) / q16_area() == 20
+      and sum(freq16) == 340, '-> %r = %r' % (w_units, num(w_units)))
+check('Jun25 Q16(a)(i) counted in big squares (0.5 km x 1 unit): 34 in all, 19 from 3 to 5 km: %s = 190, the mark scheme\'s'
+      ' 340 / 34 x 19' % w_squares, w_squares == '340 %s 19 %s 34' % (TIMES, DIV) and num(w_squares) == 190, '-> %r' % w_squares)
+# (a)(ii): the third line's reason with the question's word for the values; python: the class counts allow 30 to 280 from 3 to 5
+reason = next((l.split(': ', 1)[1] for l in hist2_home if l.startswith('An estimate: ')), '')
+lo16 = sum(f for ((a, b), h), f in zip(Q16, freq16) if 3 <= a and b <= 5)
+hi16 = sum(f for ((a, b), h), f in zip(Q16, freq16) if a < 5 and b > 3)
+check('Jun25 Q16(a)(ii) E1: "%s": the exact distances are unknown (the mark scheme: the actual distance for each person is'
+      ' unknown); python: the bars allow anywhere from %d to %d people from 3 to 5 km' % (reason, lo16, hi16),
+      reason.replace('values', 'distances') == 'exact distances unknown' and lo16 == 30 and hi16 == 280 and lo16 < 190 < hi16,
+      '-> %r' % reason)
+# (b): the side of the long tail from the bars (from the tallest bar to each end), the word the line gives that side
+m = re.match(r'Long tail on the (\w+): (\w+) skew$', next((l for l in hist1_home if l.startswith('Long tail ')), ''))
+side16, word16 = m.groups() if m else ('?', '?')
+(ma, mb), _ = max(Q16, key=lambda bh: bh[1])
+tail = 'left' if ma - Q16[0][0][0] > Q16[-1][0][1] - mb else 'right'
+mids = [(a + b) / 2 for (a, b), h in Q16]
+mean16 = sum(x * f for x, f in zip(mids, freq16)) / 340
+cum = [sum(freq16[:i]) for i in range(len(Q16) + 1)]
+k = next(i for i in range(len(Q16)) if cum[i + 1] >= 170)
+med16 = Q16[k][0][0] + (170 - cum[k]) / freq16[k] * (Q16[k][0][1] - Q16[k][0][0])
+check('Jun25 Q16(b) B1: the tail is on the %s (3.5 km of bars left of the tallest, 0.5 km right), the line says %s skew, the'
+      ' mark scheme\'s (python: mean %.3f < median %.3f)' % (tail, word16, mean16, med16),
+      side16 == tail == 'left' and word16 == 'negative' and mean16 < med16, '-> %r %r' % (side16, word16))
+# (c): the second line's reason, true of the bars (widths 2, 1, 0.5, 1.5, 0.5 km)
+widths16 = [b - a for (a, b), h in Q16]
+check('Jun25 Q16(c) E1: "%s": the bars\' widths %s are not all equal (the mark scheme: class widths are different)'
+      % (HIST1B, [dec16(w) for w in widths16]), any(l == 'Used as the class widths differ' for l in hist1_home)
+      and len(set(widths16)) > 1, '-> %r' % hist1_home)
 print('passed %d of %d' % (passed, total))
