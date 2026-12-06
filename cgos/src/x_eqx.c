@@ -248,9 +248,13 @@ static form_t const forms[X_COUNT] = {
         { "Rate known for:", F_EXPR, D_NONE, 0, "Rate known for: the letter\nwhose rate is given, e.g. V", NULL },
         { "Its rate=", F_EXPR, D_NONE, 0, "Its rate: how fast it changes\nwith time T, e.g. 5", NULL },
         { "When:", F_EQ, D_NONE, 1, "When: a value, e.g. H=3\n(empty: in general)", NULL } } },
-    [X_DTABLE] = { "Discrete (Table)", "Discrete (Table)", 2, {
+    [X_DTABLE] = { "Discrete (Table)", "Discrete (Table)", 5, {
         { "x", F_HEAD, D_NONE, 0, "x: each value X can take", NULL },
-        { "P", F_HEAD, D_NONE, 0, "P(X=x): its probability (one\nletter such as K is found)\nTOOLS: fill from two Lists", NULL } } },
+        { "P", F_HEAD, D_NONE, 0, "P(X=x): its probability (one\nletter such as K is found)\nTOOLS: fill from two Lists", NULL },
+        /* G7: under the table: a probability in the question's own shape, P(1<=N<5) */
+        { "Find:", F_CHOICE, D_NONE, 0, "Find: the probability, with <\nwhere the question has <", "P(From\x10X\x10To)|P(From\x10X<To)|P(From<X\x10To)|P(From<X<To)" },
+        { "From=", F_NUM, D_NONE, 1, "From, To: its ends (empty: no\nend; both empty: none found)", NULL },
+        { "To=", F_NUM, D_NONE, 1, NULL, NULL } } },
     [X_CPDF] = { "Continuous pdf", "Continuous pdf", 3, {
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the pdf, e.g. Kx" SQ "\n(a letter such as K is found)", NULL },
         { "From=", F_NUM, D_NONE, 0, "From, To: the interval where\nf(x) is not 0", NULL },
@@ -591,6 +595,7 @@ static void tabs(bool result)
 }
 
 static void draw_table(expr_t const *edit, cursor_t const *cur);
+static void pick_choice(int fi);
 void dist_blank(void);                  /* dist.c: white, with Distribution's status bar */
 static void xblank(void) { if(in_dist) dist_blank(); else eq_blank(); }
 
@@ -1121,6 +1126,11 @@ static int table_rows(void)
     for(int i = 0; i < TMAX; i++) if(tcell[i][0] || tcell[i][1]) n = i + 1;
     return n;
 }
+/* G7: the editor's lines: the table's rows and an empty one to add to, then the fields
+   Find:, From=, To= (2 to 4), then Execute */
+#define DT_NF 3
+static int t_lines(void) { int nr = table_rows(); return nr < TMAX ? nr + 1 : nr; }
+static int t_field(int i) { int nt = t_lines(); return i >= nt && i < nt + DT_NF ? 2 + i - nt : -1; }
 
 static void work_notes(char const *const *words, int n)
 {
@@ -1375,6 +1385,18 @@ static bool execute(void)
             }
             len += snprintf(cmd + len, sizeof cmd - len, c ? "))" : "),(");
         }
+        /* G7: Find's ends (empty: none) and which of them are < */
+        double end[2] = { NAN, NAN };
+        for(int e = 0; e < 2; e++) {
+            if(a[3 + e][0] && !ev_value(a[3 + e], &end[e])) {
+                line = t_lines() + 1 + e;
+                error("Syntax ERROR", e ? "To: a number" : "From: a number");
+                return false;
+            }
+        }
+        cas_dt_from = end[0];
+        cas_dt_to = end[1];
+        cas_dt_strict = (ch[which][2] & 2 ? 1 : 0) | (ch[which][2] & 1 ? 2 : 0);
         break; }
     case X_CPDF: snprintf(cmd, sizeof cmd, "cpdf(%s,%s,%s)", a[0], a[1], a[2]); break;
     case X_LEASTN: snprintf(cmd, sizeof cmd, "leastn(%s,%s)", a[0], a[1]); break;
@@ -1475,6 +1497,7 @@ static bool execute(void)
     cas_iter_first = which == X_NEWTON || which == X_FIXED ? ch[which][3] : 1;     /* PFIX3 */
     bool ran = run_cmd(cmd);
     cas_iter_first = 1;
+    cas_dt_from = cas_dt_to = NAN;          /* G7: only for this form */
     return ran;
 }
 
@@ -1642,6 +1665,43 @@ static void make_draw(void)
     snprintf(t, sizeof t, ",[%s,%s]", l, h);
     cursor_t c = { xq_draw_e, xq_draw_e->n };
     m2_insert_string(&c, t);
+}
+
+/* G7: "lab" and the values of Working line wi added: 37/100+9/125 (FORMAT: 0.37+0.072) */
+static void terms_row(char const *lab, int wi)
+{
+    if(nrows >= MAXR) return;
+    row_t *r = &rows[nrows++];
+    snprintf(r->lab, sizeof r->lab, "%s", lab);
+    r->x = r->d = NULL;
+    r->blue = false;
+    r->unit = "";
+    int n = 0;
+    for(char const *t = cas_work_txt(wi); *t; t++) n += *t == '\x06';
+    for(int pass = 0; pass < 2; pass++) {
+        expr_t *e = m2_new(NULL, 0, false);
+        if(!e) return;
+        cursor_t c = { e, 0 };
+        bool same = true;
+        for(int k = 0; k < n; k++) {
+            cx v = cas_work_ref(wi, k), d = pass ? cas_to_decimal(v) : v;
+            same = same && !c_cmp(d, v);
+            expr_t *s = d ? show(d) : NULL;
+            if(k) m2_insert_char(&c, '+');
+            if(s) { m2_insert_expr(&c, s); m2_free(s); }
+        }
+        if(pass && same) { m2_free(e); return; }
+        if(pass) { r->d = e; any_dec = true; }
+        else r->x = e;
+    }
+}
+/* G7: Find's probability as it is written: P(1<=X<5)=P(1<=X<=4), =the values added, =the total */
+static void dt_rows(cx el)
+{
+    bool step = cas_dt_step >= 0 && cas_dt_step < cas_work_n(), sum = cas_dt_sum >= 0 && cas_dt_sum < cas_work_n();
+    add_text(step ? cas_work_label(cas_dt_step) : cas_slot_name[3], false);
+    if(sum) terms_row("=", cas_dt_sum);
+    add_row("=", c_arg(el, 1));
 }
 
 static bool run_cmd(char const *cmd)
@@ -2068,9 +2128,13 @@ static bool run_cmd(char const *cmd)
         }
         break; }
     case X_DTABLE: case X_CPDF:
-        /* E(X)=, Var(X)=, then SD= (and a letter's value first, the median last) */
+        /* E(X)=, Var(X)=, then SD= (and a letter's value first, the median last; G7: Find's probability after the letter) */
         for(int i = 0; c_type(v) == C_LIST && i < c_n(v); i++) {
             cx el = c_arg(v, i);
+            if(which == X_DTABLE && c_type(el) == C_REL && c_type(c_arg(el, 0)) == C_SYM && c_kind(c_arg(el, 0)) == S_F0 + 3) {
+                dt_rows(el);
+                continue;
+            }
             add_row("", el);
             if(c_type(el) == C_REL && c_type(c_arg(el, 0)) == C_SYM && c_kind(c_arg(el, 0)) == S_F0 + 2) {
                 cx sd = cas_simplify(c_sqrt(c_arg(el, 1)));
@@ -2603,7 +2667,7 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
     eq_put(18, VALUE_Y + 3, OSF_MENU, EQ_BLUE, "x");
     eq_put(COL1 + 12, VALUE_Y + 3, OSF_MENU, EQ_BLUE, "P(X=x)");
     eq_bar(0, VALUE_Y + 23, at_right(378), VALUE_Y + 23, OS_BLACK);
-    int nr = table_rows(), nl = (nr < TMAX ? nr + 1 : nr) + 1, vis = WINDOW / 24 - 1;
+    int nt = t_lines(), nl = nt + DT_NF + 1, vis = WINDOW / 24 - 1;
     int extra = edit ? edit_h(edit) - 24 : 0;       /* PERF2: the row being typed in grows; the rows under it move down */
     if(line < t_top) t_top = line;
     if(line >= t_top + vis) t_top = line - vis + 1;
@@ -2614,6 +2678,28 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
         if(y + h > VALUE_Y + 24 + 24 * vis) break;
         if(i == nl - 1) {
             dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, i == line && !edit ? 24 : 0, 90, 24, DIMAGE_NONE);
+            continue;
+        }
+        if(i >= nt) {
+            /* G7: Find:, From=, To= across the screen, as the other forms' rows */
+            int fi = t_field(i);
+            field_t const *f = &form->f[fi];
+            bool lit = i == line && !edit;
+            uint16_t fg = lit ? OS_WHITE : OS_BLACK;
+            if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+            int x = put_label(18, y, f->name, fg);
+            if(edit && i == line) { ex = x; ey = y; ex1 = at_right(377); continue; }
+            if(f->kind == F_CHOICE) {
+                char t[40];
+                choice_text(f, ch[which][fi], t, sizeof t);
+                eq_put(x + 6, y + 3, OSF_MENU, fg, t);
+            }
+            else if(fv[fi]) {
+                m2_clip_x(x, at_right(358));
+                m2_draw_color(fv[fi], x, y, fg);
+                m2_clip_x(-1000, 1000);
+            }
+            if(lit) pencil_at(y);
             continue;
         }
         for(int c = 0; c < 2; c++) {
@@ -2629,7 +2715,8 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
             }
         }
     }
-    int rows = nl - 1 - t_top < vis ? nl - 1 - t_top : vis;
+    int rows = nt - t_top < vis ? nt - t_top : vis;        /* (the column line stops under the table) */
+    if(rows < 0) rows = 0;
     int bot = 24 * rows + (line - t_top < rows ? extra : 0);
     if(bot > 24 * vis) bot = 24 * vis;
     eq_bar(COL1 - 2, VALUE_Y, COL1 - 2, VALUE_Y + 24 + bot - 1, OS_BLACK);
@@ -2641,7 +2728,8 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
 /* type in the lit cell (first: the key, or -1 to edit it); EXE moves on to the next cell. True: HOME */
 static bool table_enter(int first)
 {
-    expr_t **cell = &tcell[line][tcol];
+    int fi = t_field(line);
+    expr_t **cell = fi >= 0 ? &fv[fi] : &tcell[line][tcol];
     expr_t *e = *cell && first < 0 ? m2_copy(*cell, NULL, 0) : m2_new(NULL, 0, false);
     if(!e) return false;
     cursor_t c = { e, first < 0 ? e->n : 0 };
@@ -2659,7 +2747,8 @@ static bool table_enter(int first)
         if(k == K_EXE || k == K_OK) {
             m2_free(*cell);
             *cell = m2_empty(e) ? NULL : m2_copy(e, NULL, 0);
-            if(tcol == 0) tcol = 1;
+            if(fi >= 0) line++;
+            else if(tcol == 0) tcol = 1;
             else if(line < TMAX - 1) { tcol = 0; line++; }
             break;
         }
@@ -2675,12 +2764,20 @@ static bool table_enter(int first)
 /* a key on the table: 1 Execute, 2 HOME, else 0 */
 static int table_key(int k)
 {
-    int nr = table_rows(), nl = (nr < TMAX ? nr + 1 : nr) + 1;
+    int nl = t_lines() + DT_NF + 1, fi = t_field(line);
     if(k == K_UP) line = (line + nl - 1) % nl;
     else if(k == K_DOWN) line = (line + 1) % nl;
-    else if(k == K_LEFT) tcol = 0;
-    else if(k == K_RIGHT) { if(line < nl - 1) tcol = 1; }
+    else if(k == K_LEFT && fi < 0) tcol = 0;
+    else if(k == K_RIGHT && fi < 0) { if(line < nl - 1) tcol = 1; }
     else if(line == nl - 1) return k == K_EXE || k == K_OK;
+    else if(fi >= 0) {
+        /* G7: Find:, From=, To= take keys as the other forms' fields */
+        if(k == K_EXE) line++;
+        else if(form->f[fi].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(fi); }
+        else if(k == K_DEL || k == K_AC) { m2_free(fv[fi]); fv[fi] = NULL; }
+        else if(k == K_OK || k == K_RIGHT) return table_enter(-1) ? 2 : 0;
+        else if(eq_types_something(k) || field_starts(k)) return table_enter(k) ? 2 : 0;
+    }
     else if(k == K_DEL || k == K_AC) {
         m2_free(tcell[line][tcol]);
         tcell[line][tcol] = NULL;
@@ -2786,9 +2883,9 @@ static void enter_form(int w)
 }
 
 /* HOMES3: F_CHOICE: its options in a list */
-static void pick_choice(void)
+static void pick_choice(int fi)
 {
-    field_t const *f = &form->f[line];
+    field_t const *f = &form->f[fi];
     popitem_t it[20];
     char t[20][40], title[40];
     int n = choice_count(f);
@@ -2797,8 +2894,8 @@ static void pick_choice(void)
     snprintf(title, sizeof title, "%s", f->name);
     size_t l = strlen(title);
     if(l && title[l - 1] == ':') title[l - 1] = 0;
-    int r = popup_list(title, it, n, ch[which][line], draw_setup);
-    if(r >= 0) ch[which][line] = r;
+    int r = popup_list(title, it, n, ch[which][fi], draw_setup);
+    if(r >= 0) ch[which][fi] = r;
 }
 
 /* HOMES3: First Order with Form a DE's equation in it, in its own letters */
@@ -2887,7 +2984,7 @@ static bool run_form(int w)
         /* UX8: one EXE flow: EXE confirms what the lit field shows and moves down (the last
            field to Execute, where EXE runs); OK or RIGHT opens the field with its value */
         else if(k == K_EXE) { do line++; while(!selectable(line)); }
-        else if(form->f[line].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(); }
+        else if(form->f[line].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(line); }
         else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; shared_put(line); }
         else if(k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
         else if(eq_types_something(k) || field_starts(k)) { if(enter(k)) return true; }

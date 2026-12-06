@@ -2196,9 +2196,77 @@ static cx named(int slot, char const *name, cx v)
     return c_rel(R_EQ, c_sym(S_F0 + slot), v);
 }
 
+/* G7: Discrete (Table)'s Find: P(From<=X<=To) */
+double cas_dt_from = NAN, cas_dt_to = NAN;
+int cas_dt_strict, cas_dt_step = -1, cas_dt_sum = -1;
+
+static void dt_num(double v, char *out, int size)
+{
+    snprintf(out, size, "%.10g", v);
+    for(char *p = out; *p; p++) if(*p == '-') *p = '\x87';
+}
+/* "P(1<=X<5)", "P(X>=2)", "P(X<5)" (lo, hi NAN: no end that way; slo, shi: < at that end) */
+static void dt_name(char *out, int size, double lo, double hi, bool slo, bool shi)
+{
+    char a[24], b[24];
+    dt_num(lo, a, sizeof a);
+    dt_num(hi, b, sizeof b);
+    if(isnan(hi)) snprintf(out, size, "P(X%s%s)", slo ? ">" : "\x12", a);
+    else if(isnan(lo)) snprintf(out, size, "P(X%s%s)", shi ? "<" : "\x10", b);
+    else snprintf(out, size, "P(%s%sX%s%s)", a, slo ? "<" : "\x10", shi ? "<" : "\x10", b);
+}
+
+/* P(From<=X<=To) as it is written: X<5 as X<=4 when every x is a whole number (the trap in
+   "fewer than 5"), which P(X=x) are in, their values added, the total. The sum is over the
+   table's own x values, so it is right for any table. 0: an x that is not a number */
+static cx dt_prob(cx xs, cx const *p, int n)
+{
+    static char name[32];
+    double lo = cas_dt_from, hi = cas_dt_to, x[24];
+    bool slo = (cas_dt_strict & 1) && !isnan(lo), shi = (cas_dt_strict & 2) && !isnan(hi), whole = true;
+    for(int i = 0; i < n; i++) {
+        x[i] = cas_eval(c_arg(xs, i), NULL);
+        if(!isfinite(x[i])) return 0;
+        whole = whole && x[i] == floor(x[i]);
+    }
+    char in[32], lab[72];
+    dt_name(name, sizeof name, lo, hi, slo, shi);
+    snprintf(in, sizeof in, "%s", name);
+    if(whole && (slo || shi)) {
+        dt_name(in, sizeof in, slo ? floor(lo) + 1 : lo, shi ? ceil(hi) - 1 : hi, false, false);
+        snprintf(lab, sizeof lab, "%s=%s", name, in);
+        cas_dt_step = cas_work_n();
+        cas_work(lab, 0);
+    }
+    cx t[24];
+    int k = 0, len = snprintf(lab, sizeof lab, "%s=", cas_dt_step >= 0 ? "" : in);
+    for(int i = 0; i < n; i++) {
+        double e = 1e-9 * fmax(1, fabs(x[i]));
+        if(!isnan(lo) && (slo ? x[i] <= lo + e : x[i] < lo - e)) continue;
+        if(!isnan(hi) && (shi ? x[i] >= hi - e : x[i] > hi + e)) continue;
+        char v[24];
+        dt_num(x[i], v, sizeof v);
+        if(len < (int)sizeof lab) len += snprintf(lab + len, sizeof lab - len, "%sP(X=%s)", k ? "+" : "", v);
+        t[k++] = p[i];
+    }
+    if(k && len < (int)sizeof lab) cas_work(lab, 0);
+    if(k > 1 && k <= CAS_WORK_REFS) {
+        char txt[100];
+        int m = 0;
+        for(int i = 0; i < k; i++) m += snprintf(txt + m, sizeof txt - m, i ? "+\x06%c" : "=\x06%c", '0' + i);
+        cas_dt_sum = cas_work_n();
+        cas_work_text("", txt, t, k);
+    }
+    cx S = k ? cas_simplify(c_sum(t, k)) : ZERO;
+    snprintf(lab, sizeof lab, "%s=", name);
+    cas_work(cas_dt_step >= 0 || k ? "=" : lab, S);
+    return named(3, name, S);
+}
+
 /* a discrete table: x values and P(X=x), maybe with one letter */
 cx cas_dtable(cx xs, cx ps)
 {
+    cas_dt_step = cas_dt_sum = -1;
     if(c_type(xs) != C_LIST || c_type(ps) != C_LIST || c_n(xs) != c_n(ps) || c_n(xs) < 1 || c_n(xs) > 24) return 0;
     int n = c_n(xs);
     cx p[24], out[4];
@@ -2218,6 +2286,10 @@ cx cas_dtable(cx xs, cx ps)
     for(int i = 0; i < n; i++) {
         double v = cas_eval(p[i], NULL);
         if(!(v >= -1e-12 && v <= 1 + 1e-12)) { cas_work("A probability is outside 0 to 1:", p[i]); break; }
+    }
+    if(!isnan(cas_dt_from) || !isnan(cas_dt_to)) {
+        cx P = dt_prob(xs, p, n);
+        if(P) out[no++] = P;
     }
     cx ex[24], ex2[24];
     for(int i = 0; i < n; i++) {

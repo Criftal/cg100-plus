@@ -216,6 +216,9 @@ cx cas_vdist(cx p, cx a, cx d);                        /* point to line a + t d 
 cx cas_mdet(cx m);                                      /* det of {{..},{..}} with letters; singular values in the Working */
 cx cas_minv(cx m);                                      /* inverse with letters (2x2, 3x3) */
 cx cas_dtable(cx xs, cx ps);                            /* discrete table (one letter): k, E(X), Var(X) */
+extern double cas_dt_from, cas_dt_to;   /* G7: and P(From<=X<=To) after k (NAN: no end that way); the Discrete (Table) form sets them */
+extern int cas_dt_strict;              /* ... bit 0: From<X, bit 1: X<To */
+extern int cas_dt_step, cas_dt_sum;    /* ... its Working lines the Result shows: X<5 as X<=4, the probabilities added (-1: none) */
 cx cas_cpdf(cx f, int sym, cx a, cx b);                /* continuous pdf on [a,b]: k, E, Var, median */
 cx cas_fnrange(cx f, int sym, cx a, cx b);             /* least <= f(x) <= greatest on [a, b]; 0 if not continuous */
 cx cas_firstp(cx f, int sym);                           /* first principles, h as H */
