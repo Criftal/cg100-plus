@@ -8,8 +8,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 3. each route a row names, replayed from HOME: the screen is there;
 4. rows that were there keep their place (STATI, COMPOS, TANGENT, BINOMIAL); + off: no search;
 5. Q10's and Q11's answers worked out here (fractions, a small sample space) and found in what the screen says;
-6. Jun22 Q18(c) (sums given, no data): the row's lines with the question's numbers put in give the mark scheme's
-   1.73 and sqrt(2.81/39), and on random data they agree with python's statistics module;
+6. Jun22 Q18(c), Jun24 Q14 (sums given, no data): the row's lines with the questions' numbers put in give the mark
+   schemes' 1.73 and sqrt(2.81/40) = 0.265, and 2700 and 400 (sigma, divide by n: Jun24 takes 400 only), also typed in
+   Calculate from HOME (the novice's keys: MEAN, the row); on random data they agree with python's statistics module
+   (pstdev); STANDARD and DEVIATION list the row, UNBIASED doesn't (unbiased is Sxx / (n-1), which the row doesn't say);
 7. Jun22 Q16(c), Q18(b)(iii) (independent, both): INDEPENDE lists the row first and binterm() (Paper 1) second, BOTH
    finds it; its lines with the questions' numbers put in give 0.112 and 153/1280 not= 21/240 (not independent), and
    they agree with counting two picks and with the conditional test;
@@ -86,10 +88,10 @@ said = lambda d: [t for x, y, t in d]
 NORMAL, BINOM, HYP = 'Normal  Distribution', 'Binomial  Distribution', 'Hypothesis Test'
 ONEVAR, SAMP = 'Mean, SD, quartiles  1-Variable', 'Sampling methods'
 PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional: P(A given B)'
-# Jun22 Q18(c), written from the mark scheme: x-bar = sum x / n, s = root(Sxx / (n-1)), Sxx either form
+# Jun22 Q18(c), Jun24 Q14(b), written from the mark schemes: x-bar = sum x / n, sigma = root(Sxx / n), Sxx either form
 XB, SUMG, SQ2, ROOT = '\xc2', '\xe5\x51', '\xe5\xc2', '\x86'
 SUMS = 'Mean, SD from sums'
-SUMS2 = '%s = %sx %s n,  s = %s(Sxx %s (n-1))' % (XB, SUMG, DIV, ROOT, DIV)
+SUMS2 = '%s = %sx %s n,  %s = %s(Sxx %s n)' % (XB, SUMG, DIV, SG, ROOT, DIV)
 SUMS3 = 'Sxx = %s(x-%s)%s or %sx%s - (%sx)%s %s n' % (SUMG, XB, SQ2, SUMG, SQ2, SUMG, SQ2, DIV)
 # Jun22 Q16(c), Q18(b)(iii), written from the mark scheme: P(C) x P(T) compared with P(C and T); 0.335 squared
 TIMES, INDEP, BINTERM = '\xa9', 'Independent events', 'binterm()  Binomial: Term in x^k'
@@ -134,8 +136,11 @@ LIST = [
     ('BINOMIAL', BINOM, 'listed'), ('ASSUMPTION', BINOM, 'first'),                        # Q12(a), Q17
     # Jun22 Q18(c): the novice's words; ESTIMATE keeps trap() (Paper 1) below; MEAN, SD keep 1-Variable first
     ('ESTIMATE', SUMS, 'first'), ('ESTIMATE', 'trap()  Trapezium Rule', 'listed'), ('ESTIMATES', SUMS, 'first'),
-    ('SUMMARISED', SUMS, 'first'), ('SUMMARY', SUMS, 'first'), ('SXX', SUMS, 'first'), ('UNBIASED', SUMS, 'first'),
+    ('SUMMARISED', SUMS, 'first'), ('SUMMARY', SUMS, 'first'), ('SXX', SUMS, 'first'), ('UNBIASED', SUMS, 'not listed'),
     ('SUMS', SUMS, 'listed'), ('MEAN', SUMS, 'listed'), ('MEAN', ONEVAR, SUMS), ('SD', SUMS, 'listed'),
+    # Jun24 Q14(b) "standard deviation": 1-Variable keeps first, the row second; seriesx() (its Maclaurin "standard") kept
+    ('STANDARD', ONEVAR, 'first'), ('STANDARD', SUMS, 'second'), ('DEVIATION', SUMS, 'second'),
+    ('STANDARD', 'seriesx()  Series From Known Results', 'listed'),
     # Jun22 Q16(c), Q18(b)(iii): the novice's words; binterm() (Paper 1's "term independent of x") one row down
     ('INDEPENDE', INDEP, 'first'), ('INDEPENDE', BINTERM, 'second'), ('INDEPENDENT', INDEP, 'first'),
     ('INDEPENDENT', BINTERM, 'second'), ('BOTH', INDEP, 'first'),
@@ -238,6 +243,10 @@ with ThreadPoolExecutor(16) as ex:
     vprob = said(run(SEARCH('PROBABILIT') + to_row(lists['PROBABILIT']) + ' EXE'))
     pure = {w: rows(run(SEARCH(w))) for w in ('INTERSECTI', 'INTERSECT', 'NOT', 'NOTATION', 'SET', 'SETS', 'REGION', 'SHADED', 'DIAGRAM', 'ONE')}
     off9 = said(run(SEARCH('VENN') + ' EXE', True))
+    # Jun24 Q14: the novice's keys, HOME CATALOG MEAN ("Calculate the mean"), DOWN to the sums row by its text, EXE
+    MN = ' '.join(LETTER[c] for c in 'MEAN')
+    mean_rows = rows(run('HOME CATALOG ' + MN))
+    sums_home = said(run('HOME CATALOG ' + MN + ' DOWN' * (mean_rows.index(SUMS) if SUMS in mean_rows else 0) + ' EXE'))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -245,8 +254,9 @@ for w, row, how in LIST:
     elif how == 'second': ok = r[1:2] == [row]
     elif how == 'third': ok = r[2:3] == [row]
     elif how == 'listed': ok = row in r
+    elif how == 'not listed': ok = row not in r
     else: ok = row in r and (how not in r or r.index(row) < r.index(how))
-    check('search %s: %s %s' % (w[:10], row, how if how in ('first', 'second', 'third', 'listed') else 'above ' + how), ok, '-> %r' % r)
+    check('search %s: %s %s' % (w[:10], row, how if how in ('first', 'second', 'third', 'listed', 'not listed') else 'above ' + how), ok, '-> %r' % r)
 for (w, want), got in zip(POP, pops):
     check('search %s EXE: %s' % (w[:10], want[1]), all(l in got for l in want), '-> %r' % got)
 for (name, keys, want), got in zip(ROUTES, routes):
@@ -278,21 +288,23 @@ check('given: P(A given B) by counting = P(A and B) / P(B)',
       all(Fraction(len(A & B), len(B)) == P(A & B) / P(B) for A in subsets for B in subsets))
 
 # 6. Jun22 Q18(c): the formulas as the screen says them after ESTIMATE EXE ('name = form or form', parts split by ',  ')
-got = pops[[w for w, _ in POP].index('ESTIMATE')]
-form = {}
-for l in got:
-    for part in l.split(',  '):
-        if ' = ' in part: form[part.split(' = ')[0]] = part.split(' = ', 1)[1].split(' or ')
+def forms(got):
+    form = {}
+    for l in got:
+        for part in l.split(',  '):
+            if ' = ' in part: form[part.split(' = ')[0]] = part.split(' = ', 1)[1].split(' or ')
+    return form
+form = forms(pops[[w for w, _ in POP].index('ESTIMATE')])
 calc = lambda e: eval(e.replace(DIV, '/').replace(ROOT, 'math.sqrt'), {'math': math, 'Fraction': Fraction})
 # what the student writes: the question's sum h = 69.2 for sum x, its sum (h - h-bar)^2 = 2.81 for Sxx, its 40 for n
 put = lambda e: re.sub(r'\bn\b', '40', e.replace(SUMG + 'x', '69.2').replace('Sxx', '2.81'))
-mean, sd = put(form.get(XB, [''])[0]), put(form.get('s', [''])[0])
+mean, sd = put(form.get(XB, [''])[0]), put(form.get(SG, [''])[0])
 check('Q18(c) B1: mean = 69.2 %s 40 = 1.73' % DIV, mean == '69.2 %s 40' % DIV and
       calc(mean.replace('69.2', 'Fraction("69.2")')) == Fraction('1.73'), '-> %r' % mean)
-check('Q18(c) M1: s = %s(2.81 %s 39)' % (ROOT, DIV), sd == '%s(2.81 %s (40-1))' % (ROOT, DIV) and
-      abs(calc(sd) - math.sqrt(2.81 / 39)) < 1e-12, '-> %r' % sd)
-check('Q18(c) A1: s = 0.268, in the mark scheme\'s [0.265, 0.27]', sd and 0.265 <= calc(sd) <= 0.27 and
-      round(calc(sd), 3) == 0.268, '-> %r' % sd)
+check('Q18(c) M1: %s = %s(2.81 %s 40), the mark scheme\'s typical solution' % (SG, ROOT, DIV), sd == '%s(2.81 %s 40)' % (ROOT, DIV) and
+      abs(calc(sd) - math.sqrt(2.81 / 40)) < 1e-12, '-> %r' % sd)
+check('Q18(c) A1: %s = 0.265, in the mark scheme\'s [0.265, 0.27] (its other form, %s(2.81 %s 39) = 0.268, is too)' % (SG, ROOT, DIV),
+      sd and 0.265 <= calc(sd) <= 0.27 and round(calc(sd), 3) == 0.265 and 0.265 <= math.sqrt(2.81 / 39) <= 0.27, '-> %r' % sd)
 check('Q18(c): the first Sxx form is the question\'s sum (h - h-bar)^2 written with x',
       form.get('Sxx', [''])[0] == '%s(x-%s)%s' % (SUMG, XB, SQ2), '-> %r' % form.get('Sxx'))
 # on data: sum binds the term after it with its square (sum (x - x-bar)^2 = the sum of the squares)
@@ -307,12 +319,43 @@ for _ in range(40):
         xb = over(form[XB][0], d)
         sxx = [over(f, d, xb) for f in form['Sxx']]
         ok_m &= xb == statistics.mean(d)
-        ok_x &= len(sxx) == 2 and sxx[0] == sxx[1] == statistics.variance(d) * (len(d) - 1)
-        ok_s &= math.isclose(over(form['s'][0], d, xb, sxx[0]), statistics.stdev(d), rel_tol=1e-12)
+        ok_x &= len(sxx) == 2 and sxx[0] == sxx[1] == statistics.pvariance(d) * len(d)
+        ok_s &= math.isclose(over(form[SG][0], d, xb, sxx[0]), statistics.pstdev(d), rel_tol=1e-12)
     except Exception: ok_m = ok_x = ok_s = False
 check('data: x-bar = sum x / n is statistics.mean (40 random samples)', ok_m)
-check('data: both Sxx forms are the same number, (n-1) x statistics.variance', ok_x)
-check('data: s = root(Sxx / (n-1)) is statistics.stdev', ok_s)
+check('data: both Sxx forms are the same number, n x statistics.pvariance', ok_x)
+check('data: %s = root(Sxx / n) is statistics.pstdev' % SG, ok_s)
+
+# Jun24 Q14 (350 households, sum x = 945000, sum x^2 = 2607500000; mark scheme: (a) 2700, (b) 400, no range), with the
+# lines the novice's keys from HOME draw: sum x^2 needs the second Sxx form
+check('Jun24 Q14 the novice\'s keys: HOME CATALOG MEAN, the sums row, EXE: the label and both lines', SUMS in mean_rows and
+      all(l in sums_home for l in (SUMS, SUMS2, SUMS3)), '-> %r %r' % (mean_rows, sums_home))
+f24 = forms(sums_home)
+put24 = lambda e: re.sub(r'\bn\b', '350', e.replace(SUMG + 'x' + SQ2, '2607500000').replace(SUMG + 'x', '945000'))
+mean24 = put24(f24.get(XB, [''])[0])
+sxx24 = put24(f24.get('Sxx', ['', ''])[-1])
+sd24 = put24(f24.get(SG, [''])[0]).replace('Sxx', '(%s)' % sxx24)
+inner = sd24[len(ROOT) + 1:-1] if sd24.startswith(ROOT + '(') and sd24.endswith(')') else ''
+ev = lambda e: eval(re.sub(r'(\d+)', r'Fraction(\1)', e).replace(SQ2, '**2').replace(DIV, '/'), {'Fraction': Fraction})
+var24 = ev(inner) if inner else None
+check('Jun24 Q14(a) B1: %s = 945000 %s 350 = 2700' % (XB, DIV), mean24 == '945000 %s 350' % DIV and ev(mean24) == 2700, '-> %r' % mean24)
+check('Jun24 Q14(b) M1: Sxx = 2607500000 - (945000)%s %s 350 = 56000000, %s = %s(Sxx %s 350)' % (SQ2, DIV, SG, ROOT, DIV),
+      sxx24 == '2607500000 - (945000)%s %s 350' % (SQ2, DIV) and ev(sxx24) == 56000000 and inner.endswith(') %s 350' % DIV),
+      '-> %r %r' % (sxx24, sd24))
+# 175 households at 2300 and 175 at 3100 have the question's sums; python's population SD of them is the mark scheme's 400
+d24 = [2300] * 175 + [3100] * 175
+check('Jun24 Q14(b) A1: %s = %s160000 = 400 exactly = statistics.pstdev of 350 values with the question\'s sums' % (SG, ROOT),
+      var24 == 160000 and math.isqrt(int(var24)) == 400 and 400 ** 2 == var24 and statistics.pstdev(d24) == 400 and
+      (sum(d24), sum(x * x for x in d24)) == (945000, 2607500000), '-> %r = %r' % (sd24, var24))
+check('Jun24 Q14(b): the old n-1 line gave %s(56000000 %s 349) = 400.57, 401 to 3 s.f. (A0: the mark scheme has no range)' % (ROOT, DIV),
+      round(math.sqrt(56000000 / 349), 2) == 400.57 and round(math.sqrt(56000000 / 349)) == 401 and
+      not any('n-1' in l for l in sums_home), '-> %r' % sums_home)
+# what the novice types: the screen's sigma line with the numbers put in, as Calculate's keys (SQRT opens the root)
+KEY = {'-': 'MINUS', DIV: 'DIV', '(': 'LPAR', ')': 'RPAR', '^': 'SQUARE'}
+keys = 'HOME OK SQRT ' + ' '.join(KEY.get(ch, ch) for ch in inner.replace(' ', '').replace(SQ2, '^')) + ' EXE' if inner else ''
+got = [t for x, y, t in run(keys, maths=True) if re.fullmatch(r'\d+(\.\d+)?', t)] if keys else []
+check('Jun24 Q14(b): the screen\'s %s line typed in Calculate from HOME gives %s (400: the A1)' % (SG, got[-1] if got else '?'),
+      got[-1:] == ['400'], '-> %r %r' % (keys, got))
 
 # 7. Jun22 Q16(c), Q18(b)(iii): the rule as the screen says it after INDEPENDE EXE ('lhs = rhs', no 'Both:')
 got = pops[[w for w, _ in POP].index('INDEPENDE')]
@@ -351,11 +394,11 @@ check('product test = conditional test, P(B given A) = P(B), on %d tables (Q16 n
 got = pops[[w for w, _ in POP].index('COMPARE')]
 rule = dict(m.groups() for m in (re.match(r'Bigger (\w+): (.+)$', l) for l in got) if m)
 # Summer: the question's stem (mean 1.78, standard deviation 0.23); Winter: (c) from sum h = 69.2, sum (h - h-bar)^2 = 2.81,
-# n = 40, worked out here (the mark scheme takes s in [0.265, 0.27]: root(2.81/39) = 0.268 or root(2.81/40) = 0.265)
+# n = 40, worked out here (the mark scheme takes [0.265, 0.27]: root(2.81/40) = 0.265, the row's, or root(2.81/39) = 0.268)
 summer = {'mean': Fraction('1.78'), 'SD': Fraction('0.23')}
-winter = {'mean': Fraction('69.2') / 40, 'SD': math.sqrt(2.81 / 39)}
-check('Q18(c) values used: Winter mean 69.2/40 = 1.73, SD root(2.81/39) = 0.268',
-      winter['mean'] == Fraction('1.73') and round(winter['SD'], 3) == 0.268)
+winter = {'mean': Fraction('69.2') / 40, 'SD': math.sqrt(2.81 / 40)}
+check('Q18(c) values used: Winter mean 69.2/40 = 1.73, SD root(2.81/40) = 0.265',
+      winter['mean'] == Fraction('1.73') and round(winter['SD'], 3) == 0.265)
 def write(sd):                              # what the student writes from the rule: the group with the bigger value
     w = dict(winter, SD=sd)
     return {k: '%s athletes are %s' % ('Summer' if summer[k] > w[k] else 'Winter', v) for k, v in rule.items()}
@@ -370,9 +413,9 @@ check('Q18(d): "on average" in the mean line; "varied"/"spread" in the SD line (
       'on average' in said_cmp[0] and ('varied' in said_cmp[1] or 'spread' in said_cmp[1]), '-> %r' % said_cmp)
 check('Q18(d): no word the mark scheme refuses ("range", "variety", "general") on the row',
       CMP in got and not any(b in l.lower() for l in got for b in ('range', 'variety', 'general')), '-> %r' % got)
-# the sentences are true of the question's model: Winter, N(1.73, 0.268^2), has more of its heights beyond any distance
+# the sentences are true of the question's model: Winter, N(1.73, 0.265^2), has more of its heights beyond any distance
 # from its mean than Summer, N(1.78, 0.23^2), and Summer's middle (median) is higher
-S_, W_ = statistics.NormalDist(1.78, 0.23), statistics.NormalDist(1.73, math.sqrt(2.81 / 39))
+S_, W_ = statistics.NormalDist(1.78, 0.23), statistics.NormalDist(1.73, math.sqrt(2.81 / 40))
 check('Q18(d) model: P(|W - 1.73| > k) > P(|S - 1.78| > k) for k = 0.01 .. 1, and S\'s median > W\'s',
       all(2 * W_.cdf(1.73 - k / 100) > 2 * S_.cdf(1.78 - k / 100) for k in range(1, 101)) and S_.median > W_.median)
 

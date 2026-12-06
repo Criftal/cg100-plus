@@ -862,9 +862,11 @@ static cat_screen_t const screens[] = {
       "Statistics, Setup tab: top row >", "Hypothesis Test" },
     { "Mean, SD, quartiles  1-Variable", "standard deviation median interquartile iqr outliers", SC_TOPIC, 0, 0,
       "Statistics: data in List 1, then", "Results tab: TOOLS > Comment" },
-    /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one */
-    { "Mean, SD from sums", "estimates summarised summary sums sxx unbiased", SC_TOPIC, 0, 0,
-      "\xc2 = \xe5\x51x \xb9 n,  s = \x86(Sxx \xb9 (n-1))", "Sxx = \xe5\x51(x-\xc2)\xe5\xc2 or \xe5\x51x\xe5\xc2 - (\xe5\x51x)\xe5\xc2 \xb9 n" },
+    /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one.
+       Jun24 Q14(b): sigma, divide by n, as both mark schemes do (400 only; Jun22's 0.265 is root(2.81/40), /39 allowed).
+       No "unbiased" key: that is Sxx/(n-1), and no room is left to say so */
+    { "Mean, SD from sums", "estimates summarised summary sums sxx standard deviation", SC_TOPIC, 0, 0,
+      "\xc2 = \xe5\x51x \xb9 n,  \xe6\x51 = \x86(Sxx \xb9 n)", "Sxx = \xe5\x51(x-\xc2)\xe5\xc2 or \xe5\x51x\xe5\xc2 - (\xe5\x51x)\xe5\xc2 \xb9 n" },
     /* Jun22 Q11: N(14, 0.35) gives the variance second, so the SD is root 0.35, not 0.35. No room left for
        "Distribution > Normal": the label names the app */
     { "Normal  Distribution", "normally distributed standard deviation", SC_TOPIC, 0, 0,
