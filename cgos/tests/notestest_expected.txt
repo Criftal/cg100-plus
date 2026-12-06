@@ -11,8 +11,8 @@ Why it may not hold:
 5. One ___ may affect the next
 6. P(___) may change, e.g. over time
 Numbers:
-7. Mean np=4.55
-8. Variance np(1-p)=1.5925
+7. Mean np=7\xa90.65=4.55
+8. Variance np(1-p)=7\xa90.65\xa90.35=1.5925
 9. Standard deviation \x86(np(1-p))=\x861.5925=1.26194
 
 ## bin-nov21q17a (a3 Nov21 Q17a)
@@ -28,8 +28,8 @@ Why it may not hold:
 5. One ___ may affect the next
 6. P(___) may change, e.g. over time
 Numbers:
-7. Mean np=6
-8. Variance np(1-p)=2.4
+7. Mean np=10\xa90.6=6
+8. Variance np(1-p)=10\xa90.6\xa90.4=2.4
 9. Standard deviation \x86(np(1-p))=\x862.4=1.54919
 
 ## bin-poisson (n large p small)
@@ -45,8 +45,8 @@ Why it may not hold:
 5. One ___ may affect the next
 6. P(___) may change, e.g. over time
 Numbers:
-7. Mean np=3
-8. Variance np(1-p)=2.91
+7. Mean np=100\xa90.03=3
+8. Variance np(1-p)=100\xa90.03\xa90.97=2.91
 9. Standard deviation \x86(np(1-p))=\x862.91=1.70587
 10. n large, p small, so Po(3) approximates it
 
@@ -63,8 +63,8 @@ Why it may not hold:
 5. One ___ may affect the next
 6. P(___) may change, e.g. over time
 Numbers:
-7. Mean np=20
-8. Variance np(1-p)=12
+7. Mean np=50\xa90.4=20
+8. Variance np(1-p)=50\xa90.4\xa90.6=12
 9. Standard deviation \x86(np(1-p))=\x8612=3.4641
 10. np>5 and n(1-p)>5, so N(20, 12) approximates it (continuity correction)
 
@@ -81,8 +81,8 @@ Why it may not hold:
 5. One ___ may affect the next
 6. P(___) may change, e.g. over time
 Numbers:
-7. Mean np=4
-8. Variance np(1-p)=2
+7. Mean np=8\xa90.5=4
+8. Variance np(1-p)=8\xa90.5\xa90.5=2
 9. Standard deviation \x86(np(1-p))=\x862=1.41421
 Statistics' last data:
 10. np=4, \xc2=4.5: close
@@ -102,10 +102,28 @@ Why it may not hold:
 5. One ___ may affect the next
 6. P(___) may change, e.g. over time
 Numbers:
-7. Mean np=12.8
-8. Variance np(1-p)=7.68
+7. Mean np=32\xa90.4=12.8
+8. Variance np(1-p)=32\xa90.4\xa90.6=7.68
 9. Standard deviation \x86(np(1-p))=\x867.68=2.77128
 10. np>5 and n(1-p)>5, so N(12.8, 7.68) approximates it (continuity correction)
+
+## bin-var-jun24q15b (a3 Jun24 Q15b)
+title: Conditions: Binomial
+top: X~B(48, 0.175)
+In the question:
+1. A fixed number of trials, n=48
+2. Each trial: ___ or not ___
+Assume (say it in context):
+3. One ___ is independent of another
+4. P(___) stays 0.175 from trial to trial
+Why it may not hold:
+5. One ___ may affect the next
+6. P(___) may change, e.g. over time
+Numbers:
+7. Mean np=48\xa90.175=8.4
+8. Variance np(1-p)=48\xa90.175\xa90.825=6.93
+9. Standard deviation \x86(np(1-p))=\x866.93=2.63249
+10. np>5 and n(1-p)>5, so N(8.4, 6.93) approximates it (continuity correction)
 
 ## poi-y422jun19q2a (y422 jun19 Q2a)
 title: Conditions: Poisson

@@ -50,6 +50,8 @@ CASES = [
     ('bin-data', 'dist', BIN % ('8', digits('0.5')), 'np npq vs data', ('stat', L + CALC1)),
     # the novice's keys from HOME (critique Jun23 Q12(e)(f)): Conditions, then PGDOWN to the Numbers; the SD is the A1
     ('bin-sd-jun23q12f', 'os', 'HOME RIGHT RIGHT OK OK DOWN DOWN DOWN 3 2 EXE 0 DOT 4 EXE TOOLS DOWN OK PGDOWN', 'a3 Jun23 Q12f', None),
+    # the novice's keys from HOME (critique Jun24 Q15(b)): "show that the variance is 6.93", the numbers put in are the B1
+    ('bin-var-jun24q15b', 'os', 'HOME 3 OK DOWN DOWN DOWN 4 8 EXE 0 DOT 1 7 5 EXE TOOLS DOWN OK', 'a3 Jun24 Q15b', None),
     ('poi-y422jun19q2a', 'dist', POI % digits('1.6'), 'y422 jun19 Q2a', None),
     ('poi-y432samq4', 'dist', POI % digits('7.4'), 'y432 SAM Q4(i)', None),
     ('poi-data', 'dist', POI % digits('2.5'), 'mean vs variance', ('stat', one_list(POIS_DATA) + CALC1)),
