@@ -120,6 +120,12 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    < 0.1); Assumptions, the place line 2 names, is on the Results tab's TOOLS, not the Setup tab's; there it says "6. 10%: a
    10% chance of rejecting H0 when it is true (in error)", the mark scheme's E1 E1 ("a 10% chance of rejecting null
    hypothesis in error").
+26. Jun19 Q10 (a scatter diagram of seven crosses falling almost on a line: moderate or strong, positive or negative): from
+   HOME, CORRELATIO lists the Correlation row first, EXE: line 2 "1, -1: strong, in a line; 0: scattered"; STRONG, MODERATE
+   (the options' words) find nothing, the question's word is the way in; + off: no row. The crosses as read from the paper
+   (page 12), r by python's statistics.correlation (-0.99): they fall (line 1: r<0) and lie in a line (line 2: strong), so of
+   the four options the lines pick strong negative, the mark scheme's B1; the 2-Variable Comment from HOME on the crosses
+   says "Strong negative correlation" too (its Strong is |r| >= 0.7).
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -170,8 +176,8 @@ PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional:
 # Jun19 Q14(b), written from the mark scheme (14 + 38 = 52 > 50): mutually exclusive means nobody in both
 MUTEX2, MUTEX3 = 'P(A and B) = 0: none in both', 'P(A or B) = P(A) + P(B)'
 # Jun23 Q10 (the bounds) and Jun25 Q13 (the sign and the spread), written from the mark schemes: -6/5 is outside -1 to 1;
-# r = 0.47 is the rising, scattered diagram
-PMCC2, PMCC3 = 'r is -1 to 1 only; r>0: rise, r<0: fall', 'Near 1 or -1: in a line; 0: scattered'
+# r = 0.47 is the rising, scattered diagram. Jun19 Q10, from its mark scheme (strong negative): crosses in a line are strong
+PMCC2, PMCC3 = 'r is -1 to 1 only; r>0: rise, r<0: fall', '1, -1: strong, in a line; 0: scattered'
 VANGLE = 'vangle()  Angle Between Vectors'
 # Jun22 Q18(c), Jun24 Q14(b), written from the mark schemes: x-bar = sum x / n, sigma = root(Sxx / n), Sxx either form
 XB, SUMG, SQ2, ROOT = '\xc2', '\xe5\x51', '\xe5\xc2', '\x86'
@@ -523,6 +529,17 @@ with ThreadPoolExecutor(16) as ex:
     lv_set_tools = [t for x, y, t in sorted(run(LVS + ' TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     lv_tools = [t for x, y, t in sorted(run(LVK + ' NEXTTAB TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     lv_ass = bw_flat(run(LVK + ' NEXTTAB TOOLS' + ' DOWN' * (lv_tools.index(lv_place) if lv_place in lv_tools else 0) + ' OK PGDOWN'))
+    # Jun19 Q10: the novice's keys, HOME CATALOG CORRELATIO (the question's "correlation") and EXE (co_home above); the
+    # options' words STRONG and MODERATE. Then a cross-check from HOME: the crosses typed in Statistics (List 1 x, List 2 y),
+    # Setup tab's calculation 2-Variable, Results tab, TOOLS > Comment > Correlation
+    q10_rows = rows(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'CORRELATIO')))
+    q10_opt = {w: said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w))) for w in ('STRONG', 'MODERATE')}
+    off21 = said(run(SEARCH('CORRELATION') + ' EXE', True))
+    Q10X = [(284, 421), (387, 465), (448, 476), (500, 506), (552, 540), (595, 547), (622, 556)]   # page 12, axes x=197, y=681
+    q10_pts = [(x - 197, 681 - y) for x, y in Q10X]
+    q10_typed = lambda vs: ' '.join(' '.join(str(v)) + ' EXE' for v in vs)
+    q10_com = bw_flat(run('HOME 4 RIGHT LEFT %s RIGHT %s LEFT%s NEXTTAB PGUP PGUP OK 1 DOWN OK 2 NEXTTAB TOOLS 1 2'
+                          % (q10_typed(x for x, y in q10_pts), q10_typed(y for x, y in q10_pts), ' UP' * len(q10_pts))))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -1221,9 +1238,9 @@ Q13 = {
 }
 r13 = {k: statistics.correlation([x for x, y in p], [-y for x, y in p]) for k, p in Q13.items()}     # page y runs down
 slope13 = {k: statistics.linear_regression([x for x, y in p], [-y for x, y in p]).slope for k, p in Q13.items()}
-# what the student reads off the screen: "r>0: word, r<0: word" on line 2, "Near 1 or -1: words; 0: word" on line 3
+# what the student reads off the screen: "r>0: word, r<0: word" on line 2, "1, -1: word, words; 0: word" on line 3
 m2 = re.search(r'r>0: (\w+), r<0: (\w+)', ' '.join(sc_home))
-m3 = re.search(r'Near 1 or -1: ([\w ]+); 0: (\w+)', ' '.join(sc_home))
+m3 = re.search(r'1, -1: \w+, ([\w ]+); 0: (\w+)', ' '.join(sc_home))
 up, down = m2.groups() if m2 else ('?', '?')
 line_w, spread_w = m3.groups() if m3 else ('?', '?')
 look = {k: up if slope13[k] > 0 else down for k in Q13}             # the diagram's direction in the screen's word
@@ -1499,4 +1516,36 @@ check('Jun19 Q16(c) E1 E1 from HOME: Results tab TOOLS > %s, PGDOWN: "Significan
       lv_ass[:1] == ['Assumptions'] and lv_line == '6. %d%%: a %d%% chance of rejecting %s when it is true (in error)' % (lv_pc, lv_pc, H0)
       and '%d%% chance of rejecting' % lv_pc in lv_ms and lv_ms.endswith('in error'), '-> %r' % lv_ass)
 check('+ off: LEVEL EXE draws no row or line', not any(n in t for t in off20 for n in (HYP, HYP2, HYP3, 'Search')), '-> %r' % off20)
+# 26. Jun19 Q10: "Which of the options below best describes the correlation shown in the diagram below?" Seven crosses, falling
+# from left to right almost on a line; tick one of moderate positive, strong positive, moderate negative, strong negative. B1:
+# strong negative. The crosses' centres read from the paper's page 12 (pdftoppm render, 909 px wide) by hand; y up
+check('Jun19 Q10 the novice\'s keys: HOME CATALOG CORRELATIO lists %s first, EXE: "%s / %s / %s" (strong beside in a line)'
+      % (PMCC, PMCC, PMCC2, PMCC3), q10_rows[:1] == [PMCC] and all(l in co_home for l in (PMCC, PMCC2, PMCC3)),
+      '-> %r %r' % (q10_rows, co_home))
+check('Jun19 Q10: the options\' words, HOME CATALOG STRONG and MODERATE, find nothing (No Match): the question\'s "correlation" is'
+      ' the way in', all('No Match' in q10_opt[w] and PMCC not in q10_opt[w] for w in q10_opt), '-> %r' % q10_opt)
+q10_r = statistics.correlation([x for x, y in q10_pts], [y for x, y in q10_pts])
+q10_slope = statistics.linear_regression([x for x, y in q10_pts], [y for x, y in q10_pts]).slope
+q10_m2 = re.search(r'r>0: (\w+), r<0: (\w+)', ' '.join(co_home))
+q10_m3 = re.search(r'1, -1: (\w+), ([\w ]+); 0: (\w+)', ' '.join(co_home))
+q10_up, q10_down = q10_m2.groups() if q10_m2 else ('?', '?')
+q10_str, q10_line, q10_spread = q10_m3.groups() if q10_m3 else ('?', '?', '?')
+# the screen's words for the diagram: it falls, so r<0 (a negative r); it lies in a line (r nearer -1 than 0, as Jun25 Q13's
+# in-a-line pair), so the word beside "in a line"
+q10_look = q10_up if q10_slope > 0 else q10_down
+q10_sign = {q10_up: 'positive', q10_down: 'negative'}.get(q10_look, '?')
+q10_word = q10_str if abs(q10_r) > 0.5 else q10_spread
+q10_opts = ['moderate positive', 'strong positive', 'moderate negative', 'strong negative']
+q10_pick = [o for o in q10_opts if o.split() == [q10_word, q10_sign]]
+check('Jun19 Q10 B1: the crosses %s (r<0: %s), in a line ("1, -1: %s, %s"; python r = %.3f): of the four options the lines pick'
+      ' %s, the mark scheme\'s strong negative; "moderate" is on no line' % (q10_look, q10_sign, q10_str, q10_line, q10_r, q10_pick),
+      (q10_up, q10_down, q10_str, q10_line, q10_spread) == ('rise', 'fall', 'strong', 'in a line', 'scattered')
+      and q10_r < -0.9 and q10_pick == ['strong negative'] and not any('moderate' in l for l in co_home),
+      '-> %r %r' % (q10_m2 and q10_m2.groups(), q10_m3 and q10_m3.groups()))
+q10_cr = next((m.group(1) for m in (re.fullmatch(r'r=(-?\d\.\d+), n=7', l) for l in q10_com) if m), '')
+check('Jun19 Q10 cross-check from HOME: the crosses in Statistics, 2-Variable, TOOLS > Comment > Correlation: r=%s (python %.4f),'
+      ' "Strong negative correlation" (the Comment\'s Strong: |r| >= 0.7), the row\'s word' % (q10_cr, q10_r),
+      q10_com[:1] == ['Comment: Correlation'] and q10_cr and abs(float(q10_cr) - q10_r) < 5e-5
+      and any(l.endswith('Strong negative correlation') for l in q10_com), '-> %r' % q10_com[:4])
+check('+ off: CORRELATIO EXE draws no row or line', not any(n in t for t in off21 for n in (PMCC, PMCC2, PMCC3, 'Search')), '-> %r' % off21)
 print('passed %d of %d' % (passed, total))
