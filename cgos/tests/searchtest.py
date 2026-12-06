@@ -30,11 +30,15 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    TOTAL (and RANDOM, TABLE, COUNTS) list the counts row first, dtable() still listed; EXE, also from HOME; the table put
    into its two lines and then into the Independent events row gives 153/1280 not= 7/80 (not independent) and 101/240,
    as the mark scheme, and the same numbers come from counting 240 households built from the mark scheme's Venn regions.
+13. Jun23 Q13 (20% bronze, 80% silver, two coins with replacement; (a) same type, (b) both bronze given at least one):
+   ATLEAST, ATLEASTONE, SAME, TYPE list the row first, LEAST keeps leastn() first and lists it second; EXE, also from HOME;
+   its lines with the question's numbers and the Independent events row give 0.04 + 0.64 = 0.68 and 1 - 0.64 = 0.36, the
+   Conditional row then 0.04/0.36 = 1/9, as the mark scheme, and both lines agree with counting picks.
 Prints 'passed N of M'."""
-import math, os, random, re, statistics, subprocess, sys
+import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, product
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
@@ -96,6 +100,9 @@ POPN, POPN2, POPN3 = 'Population (census: all of it)', 'Whole group the sample i
 # Jun22 Q16(b)(i), (c), written from the mark scheme: P = number / total (101/240; 153/240, 45/240, 21/240)
 PCNT, DTABLE = 'Probability from counts (table)', 'dtable()  Discrete Table E, Var'
 PCNT2, PCNT3 = 'P(A) = number in A %s total' % DIV, 'P(A and B) = number in both %s total' % DIV
+# Jun23 Q13, written from the mark scheme: at least one = 1 - none (1 - 0.8 x 0.8); same type = both bronze + both silver
+ALO, LEASTN = 'At least one, same type', 'leastn()  Least n (At Least One)'
+ALO2, ALO3 = 'P(at least one A) = 1 - P(no A)', 'Same type: P(both A) + P(both B)'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -134,6 +141,9 @@ LIST = [
     ('PROBABILIT', 'leastn()  Least n (At Least One)', 'listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
     ('RANDOM', PCNT, 'first'), ('RANDOM', DTABLE, 'second'), ('RANDOM', 'cpdf()  Continuous pdf E, Var', 'listed'),
     ('TABLE', PCNT, 'first'), ('TABLE', DTABLE, 'second'), ('COUNTS', PCNT, 'first'),
+    # Jun23 Q13: the question's phrases (typed whole or as one word); LEAST keeps leastn() (a different task) first, ONE moves it down
+    ('ATLEAST', ALO, 'first'), ('ATLEASTONE', ALO, 'first'), ('SAME', ALO, 'first'), ('TYPE', ALO, 'first'),
+    ('SAMETYPE', ALO, 'first'), ('LEAST', LEASTN, 'first'), ('LEAST', ALO, 'second'), ('ONE', ALO, 'first'), ('ONE', LEASTN, 'second'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -155,6 +165,7 @@ POP = [
     ('SKEWED', [BOXP, BOXP2, BOXP3]), ('SYMMETRICA', [BOXP, BOXP2, BOXP3]), ('BOX', [BOXP, BOXP2, BOXP3]),   # Jun22 Q12
     ('POPULATION', [POPN, POPN2, POPN3]), ('CENSUS', [POPN, POPN2, POPN3]), ('FRAME', [POPN, POPN2, POPN3]),   # Jun22 Q15(a)
     ('PROBABILIT', [PCNT, PCNT2, PCNT3]), ('CHOSEN', [PCNT, PCNT2, PCNT3]), ('TOTAL', [PCNT, PCNT2, PCNT3]),   # Jun22 Q16
+    ('ATLEAST', [ALO, ALO2, ALO3]), ('ATLEASTONE', [ALO, ALO2, ALO3]), ('SAME', [ALO, ALO2, ALO3]),          # Jun23 Q13
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -190,6 +201,11 @@ with ThreadPoolExecutor(16) as ex:
     # Jun22 Q16: the novice's keys, HOME CATALOG PROBABILIT (from "Find the probability"), EXE
     prob_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'PROBABILIT') + ' EXE'))
     off7 = said(run(SEARCH('PROBABILIT') + ' EXE', True))
+    # Jun23 Q13: the novice's keys, HOME CATALOG ATLEAST / SAME, EXE; LEAST lists leastn() first, so DOWN to the row by its text
+    alo_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'ATLEAST') + ' EXE'))
+    same_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SAME') + ' EXE'))
+    least = said(run(SEARCH('LEAST') + ' DOWN' * (lists['LEAST'].index(ALO) if ALO in lists['LEAST'] else 0) + ' EXE'))
+    off8 = said(run(SEARCH('ATLEAST') + ' EXE', True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -474,4 +490,73 @@ check('chosen at random: P by counting = the lines\' values (153/240, 45/240, 21
       (Fraction(count('C'), len(homes)), Fraction(count('T'), len(homes)), Fraction(count('C', 'T'), len(homes)),
        Fraction(sum(h == {'C'} for h in homes), len(homes))) == (value(pc), value(pt), value(pct), value(pco))
       and sum(table.values()) == 386 != total_n, '-> %r' % ((value(pc), value(pt), value(pct)),) if one and two else '')
+
+# 13. Jun23 Q13: "There are two types of coins in a money box: 20% are bronze coins, 80% are silver coins. Craig takes out
+# a coin at random and places it back in the money box. Craig then takes out a second coin at random. (a) Find the
+# probability that both coins were of the same type. (b) Find the probability that both coins are bronze, given that at
+# least one of the coins is bronze." Mark scheme: (a) M1 P(both bronze) = 0.2 x 0.2 = 0.04 or P(both silver) = 0.8 x 0.8
+# = 0.64, A1 0.68; (b) M1 P(at least one bronze) = 1 - 0.8 x 0.8 = 0.36, A1 0.04/0.36 = 1/9 (0.11 or better). Written
+# by hand from it.
+check('Jun23 Q13 the novice\'s keys: HOME CATALOG ATLEAST EXE: the row and both lines',
+      all(l in alo_home for l in (ALO, ALO2, ALO3)), '-> %r' % alo_home)
+check('Jun23 Q13(a) the novice\'s keys: HOME CATALOG SAME EXE: the same lines', all(l in same_home for l in (ALO, ALO2, ALO3)),
+      '-> %r' % same_home)
+check('Jun23 Q13: LEAST, the row (row %d, under leastn()), EXE: the same lines'
+      % (lists['LEAST'].index(ALO) + 1 if ALO in lists['LEAST'] else 0), all(l in least for l in (ALO, ALO2, ALO3)), '-> %r' % least)
+check('+ off: ATLEAST EXE draws no row or line', not any(n in t for t in off8 for n in (ALO, ALO2, ALO3, 'Search')),
+      '-> %r' % off8)
+q13 = 'There are two types of coins in a money box: 20% are bronze coins, 80% are silver coins'
+pb, ps = (Fraction(int(v), 100) for v in re.findall(r'(\d+)% are', q13))
+# what the student writes: "both" from the Independent events row (#28), its P(A), P(B) = one coin's chance each
+got = pops[[w for w, _ in POP].index('BOTH')]
+rule = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+both = lambda p: eval(rule.replace('P(A)', repr(p)).replace('P(B)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction}) if rule else None
+bb, ss = both(pb), both(ps)
+check('Jun23 Q13(a) M1: P(both bronze) = 0.2 %s 0.2 = 0.04, P(both silver) = 0.8 %s 0.8 = 0.64 (the Independent events row)'
+      % (TIMES, TIMES), (pb, ps) == (Fraction(1, 5), Fraction(4, 5)) and (bb, ss) == (Fraction('0.04'), Fraction('0.64')),
+      '-> %r' % ((bb, ss),))
+# the row's lines as the screen says them after ATLEAST EXE; A = bronze, B = silver (the question's two types)
+got = pops[[w for w, _ in POP].index('ATLEAST')]
+same = next((l.split(': ', 1)[1] for l in got if l.startswith('Same type: ')), '')
+alo = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(at least one A) = ')), '')
+val = lambda e, d: eval(functools.reduce(lambda e, kv: e.replace(*kv), ((k, repr(v)) for k, v in d.items()), e)
+                        .replace(DIV, '/'), {'Fraction': Fraction}) if e and None not in d.values() else None
+pa = val(same, {'P(both A)': bb, 'P(both B)': ss})
+# the box as 100 equally likely ordered picks (2 bronze, 8 silver of 10, the first put back): counted, not multiplied
+box = 'BB' + 'S' * 8
+picks = [(x, y) for x in box for y in box]
+P2 = lambda f: Fraction(sum(map(f, picks)), len(picks))
+check('Jun23 Q13(a) A1: same type = P(both A) + P(both B) = 0.04 + 0.64 = 0.68 = 17/25, as counting 100 picks',
+      same == 'P(both A) + P(both B)' and pa == Fraction(17, 25) == P2(lambda p: p[0] == p[1]) and float(pa) == 0.68,
+      '-> %r = %r' % (same, pa))
+# (b): "no bronze" of two coins is both silver (two types); counting says the same
+pn = val(alo, {'P(no A)': ss})
+check('Jun23 Q13(b) M1: P(at least one bronze) = 1 - P(no bronze) = 1 - 0.64 = 0.36, as counting 100 picks',
+      alo == '1 - P(no A)' and P2(lambda p: 'B' not in p) == ss and pn == Fraction(9, 25) == P2(lambda p: 'B' in p),
+      '-> %r = %r' % (alo, pn))
+# then the Conditional row (#14): A = both bronze, B = at least one bronze; both bronze is inside at least one bronze, so
+# P(A and B) is P(both bronze) (counting: the pairs in both are the both-bronze pairs)
+got = pops[[w for w, _ in POP].index('GIVEN')]
+cond = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(A given B) = ')), '')
+pg = val(cond, {'P(A and B)': bb, 'P(B)': pn})
+both_in = P2(lambda p: p == ('B', 'B') and 'B' in p) == bb
+check('Jun23 Q13(b) A1: P(both bronze given at least one) = 0.04 %s 0.36 = 1/9 = 0.111, as counting (4 of 36 picks)' % DIV,
+      both_in and pg == Fraction(1, 9) == Fraction(sum(p == ('B', 'B') for p in picks), sum('B' in p for p in picks))
+      and round(float(pg), 2) == 0.11, '-> %r = %r' % (cond, pg))
+# both lines in general, by counting: at least one in A = all - none in A, for every event A of a 6-outcome space and two
+# or three picks; same type = the "both" cases added, for random two-type boxes, put back or not
+seqs = {k: list(product(range(6), repeat=k)) for k in (2, 3)}
+ok_alo = bool(alo) and all(Fraction(sum(any(i in A for i in q) for q in seqs[k]), 6 ** k) ==
+                           val(alo, {'P(no A)': Fraction(sum(all(i not in A for i in q) for q in seqs[k]), 6 ** k)})
+                           for k in (2, 3) for A in subsets)
+rnd, ok_same = random.Random(13), bool(same)
+for _ in range(60):
+    na, nb = rnd.randint(1, 9), rnd.randint(1, 9)
+    box = 'A' * na + 'B' * nb
+    for back in (True, False):
+        pr = [(i, j) for i in range(len(box)) for j in range(len(box)) if back or i != j]
+        cnt = lambda f: Fraction(sum(f(box[i], box[j]) for i, j in pr), len(pr))
+        ok_same &= val(same, {'P(both A)': cnt(lambda x, y: x == y == 'A'), 'P(both B)': cnt(lambda x, y: x == y == 'B')}) == cnt(lambda x, y: x == y)
+check('counting: P(at least one A) = 1 - P(no A) for every A on 6 outcomes, 2 and 3 picks; same type = P(both A) + P(both B)'
+      ' on 60 random two-type boxes, put back or not', ok_alo and ok_same)
 print('passed %d of %d' % (passed, total))

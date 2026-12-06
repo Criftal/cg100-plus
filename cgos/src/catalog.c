@@ -901,6 +901,11 @@ static cat_screen_t const screens[] = {
        events row this makes 153/240 x 45/240 against 21/240. "both" names the table's "C and T" column */
     { "Probability from counts (table)", "chosen random total", SC_TOPIC, 0, 0,
       "P(A) = number in A \xb9 total", "P(A and B) = number in both \xb9 total" },
+    /* Jun23 Q13: two coins, put back. "At least one" is 1 - none, "same type" is the two "both" cases added: with
+       the Independent events row, 1 - 0.8 x 0.8 = 0.36 and 0.2 x 0.2 + 0.8 x 0.8 = 0.68. Keys: the phrases typed
+       without spaces (search takes letters only) */
+    { "At least one, same type", "atleastone sametype", SC_TOPIC, 0, 0,
+      "P(at least one A) = 1 - P(no A)", "Same type: P(both A) + P(both B)" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
