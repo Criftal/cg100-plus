@@ -35,6 +35,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
 #define H1 "H\xe5\xd1"
 #define RHO "\xe6\x50"
 #define TM "\xa9"
+#define DV "\xb9"
 #define RT "\x86"
 
 //--- The sentences ------------------------------------------------------------------
@@ -134,6 +135,8 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(HD_CENT,   "#Centre, spread and shape:") \
     X(C_CENT,    "Mean %1, median %2") \
     X(C_SPREAD,  "s=%1, IQR=Q3-Q1=%3-%4=%2") \
+    /* "find the variance": sigma^2 first, AQA divides by n (Jun24 Q14(b) MS); both are Results' sigmax and sx squared */ \
+    X(C_VARI,    "Variance: " SG SQ "=%1 (" DV "n), s" SQ "=%2 (" DV "(n-1))") \
     X(C_SKP,     "Q3-Med=%1 > Med-Q1=%2: positive skew") \
     X(C_SKN,     "Q3-Med=%1 < Med-Q1=%2: negative skew") \
     X(C_SKS,     "Q3-Med=%1, Med-Q1=%2: roughly symmetrical") \
@@ -563,6 +566,7 @@ static void describe(data_t *d, sm_one_t *o, sm_one_t *o2)
     setn(1, o->ssd, 6); setn(2, iqr, 6); setn(3, o->q3, 6);
     snprintf(slot[3], sizeof slot[3], "%s%s%s", neg ? "(" : "", q1t, neg ? ")" : "");
     say(C_SPREAD);
+    setn(1, o->sd * o->sd, 6); setn(2, o->ssd * o->ssd, 6); say(C_VARI);
     double up = o->q3 - o->med, dn = o->med - o->q1;
     setn(1, up, 6); setn(2, dn, 6);
     say(close_to(up, dn) ? C_SKS : up > dn ? C_SKP : C_SKN);

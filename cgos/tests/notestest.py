@@ -81,6 +81,9 @@ CASES = [
     ('com-iqr-jun23q15a', 'os', 'HOME RIGHT RIGHT RIGHT OK ' + lst(['950', '989', '1247', '1415', '1506', '1680', '1833', '2040'])
      + ' NEXTTAB NEXTTAB TOOLS OK OK', 'a3 Jun23 Q15a(i)', None),
     ('com-iqr-negq1', 'stat', one_list(['-5', '-3', '-2', '0', '1', '4', '6', '8']) + CALC1 + ' TOOLS 1 1', 'IQR=Q3-Q1, Q1<0 in brackets', None),
+    # the novice's keys from HOME (critique Jun25 Q17(b)): "find the variance" of 2 4 3 1 4 5 2 3; the line gives it (B1: 1.5,
+    # or AWRT 1.7), and (c)'s R1 needs it
+    ('com-var-jun25q17b', 'os', 'HOME 4 ' + lst(['2', '4', '3', '1', '4', '5', '2', '3']) + ' NEXTTAB NEXTTAB TOOLS OK OK', 'a3 Jun25 Q17b', None),
     ('com-remove0-nov21q13b', 'stat', one_list(['0', '140', '145', '150', '155', '160']) + CALC1 + ' TOOLS 1 2 0 EXE', 'a3 Nov21 Q13b', None),
     ('com-compare-jun22q18d', 'stat', two_lists(['1.55', '1.78', '2', '1.9', '1.6', '1.85'], ['1.82', '1.85', '1.8', '1.88', '1.79', '1.86']) + CALC2 + ' TOOLS 1 1', 'a3 Jun22 Q18d', None),
     ('com-corr-sqp10e', 'stat', L + CALC2 + ' TOOLS 1 2', 'a3 SQP Q10e', None),

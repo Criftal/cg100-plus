@@ -377,16 +377,17 @@ top: n=8, \xc2=7.25, s=9.40744
 Centre, spread and shape:
 1. Mean 7.25, median 4.5
 2. s=9.40744, IQR=Q3-Q1=6.5-2.5=4
-3. Q3-Med=2, Med-Q1=2: roughly symmetrical
+3. Variance: \xe6Q\xe5\xc2=77.4375 (\xb9n), s\xe5\xc2=88.5 (\xb9(n-1))
+4. Q3-Med=2, Med-Q1=2: roughly symmetrical
 Outliers, 1.5\xa9IQR from the quartiles:
-4. Q1-1.5\xa9IQR=\x873.5, Q3+1.5\xa9IQR=12.5
-5. 30 is an outlier (30>12.5)
+5. Q1-1.5\xa9IQR=\x873.5, Q3+1.5\xa9IQR=12.5
+6. 30 is an outlier (30>12.5)
 Outliers, 2 standard deviations:
-6. \xc2-2s=\x8711.5649, \xc2+2s=26.0649
-7. 30 is an outlier (30>26.0649)
-8. Check an outlier: remove it if an error, keep it if a real value
-9. Without 30: \xc2 7.25 to 4, s 9.40744 to 2.16025
-10. With outliers or skew, use the median and IQR
+7. \xc2-2s=\x8711.5649, \xc2+2s=26.0649
+8. 30 is an outlier (30>26.0649)
+9. Check an outlier: remove it if an error, keep it if a real value
+10. Without 30: \xc2 7.25 to 4, s 9.40744 to 2.16025
+11. With outliers or skew, use the median and IQR
 
 ## com-iqr-jun23q15a (a3 Jun23 Q15a(i))
 title: Comment: 1-Variable
@@ -394,14 +395,15 @@ top: n=8, \xc2=1457.5, s=388.28
 Centre, spread and shape:
 1. Mean 1457.5, median 1460.5
 2. s=388.28, IQR=Q3-Q1=1756.5-1118=638.5
-3. Q3-Med=296, Med-Q1=342.5: roughly symmetrical
+3. Variance: \xe6Q\xe5\xc2=131916 (\xb9n), s\xe5\xc2=150761 (\xb9(n-1))
+4. Q3-Med=296, Med-Q1=342.5: roughly symmetrical
 Outliers, 1.5\xa9IQR from the quartiles:
-4. Q1-1.5\xa9IQR=160.25, Q3+1.5\xa9IQR=2714.25
-5. No outliers
+5. Q1-1.5\xa9IQR=160.25, Q3+1.5\xa9IQR=2714.25
+6. No outliers
 Outliers, 2 standard deviations:
-6. \xc2-2s=680.94, \xc2+2s=2234.06
-7. No outliers
-8. With outliers or skew, use the median and IQR
+7. \xc2-2s=680.94, \xc2+2s=2234.06
+8. No outliers
+9. With outliers or skew, use the median and IQR
 
 ## com-iqr-negq1 (IQR=Q3-Q1, Q1<0 in brackets)
 title: Comment: 1-Variable
@@ -409,14 +411,31 @@ top: n=8, \xc2=1.125, s=4.54933
 Centre, spread and shape:
 1. Mean 1.125, median 0.5
 2. s=4.54933, IQR=Q3-Q1=5-(\x872.5)=7.5
-3. Q3-Med=4.5 > Med-Q1=3: positive skew
+3. Variance: \xe6Q\xe5\xc2=18.1094 (\xb9n), s\xe5\xc2=20.6964 (\xb9(n-1))
+4. Q3-Med=4.5 > Med-Q1=3: positive skew
 Outliers, 1.5\xa9IQR from the quartiles:
-4. Q1-1.5\xa9IQR=\x8713.75, Q3+1.5\xa9IQR=16.25
-5. No outliers
+5. Q1-1.5\xa9IQR=\x8713.75, Q3+1.5\xa9IQR=16.25
+6. No outliers
 Outliers, 2 standard deviations:
-6. \xc2-2s=\x877.97367, \xc2+2s=10.2237
-7. No outliers
-8. With outliers or skew, use the median and IQR
+7. \xc2-2s=\x877.97367, \xc2+2s=10.2237
+8. No outliers
+9. With outliers or skew, use the median and IQR
+
+## com-var-jun25q17b (a3 Jun25 Q17b)
+title: Comment: 1-Variable
+top: n=8, \xc2=3, s=1.30931
+Centre, spread and shape:
+1. Mean 3, median 3
+2. s=1.30931, IQR=Q3-Q1=4-2=2
+3. Variance: \xe6Q\xe5\xc2=1.5 (\xb9n), s\xe5\xc2=1.71429 (\xb9(n-1))
+4. Q3-Med=1, Med-Q1=1: roughly symmetrical
+Outliers, 1.5\xa9IQR from the quartiles:
+5. Q1-1.5\xa9IQR=\x871, Q3+1.5\xa9IQR=7
+6. No outliers
+Outliers, 2 standard deviations:
+7. \xc2-2s=0.381385, \xc2+2s=5.61861
+8. No outliers
+9. With outliers or skew, use the median and IQR
 
 ## com-remove0-nov21q13b (a3 Nov21 Q13b)
 title: Comment: Remove a Value
