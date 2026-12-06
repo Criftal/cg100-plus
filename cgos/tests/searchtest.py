@@ -92,6 +92,13 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    (a) 0.5 - 0.38 = 0.12; (b) each blank filled from a fact with one blank left ("all of" the event is its regions added):
    0.11, 0.2, 0.07, 0.05, every fact holds and the six add to 1; (c) 0.11 + 0.07 = 0.18; (d) 0.57 / (1 - 0.12) = 57/88;
    (e) 0.38 x 0.12 = 0.0456 not= 0.07, as the mark scheme and as counting 100 outcomes.
+22. Jun19 Q17(c) (brownies baked in batches of 13; P(no more than 3 of a batch are under 35 g), the binomial not named):
+   NOMORETHAN, MORE, MORETHAN, ATMOST, BATCH, BATCHES list the Binomial row first (No Match before); the words are only
+   inside a key word, so N, NO, AT, BA keep their Paper 1/2 commands on page 1, ATLEAST and INDEPENDE never list it and
+   BINOMIAL keeps it second; EXE (and BINOMIAL DOWN EXE), also from HOME; + off: no row. From HOME: (b)(ii)'s p from
+   Normal (X<=) 35 with (a)'s mu and sigma (python from P(X < 30) = 0.1, P(X > 32.5) = 0.8), then line 1's "x out of n" with
+   3 out of 13 on Binomial's x and Numtrial (default tail X<=) gives P(X<=3) = 0.2938686736 as python's math.comb, the
+   mark scheme's 0.294; line 2's TOOLS > Conditions then shows X~B(13, p) and n=13 (the M1's model).
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -182,6 +189,8 @@ CPDF, MACL = 'cpdf()  Continuous pdf E, Var', 'Maclaurin  Expansions'
 # Jun25 Q17(b): the 1-Variable row's lines, the route to its Comment (sigma^2 and s^2 there); Jun25 Q18(a), written from the
 # mark scheme (b - a): the interquartile range of quartiles given without data
 ONEVAR2, ONEVAR3 = 'Statistics: data in List 1, Results:', 'TOOLS > Comment;  IQR = Q3 - Q1'
+# Jun19 Q17(c): the Binomial row says when it applies ("no more than 3 brownies in a batch of 13": 3 out of 13) and where
+BINOM2, BINOM3 = 'x out of n: Distribution > Binomial', 'Assumptions: TOOLS > Conditions'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -273,6 +282,14 @@ LIST = [
     ('POSITIVE', PMCC, 'not listed'), ('NEGATIVE', PMCC, 'not listed'), ('NEGATIVE', 'rth()  r-th Success on Trial n', 'first'),
     ('PRODUCT', PMCC, 'not listed'), ('PRODUCT', VANGLE, 'first'), ('MOMENT', PMCC, 'not listed'),
     ('COEFFICIEN', PMCC, 'not listed'), ('COEFFICIEN', BINTERM, 'first'),
+    # Jun19 Q17(c): the question's count words ("no more than 3", "batches of 13"; AQA's "at most" too), typed as one word,
+    # list the Binomial row first. They are only inside a key word, so N, NO, AT, BA keep their Paper 1/2 commands on page 1;
+    # ATLEAST keeps #46's row alone, INDEPENDE Independent events first, BINOMIAL Binomial Expansions first and this row second
+    ('NOMORETHAN', BINOM, 'first'), ('MORE', BINOM, 'first'), ('MORETHAN', BINOM, 'first'), ('ATMOST', BINOM, 'first'),
+    ('BATCH', BINOM, 'first'), ('BATCHES', BINOM, 'first'), ('BINOMIAL', BINOM, 'second'), ('ATLEAST', BINOM, 'not listed'),
+    ('INDEPENDE', BINOM, 'not listed'), ('N', 'binomial()  Binomial Expansion', 'listed'), ('N', BINOM, 'not listed'),
+    ('NO', 'vplane()  Plane Through 3 Points', 'listed'), ('NO', BINOM, 'not listed'), ('AT', 'statpts()  Stationary Points', 'listed'),
+    ('AT', BINOM, 'not listed'), ('BA', 'logcombine()  Combine Logs', 'first'), ('BA', 'leastn()  Least n (At Least One)', 'listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
@@ -286,7 +303,7 @@ POP = [
     ('SIGNIFICANCE', [HYP, 'Statistics, Setup tab: top row >', 'Hypothesis Test']),
     ('OUTLIER', [ONEVAR, ONEVAR2, ONEVAR3]),
     ('NORMAL', [NORMAL, NRM2, NRM3]),                                                   # Jun22 Q11
-    ('ASSUMPTION', [BINOM, 'Distribution > Binomial', 'Assumptions: TOOLS > Conditions']),
+    ('ASSUMPTION', [BINOM, BINOM2, BINOM3]),
     ('QUOTA', [SAMP, 'Statistics, List Editor: TOOLS >', 'Sampling (the last row)']),
     ('ESTIMATE', [SUMS, SUMS2, SUMS3]), ('SUMMARISED', [SUMS, SUMS2, SUMS3]),           # Jun22 Q18(c)
     ('INDEPENDE', [INDEP, INDEP2, INDEP3]), ('BOTH', [INDEP, INDEP2, INDEP3]),          # Jun22 Q16(c), Q18(b)(iii)
@@ -302,6 +319,8 @@ POP = [
     ('VARIANCE', [ONEVAR, ONEVAR2, ONEVAR3]), ('VARIANCES', [ONEVAR, ONEVAR2, ONEVAR3]),                                # Jun25 Q17(b)
     ('CORRELATION', [PMCC, PMCC2, PMCC3]), ('SCATTER', [PMCC, PMCC2, PMCC3]),                                          # Jun25 Q13
     ('INTERQUARTILE', [ONEVAR, ONEVAR2, ONEVAR3]), ('IQR', [ONEVAR, ONEVAR2, ONEVAR3]), ('QUARTILE', [ONEVAR, ONEVAR2, ONEVAR3]),  # Jun25 Q18(a)
+    ('NOMORETHAN', [BINOM, BINOM2, BINOM3]), ('MORE', [BINOM, BINOM2, BINOM3]), ('ATMOST', [BINOM, BINOM2, BINOM3]),            # Jun19 Q17(c)
+    ('BATCH', [BINOM, BINOM2, BINOM3]),
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -401,6 +420,28 @@ with ThreadPoolExecutor(16) as ex:
     # INDEPENDE ("not independent") EXE; PROBABILIT EXE and DOWN to "1 = P(A) + P(A')" EXE are prob_home and tot_home
     mutex_home, given_home, indep_home = (said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE'))
                                           for w in ('MUTUALLY', 'GIVEN', 'INDEPENDE'))
+    # Jun19 Q17(c): the novice's keys, HOME CATALOG NOMORETHAN ("no more than 3") and BATCH ("batches of 13") EXE; BINOMIAL
+    # DOWN EXE (the row second). Then from HOME what the lines say: (b)(ii)'s p from Normal (HOME 3 > Normal), (X<=) 35, with
+    # (a)'s mu and sigma typed as that form shows them (10 figures); Distribution > Binomial (HOME 3, the first row) with
+    # line 1's x out of n and that p; its result; line 2's TOOLS > Conditions
+    nmt_home, batch_home = (said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE')) for w in ('NOMORETHAN', 'BATCH'))
+    binom_down = said(run(SEARCH('BINOMIAL') + ' DOWN EXE'))
+    off17 = said(run(SEARCH('NOMORETHAN') + ' EXE', True))
+    bw_z = statistics.NormalDist()
+    bw_za, bw_zb = bw_z.inv_cdf(0.1), bw_z.inv_cdf(1 - 0.8)        # P(X < 30) = 0.1; P(X > 32.5) = 0.8, so P(X < 32.5) = 0.2
+    bw_sg = (32.5 - 30) / (bw_zb - bw_za)
+    bw_mu = 30 - bw_za * bw_sg
+    bw_keys = lambda v: ' '.join('DOT' if c == '.' else c for c in v)
+    bw_flat = lambda d: [''.join(t for x, yy, t in sorted(d) if yy == y) for y in sorted({y for x, y, t in d})]
+    bw_qb = bw_flat(run('HOME 3 DOWN OK DOWN DOWN DOWN 3 5 EXE %s EXE %s EXE NEXTTAB' % (bw_keys('%.10g' % bw_mu), bw_keys('%.10g' % bw_sg))))
+    bw_p = next((m.group(1) for m in (re.fullmatch(r'P\(X\x1035\)=(0\.\d+)', l) for l in bw_qb) if m), '')
+    bw_m = next((m for m in (re.fullmatch(r'(\w) out of (\w): Distribution > Binomial', l) for l in nmt_home) if m), None)
+    # the question's numbers on the line's letters: no more than 3 brownies (x) out of a batch of 13 (n)
+    bw_fill = {'x': '3', 'n': '13'} if bw_m and bw_m.groups() == ('x', 'n') else {}
+    bw_form = said(run('HOME 3 OK'))
+    BWK = 'HOME 3 OK DOWN DOWN %s EXE %s EXE %s EXE' % (bw_keys(bw_fill.get('x', '0')), bw_keys(bw_fill.get('n', '0')), bw_keys(bw_p or '0'))
+    bw_res = bw_flat(run(BWK + ' NEXTTAB'))
+    bw_cond = bw_flat(run(BWK + ' TOOLS DOWN OK'))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -1228,4 +1269,30 @@ check('counting 100 outcomes from the diagram: P(X) = P(Y) = 38/100, P(X or Z) =
       and cnt(lambda o: {'X', 'Y'} <= o or {'Y', 'Z'} <= o) == pc19
       and F(sum(not o & {'Y', 'Z'} for o in pts), sum('Z' not in o for o in pts)) == p19d
       and cnt(lambda o: 'Y' in o) * cnt(lambda o: 'Z' in o) != cnt(lambda o: {'Y', 'Z'} <= o), '-> %r' % len(pts))
+# 22. Jun19 Q17: brownie masses X ~ N(mu, sigma^2), 10% under 30 g, 80% over 32.5 g; (b)(ii) P(X < 35). "(c) Brownies are
+# baked in batches of 13. Calculate the probability that, in a batch of brownies, no more than 3 brownies are less than 35
+# grams. You may assume that the masses of brownies are independent of each other." M1 the binomial with n = 13, p = their
+# 0.344 (PI by the correct probability), A1F P(Y <= 3) = 0.294 (p in (0.31, 0.37): [0.23, 0.39]). Written by hand from the
+# paper and the mark scheme; python's NormalDist and math.comb
+check('Jun19 Q17(c) the novice\'s keys: HOME CATALOG NOMORETHAN and BATCH (the question\'s words) EXE, and BINOMIAL DOWN EXE:'
+      ' "%s / %s / %s"' % (BINOM, BINOM2, BINOM3),
+      all(l in d for d in (nmt_home, batch_home, binom_down) for l in (BINOM, BINOM2, BINOM3)), '-> %r %r %r' % (nmt_home, batch_home, binom_down))
+check('+ off: NOMORETHAN EXE draws no row or line', not any(n in t for t in off17 for n in (BINOM, BINOM2, BINOM3, 'Search')),
+      '-> %r' % off17)
+bw_ppy = statistics.NormalDist(float('%.10g' % bw_mu), float('%.10g' % bw_sg)).cdf(35)
+check('Jun19 Q17(b)(ii) from HOME: Normal (X<=) 35 with (a)\'s mu = %.10g, sigma = %.10g gives P(X<=35) = %s (python NormalDist:'
+      ' %.10f; the mark scheme\'s FT range for (c) is p in (0.31, 0.37))' % (bw_mu, bw_sg, bw_p, bw_ppy),
+      bw_p == '%.10f' % bw_ppy and 0.31 < bw_ppy < 0.37, '-> %r' % bw_qb)
+check('Jun19 Q17(c) line 1\'s "x out of n" takes the question\'s 3 out of a batch of 13 to Distribution > Binomial (HOME 3, the'
+      ' first row): fields x and Numtrial, default tail (X<=), as "no more than 3" is', bw_fill == {'x': '3', 'n': '13'}
+      and all(l in bw_form for l in ('Binomial', 'x', 'Numtrial', 'p', '(X\x10)')), '-> %r %r' % (bw_m and bw_m.groups(), bw_form))
+bw_bcdf = lambda n, p, k: sum(math.comb(n, i) * p**i * (1 - p)**(n - i) for i in range(k + 1))
+bw_v = next((m.group(1) for m in (re.fullmatch(r'P\(X\x103\)=(0\.\d+)', l) for l in bw_res) if m), '')
+bw_w = bw_bcdf(13, Fraction(bw_p), 3) if bw_p else None
+check('Jun19 Q17(c) M1 A1 from HOME: x=3, Numtrial=13, p=%s gives P(X<=3)=%s (python math.comb with that p: %.10f; with the full'
+      ' p %.10f; the mark scheme\'s 0.294, FT [0.23, 0.39])' % (bw_p, bw_v, bw_w or 0, bw_bcdf(13, statistics.NormalDist(bw_mu, bw_sg).cdf(35), 3)),
+      bw_w is not None and bw_v == '%.10f' % bw_w and 0.23 <= bw_w <= 0.39 and round(float(bw_w), 3) == 0.294, '-> %r' % bw_res)
+check('Jun19 Q17(c) line 2\'s TOOLS > Conditions: X~B(13, %s) and "1. A fixed number of trials, n=13": the M1\'s model, the'
+      ' line\'s n is the form\'s Numtrial' % bw_p, bw_p and 'X~B(13, %s)' % bw_p in bw_cond and '1. A fixed number of trials, n=13' in bw_cond,
+      '-> %r' % bw_cond)
 print('passed %d of %d' % (passed, total))

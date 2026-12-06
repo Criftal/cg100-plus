@@ -875,8 +875,13 @@ static cat_screen_t const screens[] = {
        "Distribution > Normal": the label names the app */
     { "Normal  Distribution", "normally distributed standard deviation", SC_TOPIC, 0, 0,
       "N(\xe6\x4b, \xe6\x51\xe5\xc2): \xe6\x4b = mean, \xe6\x51\xe5\xc2 = variance,", "\xe6\x51 = standard deviation = \x86(2nd)" },
-    { "Binomial  Distribution", "assumption", SC_TOPIC, 0, 0,
-      "Distribution > Binomial", "Assumptions: TOOLS > Conditions" },
+    /* Jun19 Q17(c): "no more than 3 in a batch of 13" never names the binomial. Its count words find the row, and
+       line 1 says when it applies (x and n as the form and Conditions name them). The words are only inside a key
+       word, glued to "binomial" (its prefixes already find the label): as words of their own they would push Paper
+       1/2 commands off N, NO, AT, BA. No atleast (#46's row), independent, number, probability, sample. No room for
+       "no more than a: X<=a" or a "How many of n" line beside the location and the Conditions route */
+    { "Binomial  Distribution", "assumption binomialnomorethanatmost binomialbatches", SC_TOPIC, 0, 0,
+      "x out of n: Distribution > Binomial", "Assumptions: TOOLS > Conditions" },
     { "Sampling methods", "sample quota stratified systematic opportunity cluster", SC_TOPIC, 0, 0,
       "Statistics, List Editor: TOOLS >", "Sampling (the last row)" },
     /* facts with no screen that shows them without data (Jun23 Q10, Q11). Jun25 Q13: which scatter diagram has
