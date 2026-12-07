@@ -980,6 +980,15 @@ static cat_screen_t const screens[] = {
        the Normal row's does */
     { "Binomial  Distribution", "assumption binomialnomorethanatmost binomialbatches distribution mean variance", SC_TOPIC, 0, 0,
       "x out of n. Its TOOLS > Conditions:", "mean, variance, assumptions" },
+    /* Nov21 Q16 "The discrete random variable X has the probability function", Jun23 Q15(b) "the probability
+       distribution": the screen for both is Distribution's 9th row, found only by browsing; DISCRETE listed only the
+       typed dtable(). DISCRETE now lists this row first, DISTRIBUTI third (after Normal, Binomial). No "Table" in the
+       label: TABLE would list it second, and on the real OS (Casio's Table Results) push the "1 = P(A) + P(A')" row off
+       TABLE's page, so line 1 names the row. "random", "variable" only inside the key word (RANDOMVARI, No Match before,
+       finds it; RANDOM, VARIABLE only add it last). No probability, function: PROBABILIT keeps its page (Casio's
+       Probability rows on the real OS), FUNCTION its Paper 1 rows. Two letters: #100's equations, then Simultaneous */
+    { "Discrete  Distribution", "discreterandomvariable", SC_TOPIC, 0, 0,
+      "Its 9th row, Discrete (Table):", "x and P(X=x) (letters: k, or c and k)" },
     { "Sampling methods", "sample quota stratified systematic opportunity cluster", SC_TOPIC, 0, 0,
       "Statistics, List Editor: TOOLS >", "Sampling (the last row)" },
     /* facts with no screen that shows them without data (Jun23 Q10, Q11). Jun25 Q13: which scatter diagram has
