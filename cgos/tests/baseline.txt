@@ -69,7 +69,7 @@ normgttest 45 45
 dtabletest 43 43
 leveltest 56 56
 tailtest 25 25
-searchtest 683 683
+searchtest 686 686
 homesearchtest 47 47
 ez1test 53 53
 ez2test 26 26
