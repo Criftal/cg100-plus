@@ -73,6 +73,11 @@ Paste this into Claude Code, Codex or any coding agent with `gh` signed in:
 It picks an unclaimed task, builds and checks it in the simulator, and opens a PR saying what it did and didn't test.
 Doing it by hand works the same way: read [AGENTS.md](AGENTS.md).
 
+## Contributors
+
+- [PointOfPressure](https://github.com/PointOfPressure): maintainer.
+- [Criftal](https://github.com/Criftal): main contributor. AQA Paper 3 statistics, each fix checked against real papers and mark schemes.
+
 ## Licence
 
 LGPL-3.0-or-later. Exceptions (lib/tlb is GPL-2.0, CASIO screen assets, fonts and the OS image not included) are in [NOTICE.md](NOTICE.md).
