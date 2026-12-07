@@ -27,6 +27,7 @@ HT = L + ' NEXTTAB PGUP PGUP OK 3'                                          # Se
 CALC1 = ' NEXTTAB PGUP PGUP OK 1 NEXTTAB'                                    # 1-Variable results
 CALC2 = ' NEXTTAB PGUP PGUP OK 1 DOWN OK 2 NEXTTAB'                          # 2-Variable results
 REG = ' NEXTTAB PGUP PGUP OK 1 DOWN OK 3 NEXTTAB'                            # LinearReg(ax+b) results
+COM = ' NEXTTAB NEXTTAB TOOLS OK OK'                                         # from List 1 (HOME 4): Results > Comment > Describe
 def one_list(vals): return 'RIGHT LEFT ' + lst(vals) + ' UP' * len(vals)          # (RIGHT LEFT: as stattest2's ST3L)
 def two_lists(a, b): return 'RIGHT LEFT ' + lst(a) + ' RIGHT ' + lst(b) + ' LEFT' + ' UP' * len(b)
 BIN = 'OK DOWN DOWN DOWN %s EXE %s EXE TOOLS 2'                              # Distribution > Binomial
@@ -81,6 +82,22 @@ CASES = [
      '6 4 1 5 2 0 DIV 2 4 EXE 2 4 EXE NEXTTAB TOOLS DOWN OK', 'a3 Jun23 Q14c', None),
     # PG17 Comment
     ('com-outliers', 'stat', one_list(['1', '2', '3', '4', '5', '6', '7', '30']) + CALC1 + ' TOOLS 1 1', 'a3 Nov21 Q13a(ii)', None),
+    # the novice's keys from HOME (critique Nov21 Q13(a)(ii)): the LDS extract's CO2; both limits on line 7 and "192 is the
+    # only outlier" on line 8 are the R1F. "only" is said per rule when one observation, over all the data, is outside
+    ('com-only-nov21q13a', 'os', 'HOME 4 ' + lst(['154', '146', '138', '159', '138', '130', '146', '146', '192', '122', '175', '140', '146'])
+     + COM, 'a3 Nov21 Q13a(ii)', None),
+    ('com-only-jun19q12a', 'os', 'HOME 4 ' + lst(['162', '169', '172', '156', '146', '161', '159', '164', '157', '160']) + COM,
+     'a3 Jun19 Q12a: one, below', None),
+    ('com-two-high', 'os', 'HOME 4 ' + lst(['10', '11', '12', '12', '13', '13', '13', '14', '14', '15', '15', '16', '30', '31']) + COM,
+     'two outliers: no "only"', None),
+    ('com-both-sides', 'os', 'HOME 4 ' + lst(['2', '20', '21', '22', '22', '23', '23', '24', '24', '25', '26', '45']) + COM,
+     'one below, one above: no "only"', None),
+    ('com-repeat', 'os', 'HOME 4 ' + lst(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '30', '30']) + COM,
+     '30 twice is two outliers: one line, no "only"', None),
+    ('com-none-iqr', 'os', 'HOME 4 ' + lst(['10', '11', '12', '13', '14', '15', '16', '21']) + COM,
+     'none by 1.5 IQR, the only one by 2 s', None),
+    ('com-freq-twice', 'os', 'HOME 4 ' + lst(['10', '11', '12', '13', '14', '15', '16', '40']) + ' RIGHT ' + lst(['2', '2', '3', '3', '3', '2', '2', '2'])
+     + ' NEXTTAB DOWN DOWN DOWN OK DOWN OK 2 EXE' + COM, 'Setup 1Var Freq List2: 40 with frequency 2, no "only"', None),
     # the novice's keys from HOME (critique Jun23 Q15(a)(i)): IQR=Q3-Q1 is the line that lets the question's quartiles be used
     ('com-iqr-jun23q15a', 'os', 'HOME RIGHT RIGHT RIGHT OK ' + lst(['950', '989', '1247', '1415', '1506', '1680', '1833', '2040'])
      + ' NEXTTAB NEXTTAB TOOLS OK OK', 'a3 Jun23 Q15a(i)', None),

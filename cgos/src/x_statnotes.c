@@ -147,6 +147,8 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(HD_OUT2,   "#Outliers, 2 standard deviations:") \
     X(C_F2,      XB "-2s=%1, " XB "+2s=%2") \
     X(C_OUT,     "%1 is an outlier (%2)") \
+    /* "192 is the only outlier", with both limits on the line before (Nov21 Q13(a)(ii) R1F) */ \
+    X(C_OUT1,    "%1 is the only outlier (%2)") \
     X(C_NOOUT,   "No outliers") \
     X(C_ACT,     "Check an outlier: remove it if an error, keep it if a real value") \
     X(C_WITHOUT, "Without %1: " XB " %2 to %3, s %4 to %5") \
@@ -584,6 +586,18 @@ static void describe(data_t *d, sm_one_t *o, sm_one_t *o2)
         say(r ? HD_OUT2 : HD_OUT1);
         setn(1, lim[r][0], 6); setn(2, lim[r][1], 6);
         say(r ? C_F2 : C_F1);
+        /* "only" when one observation is outside, counted over every row (not just the 4 listed):
+           a value in two rows, or with a frequency of 2, is two outliers */
+        double cnt = 0;
+        int at = -1;
+        bool other = false;
+        for(int i = 0; i < d->n; i++) {
+            if(d->f[i] <= 0 || (d->x[i] >= lim[r][0] && d->x[i] <= lim[r][1])) continue;
+            cnt += d->f[i];
+            if(at >= 0 && d->x[i] != d->x[at]) other = true;
+            if(at < 0) at = i;
+        }
+        bool only = !other && cnt == 1;
         int found = 0;
         for(int i = 0; i < d->n && found < 4; i++) {
             double v = d->x[i];
@@ -595,7 +609,7 @@ static void describe(data_t *d, sm_one_t *o, sm_one_t *o2)
             ev_num_text(v, 6, '\x87', a, sizeof a);
             ev_num_text(v > lim[r][1] ? lim[r][1] : lim[r][0], 6, '\x87', b, sizeof b);
             snprintf(c, sizeof c, "%s%c%s", a, v > lim[r][1] ? '>' : '<', b);
-            sets(1, a); sets(2, c); say(C_OUT);
+            sets(1, a); sets(2, c); say(only ? C_OUT1 : C_OUT);
             found++;
             bool have = false;
             for(int j = 0; j < nout; j++) if(outv[j] == v) have = true;
