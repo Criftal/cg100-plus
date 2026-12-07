@@ -7,7 +7,7 @@ Hardware background: the cgdoom-cg100 docs (PLATFORM.md, DEVELOPMENT.md).
     lib/           the shared base every add-in is built on (lib/cg.h is the manual)
     lib/tlb/       code-page protection, copied from CGDoom by lib/tlb/port.py (GPL-2.0)
     lib/fonts/     four fonts as PNG grids, made by tools/mkfont.py
-    tools/         mkfont.py (TTF -> font)
+    tools/         mkfont.py (TTF -> font), get-toolchain.sh, get-os-image.py (the simulator's OS image)
 
 ## Build
 
@@ -15,6 +15,20 @@ Hardware background: the cgdoom-cg100 docs (PLATFORM.md, DEVELOPMENT.md).
 
 Toolchain: the cgdoom-cg100 toolchain (sh-elf-gcc 16.2, fxSDK, the CG100 gint fork). On Linux x86_64,
 `tools/get-toolchain.sh` downloads it prebuilt. Rules and checks for changes: ../AGENTS.md.
+
+## The simulator's OS image
+
+The simulator (`cgos/sim/build.sh`, then `cgos/sim/build/sim`) draws with Casio's own fonts, read from the
+OS 02.20 image. That image can't be published, but `tools/get-os-image.py` takes it out of CASIO's free updater
+(Python 3, nothing else; the .exe is only read, never run, on any OS):
+
+    curl -L -o cg100-update.exe 'https://tiplanet.org/modules/archives/download.php?id=5369537'
+    python3 tools/get-os-image.py cg100-update.exe ~/os-2.20.bin
+    export CG100_OS=~/os-2.20.bin
+    cgos/sim/build.sh && SIM_APP=os cgos/sim/build/sim HOME 1 1 PLUS 2 EXE > out.ppm
+
+The updater is CASIO's "fx-CG100 OS Ver.2.20 Update.exe" (12,958,432 bytes; TI-Planet keeps a copy, or get it
+from CASIO's site). The script checks the image's SHA-256 (1413bb39...) and says OK.
 
 ## Put it on the calculator
 
