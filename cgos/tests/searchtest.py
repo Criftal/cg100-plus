@@ -159,6 +159,15 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    gives "16c+k=1" (a) and P(X>=3) = c+k; set to the question's 5/8, the two in Equation > Simultaneous give X = 0.025, Y = 0.6,
    python's c = 1/40, k = 3/5 (b); Q15(b)'s table with Find P(From<=X<To), 1, 5 gives k = 2/25 and 181/250 = 0.724, as python
    and the mark schemes.
+30. Nov21 Q18(a)(i) (X ~ N(372, 3.5^2), "equal to 372 grams"), Jun19 Q17(b)(i) ("P(X not= 35)"), Jun23 Q14(a) ("not equal
+   to 24 500 kg"), Jun19 Q17(a) and Nov21 Q18(b) (Normal's Find items): from HOME, NORMAL (and NORMA) lists the row that names
+   Normal's TOOLS items second, under the Normal row; NOTEQUAL (No Match before) first; N, NO, X, K, Q, EQUAL, STANDARD, MEAN,
+   DISTRIBUTION never list it on page 1; EXE: "=, not=: Normal TOOLS / Conditions: P(X=a) = 0, P(X not= a) = 1 / Find mu and
+   sigma; Find x, P, mu or sigma"; + off: no row. Line 1 gives the three B1s (0, 1, 1), as the mark schemes and python (a
+   Normal's P(a-h < X < a+h) goes to 0 with h); the lines' items are Normal's TOOLS items, and from HOME each by its text:
+   Conditions with 372, 3.5 says the same for X~N(372, 3.5^2); Find mu and sigma with Jun19 Q17(a)'s values (the second P
+   "greater than", picked by its text) gives mu 37.28, sigma 5.683, and with Nov21 Q18(b)(ii)'s 339.55, 3.289; Find x, P, mu
+   or sigma with Nov21 Q18(b)(i)'s gives z = 1.96: python's NormalDist and the mark schemes' ranges.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -270,6 +279,11 @@ BINOM2, BINOM3 = 'x out of n. Its TOOLS > Conditions:', 'mean, variance, assumpt
 # Nov21 Q16, Jun23 Q15(b): where the screen is (Distribution's 9th row, Discrete (Table)), what goes in it (its two
 # columns' headings), and the letters the two questions use (Jun23 k; Nov21 c and k)
 DTD, DTD2, DTD3 = 'Discrete  Distribution', 'Its 9th row, Discrete (Table):', 'x and P(X=x) (letters: k, or c and k)'
+# Nov21 Q18(a)(i) (B1 0), Jun19 Q17(b)(i) and Jun23 Q14(a) (B1 1), from the mark schemes: a Normal variable is continuous, so
+# P(X = a) = 0 and P(X not= a) = 1; Jun19 Q17(a), Nov21 Q18(b): Normal's other TOOLS items, by the names TOOLS shows
+NE = '\x11'      # Casio's not-equal
+NTL = '=, %s: Normal TOOLS' % NE
+NTL2, NTL3 = 'Conditions: P(X=a) = 0, P(X%sa) = 1' % NE, 'Find %s and %s; Find x, P, %s or %s' % (MU, SG, MU, SG)
 DIFF, LE, GE = 'diff()  dy/dx: Differentiate', '\x10', '\x12'      # Casio's <= and >=
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
@@ -412,6 +426,14 @@ LIST = [
     ('D', DIFF, 'second'), ('D', 'dsolve()  Solve dy/dx = ...', 'listed'), ('DI', DIFF, 'first'),
     ('TABLE', DTD, 'not listed'), ('PROBABILIT', DTD, 'not listed'), ('FUNCTION', DTD, 'not listed'),
     ('FUNCTION', INVERSE, 'first'),
+    # Nov21 Q18(a)(i) "equal to 372", Jun23 Q14(a) "not equal to", Jun19 Q17(b)(i) "P(X not= 35)", Jun19 Q17(a), Nov21 Q18(b):
+    # the row that names Normal's TOOLS items, second under NORMAL, first under NOTEQUAL. Its label has no letter first, no
+    # single letter, mu or sigma (their second bytes read as K, Q), and EQUAL finds it only inside the key word, so N, NO, X,
+    # K, Q and EQUAL keep their page 1 (integrate(), cexample(), dsolve()); STANDARD (Jun22 Q11), MEAN (Jun24 Q14), DISTRIBUTI
+    # (Jun23 Q15(b)) never list it
+    ('NORMAL', NTL, 'second'), ('NORMA', NTL, 'second'), ('NOTEQUAL', NTL, 'first'), ('EQUAL', NTL, 'not listed'),
+    ('N', NTL, 'not listed'), ('NO', NTL, 'not listed'), ('X', NTL, 'not listed'), ('K', NTL, 'not listed'), ('Q', NTL, 'not listed'),
+    ('STANDARD', NTL, 'not listed'), ('MEAN', NTL, 'not listed'), ('DISTRIBUTION', NTL, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
@@ -448,6 +470,7 @@ POP = [
     ('EACH', [INDEP, INDEP2, INDEP3]),                                                                                          # Jun19 Q13(c)(i)
     ('NEITHER', [ORR, ORR2, ORR3]), ('ADDITION', [ORR, ORR2, ORR3]), ('TWOEVENTS', [ORR, ORR2, ORR3]),                         # Nov21 Q14
     ('DISCRETE', [DTD, DTD2, DTD3]), ('RANDOMVARI', [DTD, DTD2, DTD3]),                                                        # Nov21 Q16
+    ('NOTEQUAL', [NTL, NTL2, NTL3]),                                                                                            # Jun23 Q14(a)
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -680,6 +703,30 @@ with ThreadPoolExecutor(16) as ex:
     q15_shapes = [t for x, y, t in sorted(run(DTK + ' ' + dt_typed(q15_tab) + ' DOWN OK'), key=lambda r: r[1]) if x == 67 and y >= 72]
     q15_pick = q15_shapes.index('P(From\x10X<To)') + 1 if 'P(From\x10X<To)' in q15_shapes else 0
     q15_res = bw_flat(run(DTK + ' ' + dt_typed(q15_tab) + ' DOWN OK %d DOWN 1 EXE 5 EXE NEXTTAB FORMAT' % q15_pick, maths=True))
+    # Nov21 Q18(a)(i), Jun19 Q17(b)(i): the novice's keys, HOME CATALOG NORMAL (the stems' "normal"), DOWN to the row by its
+    # text, EXE; Jun23 Q14(a): HOME CATALOG NOTEQUAL (its "not equal", one word) EXE. Then the items the lines name, from HOME:
+    # Distribution (HOME 3), the label's Normal by its text, TOOLS, each item by its text: Conditions with Nov21's 372 and
+    # 3.5 (PGDOWN to its last line); Find mu and sigma with Jun19 Q17(a)'s two values (the second P's "greater than" picked
+    # by its text) and with Nov21 Q18(b)(ii)'s; Find x, P, mu or sigma with Nov21 Q18(b)(i)'s
+    NRM, NEQ = (' '.join(LETTER[c] for c in w) for w in ('NORMAL', 'NOTEQUAL'))
+    ntl_rows = rows(run('HOME CATALOG ' + NRM))
+    ntl_home = said(run('HOME CATALOG ' + NRM + ' DOWN' * (ntl_rows.index(NTL) if NTL in ntl_rows else 0) + ' EXE'))
+    neq_home = said(run('HOME CATALOG ' + NEQ + ' EXE'))
+    off25 = said(run(SEARCH('NOTEQUAL') + ' EXE', True))
+    nt_app = NTL.split(': ', 1)[1].split()[0] if ': ' in NTL else ''
+    nt_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]
+    NTA = 'HOME 3' + ' DOWN' * (nt_dist.index(nt_app) if nt_app in nt_dist else 0) + ' OK'
+    nt_tools = [t for x, y, t in sorted(run(NTA + ' TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
+    nt_items = [NTL2.split(': ', 1)[0]] + NTL3.split('; ')
+    nt_key = lambda item, typed: NTA + typed + ' TOOLS' + ' DOWN' * (nt_tools.index(item) if item in nt_tools else 0) + ' OK'
+    nt_cond = bw_flat(run(nt_key(nt_items[0], ' DOWN DOWN DOWN DOWN 3 7 2 EXE 3 DOT 5 EXE')))
+    nt_cond2 = bw_flat(run(nt_key(nt_items[0], ' DOWN DOWN DOWN DOWN 3 7 2 EXE 3 DOT 5 EXE') + ' PGDOWN'))
+    NT2 = nt_key(nt_items[1], '') + ' 3 0 EXE 0 DOT 1 EXE DOWN 3 2 DOT 5 EXE OK'
+    nt_gt = [t for x, y, t in sorted(run(NT2), key=lambda r: r[1]) if x == 67 and y >= 72]
+    nt_gtk = next((i + 1 for i, t in enumerate(nt_gt) if t.endswith('greater than')), 0)
+    nt_q17 = bw_flat(run(NT2 + ' %d 0 DOT 8 EXE NEXTTAB' % nt_gtk))
+    nt_q18b = bw_flat(run(nt_key(nt_items[1], '') + ' 3 4 6 EXE 0 DOT 9 7 5 EXE DOWN 3 3 6 EXE 0 DOT 1 4 EXE NEXTTAB'))
+    nt_q18a = bw_flat(run(nt_key(nt_items[2], '') + ' 3 4 6 EXE 0 DOT 9 7 5 EXE NEXTTAB'))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -1898,4 +1945,60 @@ check('Jun23 Q15(b) M1 A1 M1 A1 from HOME: the table typed (n 0..6), Find %s (sh
       ' P(1%sX<5)=P(1%sX%s4) = %g (python: k = %s, %s; the mark scheme\'s 0.08, 0.724)' % ('P(From%sX<To)' % LE, q15_pick, q15_k, LE, LE, LE, q15_p, q15_k, q15_p),
       (q15_k, q15_p) == (F(2, 25), F(181, 250)) and 'k=%g' % q15_k in q15_res and 'P(1%sX<5)=P(1%sX%s4)' % (LE, LE, LE) in q15_res
       and '%g' % q15_p in q15_res, '-> %r %r' % (q15_shapes, q15_res))
+# 30. Nov21 Q18: "(a) The weight, X grams, of jam in a jar can be modelled as a normal variable with mean 372 and a standard
+# deviation of 3.5. (i) Find the probability that the weight of jam in a jar is equal to 372 grams." B1 0. "(b) The weight,
+# Y grams, of marmalade in a jar can be modelled as a normal variable with mean mu and standard deviation sigma. (i) Given that
+# P(Y < 346) = 0.975, show that 346 - mu = 1.96 sigma" (z = 1.96); "(ii) Given also that P(Y < 336) = 0.14, find mu and sigma"
+# B1 z = -1.08 (AWFW [-1.1, -1.08]), A1 sigma 3.29 (AWRT 3.3), A1 mu 340 (AWRT). Jun19 Q17 (brownies, X ~ N(mu, sigma^2)): "10%
+# of the brownies have a mass less than 30 grams. 80% of the brownies have a mass greater than 32.5 grams. (a) Find the mean
+# and standard deviation of X" B1 z AWFW [-1.29, -1.28] or [-0.85, -0.84], A1 sigma AWFW (5.2, 5.9), A1 mu AWFW (37.1, 37.5);
+# "(b)(i) Find P(X not= 35)" B1 1. Jun23 Q14: "may be modelled by a normal distribution with mean 24 500 kg and standard
+# deviation 5 200 kg. (a) State the probability that the mass ... on any given day is not equal to 24 500 kg." B1 1.
+# Written by hand from the papers and the mark schemes; python's statistics.NormalDist
+check('Nov21 Q18(a)(i), Jun19 Q17(b)(i) the novice\'s keys: HOME CATALOG NORMAL lists the row second (%r), DOWN to it, EXE:'
+      ' "%s / %s / %s"' % (ntl_rows[:2], NTL, NTL2, NTL3), ntl_rows[:2] == [NORMAL, NTL] and all(l in ntl_home for l in (NTL, NTL2, NTL3)),
+      '-> %r %r' % (ntl_rows, ntl_home))
+check('Jun23 Q14(a) the novice\'s keys: HOME CATALOG NOTEQUAL (the question\'s "not equal") EXE: the same three lines',
+      all(l in neq_home for l in (NTL, NTL2, NTL3)), '-> %r' % neq_home)
+check('+ off: NOTEQUAL EXE draws no row or line', not any(n in t for t in off25 for n in (NTL, NTL2, NTL3, 'Search')), '-> %r' % off25)
+# line 1's two values, read from what is drawn
+nt_m = next((m for m in (re.fullmatch(r'Conditions: P\(X=a\) = (\d+), P\(X%sa\) = (\d+)' % NE, l) for l in ntl_home) if m), None)
+nt_eq, nt_ne = (int(nt_m.group(1)), int(nt_m.group(2))) if nt_m else (None, None)
+# python: a Normal's P(a - h < X < a + h) goes to 0 with h (less than 2h x the peak density), so P(X = a) = 0, P(X not= a) = 1
+nt_lim = lambda d, a: [d.cdf(a + h) - d.cdf(a - h) for h in (1e-2, 1e-4, 1e-6)]
+nt_j, nt_b, nt_c = statistics.NormalDist(372, 3.5), statistics.NormalDist(bw_mu, bw_sg), statistics.NormalDist(24500, 5200)
+nt_zero = lambda d, a: all(0 <= v < 2 * h / (d.stdev * math.sqrt(2 * math.pi)) + 1e-12 for v, h in zip(nt_lim(d, a), (1e-2, 1e-4, 1e-6)))
+check('Nov21 Q18(a)(i) B1: "equal to 372" with line 1\'s P(X=a) = %s gives P(X=372) = 0 (python: P(372-h < X < 372+h) = %s ->'
+      ' 0; the mark scheme\'s 0)' % (nt_eq, ', '.join('%.3g' % v for v in nt_lim(nt_j, 372))), nt_eq == 0 and nt_zero(nt_j, 372), '-> %r' % ntl_home)
+check('Jun19 Q17(b)(i) B1: P(X%s35) with line 1\'s P(X%sa) = %s is 1 (python with (a)\'s mu, sigma: 1 - P(35-h < X < 35+h) = %s'
+      ' -> 1; the mark scheme\'s 1)' % (NE, NE, nt_ne, ', '.join('%.6g' % (1 - v) for v in nt_lim(nt_b, 35))),
+      nt_ne == 1 and nt_eq == 0 and nt_zero(nt_b, 35), '-> %r' % ntl_home)
+check('Jun23 Q14(a) B1: "not equal to 24 500 kg" with line 1 from NOTEQUAL is 1 (python: N(24500, 5200^2), 1 - P(24500-h < X <'
+      ' 24500+h) -> 1; the mark scheme\'s 1)', NTL2 in neq_home and nt_ne == 1 and nt_zero(nt_c, 24500), '-> %r' % neq_home)
+check('the lines\' items %r are Normal\'s TOOLS items (%s: HOME 3, row %d, TOOLS %r)' % (nt_items, nt_app, nt_dist.index(nt_app) + 1 if nt_app in nt_dist else 0, nt_tools),
+      nt_app == 'Normal' and all(i in nt_tools for i in nt_items) and len(nt_items) == 3, '-> %r' % nt_tools)
+check('line 1\'s route from HOME: Normal with Nov21\'s 372, 3.5, TOOLS > %s: "X~N(372, 3.5%s)" and the same fact (P(X=a)=0 and'
+      ' P(X%sa)=1)' % (nt_items[0], SQ2, NE), 'Conditions: Normal' in nt_cond and 'X~N(372, 3.5%s)' % SQ2 in nt_cond
+      and any('P(X=a)=0 and P(X%sa)=1' % NE in l for l in nt_cond2), '-> %r %r' % (nt_cond, nt_cond2))
+# Jun19 Q17(a): python, P(X < 30) = 0.1 and P(X > 32.5) = 0.8 (so P(X < 32.5) = 0.2): bw_mu, bw_sg above
+nt_val = lambda res, name: next((float(m.group(1)) for m in (re.fullmatch(r'%s=(-?[\d.]+)' % re.escape(name), l.replace('\x87', '-')) for l in res) if m), None)
+nt_mu17, nt_sg17 = nt_val(nt_q17, MU), nt_val(nt_q17, SG)
+check('Jun19 Q17(a) B1 M1 M1 A1 M1 A1 A1 from HOME: line 2\'s %s (TOOLS row %d), 30, P(X<x)=0.1, 32.5, "%s" (row %d) 0.8: mu=%s, sigma=%s'
+      ' (python NormalDist: %.10g, %.10g; the mark scheme\'s 37.3 in (37.1, 37.5), 5.68 in (5.2, 5.9))'
+      % (nt_items[1], nt_tools.index(nt_items[1]) + 1 if nt_items[1] in nt_tools else 0, nt_gt[nt_gtk - 1] if nt_gtk else '?', nt_gtk,
+         nt_mu17, nt_sg17, bw_mu, bw_sg),
+      nt_mu17 is not None and nt_sg17 is not None and math.isclose(nt_mu17, bw_mu, rel_tol=1e-8) and math.isclose(nt_sg17, bw_sg, rel_tol=1e-8)
+      and 37.1 < nt_mu17 < 37.5 and 5.2 < nt_sg17 < 5.9, '-> %r %r' % (nt_gt, nt_q17))
+nt_z = statistics.NormalDist()
+nt_z1, nt_z2 = nt_z.inv_cdf(0.975), nt_z.inv_cdf(0.14)
+nt_s18 = (346 - 336) / (nt_z1 - nt_z2)
+nt_m18 = 346 - nt_z1 * nt_s18
+nt_zz = nt_val(nt_q18a, 'z')
+check('Nov21 Q18(b)(i) from HOME: line 2\'s %s, x=346, P(X<x)=0.975: z=%s (python inv_cdf(0.975) = %.10g; the mark scheme\'s 1.96)'
+      % (nt_items[2], nt_zz, nt_z1), nt_zz is not None and math.isclose(nt_zz, nt_z1, rel_tol=1e-9) and round(nt_zz, 2) == 1.96, '-> %r' % nt_q18a)
+nt_mu18, nt_sg18 = nt_val(nt_q18b, MU), nt_val(nt_q18b, SG)
+check('Nov21 Q18(b)(ii) B1 M1 A1 A1 from HOME: line 2\'s %s, 346 with 0.975, 336 with 0.14: mu=%s, sigma=%s (python: z = %.4f,'
+      ' %.4f, mu %.10g, sigma %.10g; the mark scheme\'s 340 and 3.29)' % (nt_items[1], nt_mu18, nt_sg18, nt_z1, nt_z2, nt_m18, nt_s18),
+      nt_mu18 is not None and nt_sg18 is not None and math.isclose(nt_mu18, nt_m18, rel_tol=1e-8) and math.isclose(nt_sg18, nt_s18, rel_tol=1e-8)
+      and round(nt_mu18) == 340 and round(nt_sg18, 2) == 3.29 and -1.1 <= nt_z2 <= -1.08, '-> %r' % nt_q18b)
 print('passed %d of %d' % (passed, total))

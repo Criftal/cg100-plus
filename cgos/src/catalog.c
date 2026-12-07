@@ -963,6 +963,14 @@ static cat_screen_t const screens[] = {
        only words) list both, and equal scores keep this order, so DOWN EXE opens this row, not the sums */
     { "Normal  Distribution", "normally distributed distribution standard deviation", SC_TOPIC, 0, 0,
       "N(\xe6\x4b, \xe6\x51\xe5\xc2): \xe6\x4b = mean, \xe6\x51\xe5\xc2 = variance,", "\xe6\x51 = standard deviation = \x86(2nd)" },
+    /* Nov21 Q18(a)(i) "equal to 372", Jun23 Q14(a) "not equal to", Jun19 Q17(b)(i) "P(X not= 35)": 0 and 1 were only
+       on Normal's TOOLS > Conditions, and Jun19 Q17(a), Nov21 Q18(b) need its Find items: all found by browsing. The
+       row above has no room, so a second row, which NORMAL lists second. The label has no letter first (N keeps
+       integrate() on page 1), no single letter (X: cexample()), mu, sigma (E6 4B, E6 51 read as K, Q) or "and", so
+       the facts go on the lines. NOTEQUAL (No Match before) finds it alone; EQUAL only inside the key word, so it
+       lists the row last and keeps dsolve() on page 1 */
+    { "=, \x11: Normal TOOLS", "notequal", SC_TOPIC, 0, 0,
+      "Conditions: P(X=a) = 0, P(X\x11" "a) = 1", "Find \xe6\x4b and \xe6\x51; Find x, P, \xe6\x4b or \xe6\x51" },
     /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one.
        Jun24 Q14(b): sigma, divide by n, as both mark schemes do (400 only; Jun22's 0.265 is root(2.81/40), /39 allowed).
        No "unbiased" key: that is Sxx/(n-1), and no room is left to say so */
