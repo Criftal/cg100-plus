@@ -147,6 +147,16 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    question's 225 and 144 gives 1-p = 16/25 (0.64, the printed wrong choice) and p = 9/25 = 0.36, the mark scheme's B1, the
    only choice (python) with a whole n and np(1-p) = 144; the form with n = 225/0.36 = 625 and 0.36 shows mean 225 and
    variance 144.
+29. Nov21 Q16 (the discrete random variable X has the probability function c(7 - 2x) for x = 0..3, k for x = 4; (a) show
+   16c + k = 1, (b) P(X >= 3) = 5/8: c and k) and Jun23 Q15(b) (a table of the probability distribution of N with 0.9k,
+   0.4k, 1.7k; P(1 <= N < 5)): from HOME, DISCRETE (DISC.., the stem's first word) lists the Discrete row first, above
+   dtable(); DISTRIBUTI third (Normal, Binomial, the row), above dtable(); RANDOMVARI (No Match before) lists it; D keeps
+   diff() and dsolve() on page 1, DI diff() first; TABLE, PROBABILIT, FUNCTION never list it; EXE: "Its 9th row, Discrete
+   (Table): / x and P(X=x) (letters: k, or c and k)"; + off: no row. Then what the lines say, from HOME: Distribution's 9th
+   row opens Discrete (Table) (x, P(X=x)); Q16's function typed as python works it out (7c, 5c, 3c, c, k) with Find From = 3
+   gives "16c+k=1" (a) and P(X>=3) = c+k; set to the question's 5/8, the two in Equation > Simultaneous give X = 0.025, Y = 0.6,
+   python's c = 1/40, k = 3/5 (b); Q15(b)'s table with Find P(From<=X<To), 1, 5 gives k = 2/25 and 181/250 = 0.724, as python
+   and the mark schemes.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -254,6 +264,10 @@ ONEVAR2, ONEVAR3 = 'Statistics: data in List 1, Results:', 'TOOLS > Comment;  IQ
 # names the app. Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): the mean and the variance (np, np(1-p)) are at TOOLS > Conditions,
 # with the assumptions (Jun22 Q14(a), Jun23 Q12(a): ASSUMPTION)
 BINOM2, BINOM3 = 'x out of n. Its TOOLS > Conditions:', 'mean, variance, assumptions'
+# Nov21 Q16, Jun23 Q15(b): where the screen is (Distribution's 9th row, Discrete (Table)), what goes in it (its two
+# columns' headings), and the letters the two questions use (Jun23 k; Nov21 c and k)
+DTD, DTD2, DTD3 = 'Discrete  Distribution', 'Its 9th row, Discrete (Table):', 'x and P(X=x) (letters: k, or c and k)'
+DIFF, LE, GE = 'diff()  dy/dx: Differentiate', '\x10', '\x12'      # Casio's <= and >=
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -381,6 +395,14 @@ LIST = [
     ('MEAN', BINOM, 'third'), ('VARIAN', BINOM, 'second'), ('VARIANC', BINOM, 'second'), ('VARIANCES', BINOM, 'second'),
     ('VARI', BINOM, 'second'), ('ME', BINOM, 'not listed'), ('MEA', BINOM, 'not listed'), ('VAR', BINOM, 'not listed'),
     ('B', BINOM, 'fourth'),
+    # Nov21 Q16 ("The discrete random variable X"), Jun23 Q15(b) ("the probability distribution"): the screen above the typed
+    # dtable(). D keeps diff() and dsolve() (Paper 1/2) on page 1 (dsolvec(), 2nd-order: not AQA 7357, goes), DI diff() first;
+    # TABLE, PROBABILIT keep their pages (Jun24 Q18's "1 = P(A) + P(A')"; Casio's rows on the real OS), FUNCTION its Paper 1 rows
+    ('DISCRETE', DTD, 'first'), ('DISCRETE', DTD, DTABLE), ('DISC', DTD, 'first'), ('DISCRET', DTD, 'first'),
+    ('DISTRIBUTION', DTD, 'third'), ('DISTRIBUTION', DTD, DTABLE), ('RANDOMVARI', DTD, 'first'),
+    ('D', DIFF, 'second'), ('D', 'dsolve()  Solve dy/dx = ...', 'listed'), ('DI', DIFF, 'first'),
+    ('TABLE', DTD, 'not listed'), ('PROBABILIT', DTD, 'not listed'), ('FUNCTION', DTD, 'not listed'),
+    ('FUNCTION', INVERSE, 'first'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
@@ -415,6 +437,7 @@ POP = [
     ('BATCH', [BINOM, BINOM2, BINOM3]),
     ('EACH', [INDEP, INDEP2, INDEP3]),                                                                                          # Jun19 Q13(c)(i)
     ('NEITHER', [ORR, ORR2, ORR3]), ('ADDITION', [ORR, ORR2, ORR3]), ('TWOEVENTS', [ORR, ORR2, ORR3]),                         # Nov21 Q14
+    ('DISCRETE', [DTD, DTD2, DTD3]), ('RANDOMVARI', [DTD, DTD2, DTD3]),                                                        # Nov21 Q16
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -424,6 +447,8 @@ ROUTES = [
     ('Normal: the label\'s Distribution (HOME 3) > Normal, its mu and sigma rows', 'HOME 3 DOWN OK', ['Normal', MU, SG]),
     ('Binomial: the label\'s Distribution (HOME 3) > Binomial > TOOLS > Conditions', 'HOME 3 OK TOOLS', ['Conditions']),
     ('Sampling: Statistics, List Editor, TOOLS, the last row', 'HOME 4 TOOLS UP', ['Sampling']),
+    ('Discrete (Table): the label\'s Distribution (HOME 3), its 9th row, columns x and P(X=x)', 'HOME 3' + ' DOWN' * 8 + ' OK',
+     ['Discrete (Table)', 'P(X=x)', 'Find:']),
 ]
 
 with ThreadPoolExecutor(16) as ex:
@@ -620,6 +645,31 @@ with ThreadPoolExecutor(16) as ex:
            + ' DOWN' * (q11_tools.index('Conditions') if 'Conditions' in q11_tools else 0) + ' OK PGDOWN'
     q11_cond = bw_flat(run(Q11C % ''))
     q11_chk = bw_flat(run(Q11C % ' DOWN DOWN DOWN 6 2 5 EXE 0 DOT 3 6 EXE'))
+    # Nov21 Q16: the novice's keys, HOME CATALOG DISCRETE (the stem's first word) EXE; Jun23 Q15(b): HOME CATALOG DISTRIBUTI
+    # ("the probability distribution"), DOWN to the row by its text, EXE. Then what the lines say, from HOME: Distribution
+    # (HOME 3), DOWN to the row line 1 numbers, OK; each question's x and P(X=x) typed into the two columns (letters with
+    # ALPHA: C on SQRT, K on LPAR); Nov21: Find left as P(From<=X<=To), From 3 and To empty for P(X>=3) (the empty end is no
+    # end), NEXTTAB; Jun23: Find's shape picked by its text (P(From<=X<To) for P(1<=N<5)), From 1, To 5, NEXTTAB, FORMAT
+    DSC, DSB = (' '.join(LETTER[c] for c in w) for w in ('DISCRETE', 'DISTRIBUTI'))
+    q16_rows, q15_rows = rows(run('HOME CATALOG ' + DSC)), rows(run('HOME CATALOG ' + DSB))
+    q16_home = said(run('HOME CATALOG ' + DSC + ' EXE'))
+    q15_home = said(run('HOME CATALOG ' + DSB + ' DOWN' * (q15_rows.index(DTD) if DTD in q15_rows else 0) + ' EXE'))
+    off24 = said(run(SEARCH('DISCRETE') + ' EXE', True))
+    dt_m = next((m for m in (re.fullmatch(r'Its (\d+)th row, (.+):', l) for l in q16_home) if m), None)
+    dt_row, dt_name = (int(dt_m.group(1)), dt_m.group(2)) if dt_m else (1, '')
+    DTK = 'HOME 3' + ' DOWN' * (dt_row - 1) + ' OK'
+    dt_screen = run(DTK)
+    dt_key = lambda v: ' '.join('DOT' if ch == '.' else 'ALPHA ' + LETTER[ch.upper()] if ch.isalpha() else ch for ch in v)
+    dt_typed = lambda tab: ' '.join('%s EXE %s EXE' % (dt_key(str(x)), dt_key(p)) for x, p in tab)
+    # Nov21 Q16's function, worked out here: P(X=x) = c(7 - 2x) for x = 0..3 (7c, 5c, 3c, c), k for x = 4
+    q16_tab = [(x, ('%dc' % (7 - 2 * x)).replace('1c', 'c')) for x in range(4)] + [(4, 'k')]
+    q16_res = run(DTK + ' ' + dt_typed(q16_tab) + ' DOWN DOWN 3 EXE DOWN NEXTTAB', maths=True)
+    q16_work = said(run(DTK + ' ' + dt_typed(q16_tab) + ' DOWN DOWN 3 EXE DOWN NEXTTAB TOOLS EXE'))
+    # Jun23 Q15(b)'s table as printed (n = 0..5, "6 or more" typed as 6)
+    q15_tab = [(0, '0.14'), (1, '0.37'), (2, '0.9k'), (3, '0.25'), (4, '0.4k'), (5, '1.7k'), (6, '0')]
+    q15_shapes = [t for x, y, t in sorted(run(DTK + ' ' + dt_typed(q15_tab) + ' DOWN OK'), key=lambda r: r[1]) if x == 67 and y >= 72]
+    q15_pick = q15_shapes.index('P(From\x10X<To)') + 1 if 'P(From\x10X<To)' in q15_shapes else 0
+    q15_res = bw_flat(run(DTK + ' ' + dt_typed(q15_tab) + ' DOWN OK %d DOWN 1 EXE 5 EXE NEXTTAB FORMAT' % q15_pick, maths=True))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -1748,4 +1798,65 @@ check('Nov21 Q11 checked from HOME: n = 225 / 0.36 = %s, p = 0.36 on the form: "
       ' np(1-p)=625%s0.36%s0.64=144" (python: %s, %s)' % (q11_n, TIMES, TIMES, TIMES, q11_n * Fraction('0.36'), q11_n * Fraction('0.36') * Fraction('0.64')),
       q11_n == 625 and '7. Mean np=625%s0.36=225' % TIMES in q11_chk and '8. Variance np(1-p)=625%s0.36%s0.64=144' % (TIMES, TIMES) in q11_chk
       and q11_n * Fraction('0.36') == 225 and q11_n * Fraction('0.36') * Fraction('0.64') == 144, '-> %r' % q11_chk)
+# 29. Nov21 Q16: "The discrete random variable X has the probability function P(X = x) = c(7 - 2x) for x = 0, 1, 2, 3; k for
+# x = 4; 0 otherwise, where c and k are constants. (a) Show that 16c + k = 1": M1 the probabilities in c (7c, 5c, 3c, c), R1
+# all five added to 1, 16c + k = 1. "(b) Given that P(X >= 3) = 5/8, find the values of c and k": M1 c + k = 5/8, A1 c = 1/40,
+# k = 3/5. Jun23 Q15(b): "The table shows the probability distribution of the number of previous owners, N" (0.14, 0.37, 0.9k,
+# 0.25, 0.4k, 1.7k, 0 for n = 0..5, 6 or more), "Find the value of P(1 <= N < 5)": M1 A1 k = 0.08, M1 A1 0.724. Written by
+# hand from the papers (Nov21 page 23, Jun23 page 22) and the mark schemes
+check('Nov21 Q16 the novice\'s keys: HOME CATALOG DISCRETE lists the row first, dtable() second (the typed command was the only'
+      ' row); EXE: "%s / %s / %s"' % (DTD, DTD2, DTD3), q16_rows[:2] == [DTD, DTABLE] and all(l in q16_home for l in (DTD, DTD2, DTD3)),
+      '-> %r %r' % (q16_rows, q16_home))
+check('Jun23 Q15(b) the novice\'s keys: HOME CATALOG DISTRIBUTI lists Normal, Binomial, the row (row %d), then dtable(); DOWN to'
+      ' it, EXE: the same lines' % (q15_rows.index(DTD) + 1 if DTD in q15_rows else 0),
+      q15_rows[:4] == [NORMAL, BINOM, DTD, DTABLE] and all(l in q15_home for l in (DTD, DTD2, DTD3)), '-> %r %r' % (q15_rows, q15_home))
+check('+ off: DISCRETE EXE draws no row or line', not any(n in t for t in off24 for n in (DTD, DTD2, DTD3, 'Search')), '-> %r' % off24)
+# line 1's route: the label's app (HOME 3), the row by its number, the screen it names; line 2's words are the columns'
+# headings, and its letters are the questions' own (Jun23: one, k; Nov21: two, c and k)
+dt_cols = [t for x, y, t in sorted(dt_screen) if y == 51]
+dt_l = re.search(r'\(letters: (\w), or (\w) and (\w)\)$', DTD3 if DTD3 in q16_home else '')
+check('line 1\'s route from HOME: Distribution, row %d (DOWN x %d), OK: "%s", columns %r; line 2 names them and the letters %r'
+      % (dt_row, dt_row - 1, dt_name, dt_cols, dt_l and dt_l.groups()), dt_row == 9 and dt_name == 'Discrete (Table)'
+      and (0, 24, dt_name) in dt_screen and dt_cols == ['x', 'P(X=x)'] and DTD3.startswith(' and '.join(dt_cols) + ' (letters: ')
+      and dt_l is not None and dt_l.groups() == ('k', 'c', 'k'), '-> %r' % (dt_screen,))
+# (a): python, from the stem: P(X=x) = c(7 - 2x) for x = 0..3 is 7c, 5c, 3c, c; with k they add to 1
+q16_cs = [7 - 2 * x for x in range(4)]
+q16_sum = '+'.join(p for x, p in q16_tab) + '=1'
+q16_eq = '%dc+k=1' % sum(q16_cs)
+q16_s = [t for x, y, t in q16_res]
+check('Nov21 Q16(a) M1 R1 from HOME: the five P(X=x) typed as python gets them (%s), Find From 3: the Result "%s" (python: %s'
+      ' c, one k) and the Working "Total probability = 1: %s" / "So %s"' % (', '.join(p for x, p in q16_tab), q16_eq, ' + '.join(map(str, q16_cs)), q16_sum, q16_eq),
+      q16_eq == '16c+k=1' and q16_eq in q16_s and 'Total probability = 1: ' + q16_sum in q16_work and 'So ' + q16_eq in q16_work
+      and 'ERROR' not in ' '.join(q16_s), '-> %r %r' % (q16_s, q16_work))
+# (b) M1: P(X >= 3) = P(X=3) + P(X=4) in c and k (python: c(7 - 6) = c, and k), on the same screen
+q16_ge = '+'.join(['c' if q16_cs[3] == 1 else '%dc' % q16_cs[3], 'k'])
+check('Nov21 Q16(b) M1 on the same screen: "P(X%s3)" "=%s" (python: P(X=3) + P(X=4) = %s), and the Working says what to do with it:'
+      ' "%s"' % (GE, q16_ge, q16_ge, next((l for l in q16_work if l.startswith('then Equation')), '')),
+      'P(X%s3)' % GE in q16_s and q16_ge in q16_s and 'P(X%s3)=P(X=3)+P(X=4)' % GE in q16_work
+      and 'then Equation > Simultaneous (c as X, k as Y)' in q16_work, '-> %r %r' % (q16_s, q16_work))
+# (b) A1: the two equations the screen wrote, the second set to the question's 5/8, into Equation > Simultaneous from HOME
+# (its row by its text, 2 unknowns, a1 X + b1 Y = c1 row by row: c as X, k as Y as the Working says)
+lin = lambda e, v: int(re.search(r'(\d*)%s' % v, e).group(1) or 1) if re.search(r'(\d*)%s' % v, e) else 0
+q16_e1 = next((t for t in q16_s if re.fullmatch(r'\d*c\+\d*k=1', t)), '')
+q16_e2 = next((t for t in q16_s if re.fullmatch(r'\d*c\+\d*k', t)), '')
+q16_co = [lin(q16_e1, 'c'), lin(q16_e1, 'k'), F(1), lin(q16_e2, 'c'), lin(q16_e2, 'k'), F(5, 8)]
+q16_num = lambda v: ' '.join(str(F(v).numerator)) + ('' if F(v).denominator == 1 else ' FRAC ' + ' '.join(str(F(v).denominator)))
+q16_sim = bw_flat(run('HOME 2' + ' DOWN' * (q14_eqmenu.index('Simultaneous') if 'Simultaneous' in q14_eqmenu else 0) + ' OK OK '
+                      + ' EXE '.join(q16_num(v) for v in q16_co) + ' EXE EXE', maths=True))
+# python, from the stem alone: sum c(7 - 2x) + k = 1 and c(7 - 6) + k = 5/8 (Cramer's rule)
+q16_a, q16_b = (sum(q16_cs), 1, F(1)), (q16_cs[3], 1, F(5, 8))
+q16_det = q16_a[0] * q16_b[1] - q16_b[0] * q16_a[1]
+q16_c = (q16_a[2] * q16_b[1] - q16_b[2] * q16_a[1]) / q16_det
+q16_k = (q16_a[0] * q16_b[2] - q16_b[0] * q16_a[2]) / q16_det
+check('Nov21 Q16(b) A1 from HOME: %s and %s = 5/8 into Equation > Simultaneous: X=0.025, Y=0.6 (python from the stem: c = %s, k = %s,'
+      ' the mark scheme\'s 1/40 and 3/5)' % (q16_e1, q16_e2, q16_c, q16_k),
+      q16_co == [16, 1, 1, 1, 1, F(5, 8)] and (q16_c, q16_k) == (F(1, 40), F(3, 5)) and 'X%g' % q16_c in q16_sim and 'Y%g' % q16_k in q16_sim
+      and '(1)%s(40)' % DIV in q16_sim and q16_c * sum(q16_cs) + q16_k == 1, '-> %r %r' % (q16_co, q16_sim))
+# Jun23 Q15(b): python on the printed table: k from the total 1, then P(N = 1) to P(N = 4)
+q15_k = (1 - sum(F(p) for x, p in q15_tab if 'k' not in p)) / sum(F(p[:-1]) for x, p in q15_tab if 'k' in p)
+q15_p = sum(F(p[:-1]) * q15_k if 'k' in p else F(p) for x, p in q15_tab if 1 <= x < 5)
+check('Jun23 Q15(b) M1 A1 M1 A1 from HOME: the table typed (n 0..6), Find %s (shape %d by its text), 1, 5, FORMAT: k=%g,'
+      ' P(1%sX<5)=P(1%sX%s4) = %g (python: k = %s, %s; the mark scheme\'s 0.08, 0.724)' % ('P(From%sX<To)' % LE, q15_pick, q15_k, LE, LE, LE, q15_p, q15_k, q15_p),
+      (q15_k, q15_p) == (F(2, 25), F(181, 250)) and 'k=%g' % q15_k in q15_res and 'P(1%sX<5)=P(1%sX%s4)' % (LE, LE, LE) in q15_res
+      and '%g' % q15_p in q15_res, '-> %r %r' % (q15_shapes, q15_res))
 print('passed %d of %d' % (passed, total))
