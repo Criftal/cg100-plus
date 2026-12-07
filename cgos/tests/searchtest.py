@@ -13,7 +13,8 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 6. Jun22 Q18(c), Jun24 Q14 (sums given, no data): the row's lines with the questions' numbers put in give the mark
    schemes' 1.73 and sqrt(2.81/40) = 0.265, and 2700 and 400 (sigma, divide by n: Jun24 takes 400 only), also typed in
    Calculate from HOME (the novice's keys: MEAN, the row); on random data they agree with python's statistics module
-   (pstdev); STANDARD and DEVIATION list the row, UNBIASED doesn't (unbiased is Sxx / (n-1), which the row doesn't say);
+   (pstdev); STANDARD and DEVIATION list the row third, MEAN second (MEAN DOWN EXE), UNBIASED doesn't (unbiased is Sxx /
+   (n-1), which the row doesn't say);
 7. Jun22 Q16(c), Q18(b)(iii) (independent, both): INDEPENDE lists the row first and binterm() (Paper 1) second, BOTH
    finds it; its lines with the questions' numbers put in give 0.112 and 153/1280 not= 21/240 (not independent), and
    they agree with counting two picks and with the conditional test;
@@ -21,8 +22,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    its rule with Summer's 1.78, 0.23 and (c)'s 1.73, 0.268 (or 0.265) picks the groups the mark scheme does, and the
    sentences have its words and none it refuses;
 9. Jun22 Q11 (X ~ N(14, 0.35), circle the standard deviation): STANDARD, the Normal row (found by its text), EXE, from
-   Calculate and from HOME (the novice's keys): the row lines N(mu, sigma^2) up with the question, so 0.35 is the
-   variance, and its root(2nd) typed in Calculate gives 0.5916 -> 0.59 (the mark scheme's circle; python's sqrt).
+   Calculate and from HOME; STANDARD and DEVIATION list it second (1-Variable first, the sums row third), so the keys
+   as played, HOME CATALOG STANDARD DOWN EXE, open it and not the sums row: the row lines N(mu, sigma^2) up with the
+   question, so 0.35 is the variance, and its root(2nd) typed in Calculate gives 0.5916 -> 0.59 (the mark scheme's
+   circle; python's sqrt).
 10. Jun22 Q12 (box plot 1, 4, 6, 17, 23; circle the shape): SKEWED, SYMMETRICA, BOX (and the novice's other words) list
    the box plot row first, SKEW keeps vmeet() (Paper 1) second; EXE, also from HOME; the plot's five numbers put on the
    label's five names and through its rule give 11 > 2, positive skew (the mark scheme's circle), a symmetric and a
@@ -249,7 +252,7 @@ LIST = [
     ('EVIDENCE', HYP, 'first'), ('INVESTIGATE', HYP, 'first'),
     ('NORMAL', NORMAL, 'first'), ('NORMALLY', NORMAL, 'first'), ('DISTRIBUTED', NORMAL, 'first'),   # Q14, Q16
     ('DISTRIBUTION', NORMAL, 'dtable()  Discrete Table E, Var'),
-    ('DEVIATION', ONEVAR, 'first'), ('DEVIATION', NORMAL, 'listed'), ('STANDARD', NORMAL, 'listed'),
+    ('DEVIATION', ONEVAR, 'first'), ('DEVIATION', NORMAL, 'second'), ('STANDARD', NORMAL, 'second'),   # Jun22 Q11: DOWN EXE
     ('MEAN', ONEVAR, 'first'), ('MEAN', ONEVAR, 'meanval()  Mean Value of f'), ('SD', ONEVAR, 'first'),
     ('MEDIAN', ONEVAR, 'first'), ('QUARTILE', ONEVAR, 'first'), ('INTERQUARTILE', ONEVAR, 'first'),   # Q15(a)
     ('IQR', ONEVAR, 'first'), ('OUTLIER', ONEVAR, 'first'),
@@ -260,9 +263,10 @@ LIST = [
     # Jun22 Q18(c): the novice's words; ESTIMATE keeps the Trapezium Rule (Paper 1) below (crif1: our screen, not trap()); MEAN, SD keep 1-Variable first
     ('ESTIMATE', SUMS, 'first'), ('ESTIMATE', 'Trapezium Rule  Equation', 'listed'), ('ESTIMATES', SUMS, 'first'),
     ('SUMMARISED', SUMS, 'first'), ('SUMMARY', SUMS, 'first'), ('SXX', SUMS, 'first'), ('UNBIASED', SUMS, 'not listed'),
-    ('SUMS', SUMS, 'listed'), ('MEAN', SUMS, 'listed'), ('MEAN', ONEVAR, SUMS), ('SD', SUMS, 'listed'),
-    # Jun24 Q14(b) "standard deviation": 1-Variable keeps first, the row second; seriesx() (its Maclaurin "standard") kept
-    ('STANDARD', ONEVAR, 'first'), ('STANDARD', SUMS, 'second'), ('DEVIATION', SUMS, 'second'),
+    ('SUMS', SUMS, 'listed'), ('MEAN', SUMS, 'listed'), ('MEAN', ONEVAR, SUMS), ('SD', SUMS, 'listed'), ('MEAN', SUMS, 'second'),
+    # Jun24 Q14(b) "standard deviation": 1-Variable keeps first, the row third, after Normal (Jun22 Q11's only words: its
+    # DOWN EXE); Q14's route is MEAN (second, above); seriesx() (its Maclaurin "standard") kept
+    ('STANDARD', ONEVAR, 'first'), ('STANDARD', SUMS, 'third'), ('DEVIATION', SUMS, 'third'),
     ('STANDARD', 'se  Standard Error', 'listed'),     # crif1: our main's first row for STANDARD (seriesx() is not on its first screen)
     # Jun22 Q16(c), Q18(b)(iii): the novice's words; binterm() (Paper 1's "term independent of x") one row down
     ('INDEPENDE', INDEP, 'first'), ('INDEPENDE', BINTERM, 'second'), ('INDEPENDENT', INDEP, 'first'),
@@ -410,13 +414,16 @@ with ThreadPoolExecutor(16) as ex:
     off = said(run(SEARCH('NORMAL'), True))
     off2 = said(run(SEARCH('BOTH') + ' EXE', True))
     off3 = said(run(SEARCH('COMPARE') + ' EXE', True))
-    # Jun22 Q11: STANDARD lists 1-Variable first; the student goes down to the Normal row by its text
+    # Jun22 Q11: STANDARD lists 1-Variable first; the student goes down to the Normal row by its text; and the keys as
+    # played (critique-jun22-B): one DOWN, from HOME, for STANDARD and DEVIATION (the question's words)
     STD = ' '.join(LETTER[c] for c in 'STANDARD')
     home_rows = rows(run('HOME CATALOG ' + STD))
     down = lambda r: ' DOWN' * (r.index(NORMAL) if NORMAL in r else 0)
     std = said(run(SEARCH('STANDARD') + down(lists['STANDARD']) + ' EXE'))
     std_home = said(run('HOME CATALOG ' + STD + down(home_rows) + ' EXE'))
     off4 = said(run(SEARCH('STANDARD') + ' DOWN EXE', True))
+    std_down = said(run('HOME CATALOG ' + STD + ' DOWN EXE'))
+    dev_down = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'DEVIATION') + ' DOWN EXE'))
     # Jun22 Q12: the novice's keys, HOME CATALOG SKEWED (the row is the only one), EXE
     skew_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SKEWED') + ' EXE'))
     off5 = said(run(SEARCH('SKEWED') + ' EXE', True))
@@ -446,6 +453,7 @@ with ThreadPoolExecutor(16) as ex:
     MN = ' '.join(LETTER[c] for c in 'MEAN')
     mean_rows = rows(run('HOME CATALOG ' + MN))
     sums_home = said(run('HOME CATALOG ' + MN + ' DOWN' * (mean_rows.index(SUMS) if SUMS in mean_rows else 0) + ' EXE'))
+    mean_down = said(run('HOME CATALOG ' + MN + ' DOWN EXE'))     # the keys as replayed (replay-m1-b: MEAN DOWN EXE)
     # Jun24 Q12: the novice's keys, HOME CATALOG INTERQUART (the question's word), DOWN to the frequency row by its text, EXE
     IQ = ' '.join(LETTER[c] for c in 'INTERQUART')
     iq_rows = rows(run('HOME CATALOG ' + IQ))
@@ -662,6 +670,8 @@ check('data: %s = root(Sxx / n) is statistics.pstdev' % SG, ok_s)
 # lines the novice's keys from HOME draw: sum x^2 needs the second Sxx form
 check('Jun24 Q14 the novice\'s keys: HOME CATALOG MEAN, the sums row, EXE: the label and both lines', SUMS in mean_rows and
       all(l in sums_home for l in (SUMS, SUMS2, SUMS3)), '-> %r %r' % (mean_rows, sums_home))
+check('Jun24 Q14 HOME CATALOG MEAN DOWN EXE (one DOWN, as replayed): the sums row, not Normal (MEAN doesn\'t list it)',
+      all(l in mean_down for l in (SUMS, SUMS2, SUMS3)) and NORMAL not in mean_rows, '-> %r %r' % (mean_rows, mean_down))
 f24 = forms(sums_home)
 put24 = lambda e: re.sub(r'\bn\b', '350', e.replace(SUMG + 'x' + SQ2, '2607500000').replace(SUMG + 'x', '945000'))
 mean24 = put24(f24.get(XB, [''])[0])
@@ -757,6 +767,9 @@ check('Jun22 Q11: STANDARD, the Normal row (row %d), EXE: N(mu, sigma^2), sigma^
       all(l in std for l in (NORMAL, NRM2, NRM3)), '-> %r' % std)
 check('Jun22 Q11 the novice\'s keys: HOME CATALOG STANDARD, the Normal row, EXE: the same lines', NORMAL in home_rows and
       all(l in std_home for l in (NORMAL, NRM2, NRM3)), '-> %r %r' % (home_rows, std_home))
+for word, seen in (('STANDARD', std_down), ('DEVIATION', dev_down)):
+    check('Jun22 Q11 the keys as played: HOME CATALOG %s DOWN EXE: the Normal row\'s lines, none of the sums row\'s' % word,
+          all(l in seen for l in (NORMAL, NRM2, NRM3)) and not any(l in seen for l in (SUMS, SUMS2, SUMS3)), '-> %r' % seen)
 check('+ off: STANDARD DOWN EXE draws no Normal line', not any(n in t for t in off4 for n in (NRM2, NRM3, 'Search')),
       '-> %r' % off4)
 # the screen's N(...) lined up with the question's, place by place; what each place is, read from the same line
