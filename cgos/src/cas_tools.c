@@ -2654,6 +2654,20 @@ static int first_letter(cx a)
     for(int q = 0; q < 26; q++) if(!c_free_of(a, q)) return q;
     return -1;
 }
+/* the letter after q (none after none) */
+static int next_letter(cx a, int q)
+{
+    for(q++; q > 0 && q < 26; q++) if(!c_free_of(a, q)) return q;
+    return -1;
+}
+
+/* Nov21: s is t[0]+...+t[k-1] with letters and nothing collected (C+K), so the sum is written once */
+static bool as_is(cx s, cx const *t, int k)
+{
+    if(first_letter(s) < 0 || c_type(s) != C_ADD || c_n(s) != k) return false;
+    for(int i = 0; i < k; i++) if(c_type(t[i]) == C_ADD) return false;
+    return true;
+}
 
 /* k from "the total is 1": the root that makes sense (positive), or 0 */
 static cx solve_total(cx total, int u)
@@ -2729,20 +2743,48 @@ static cx dt_prob(cx xs, cx const *p, int n)
         t[k++] = p[i];
     }
     if(k && len < (int)sizeof lab) cas_work(lab, 0);
-    if(k > 1 && k <= CAS_WORK_REFS) {
+    cx S = k ? cas_simplify(c_sum(t, k)) : ZERO;
+    if(k > 1 && k <= CAS_WORK_REFS && !as_is(S, t, k)) {
         char txt[100];
         int m = 0;
         for(int i = 0; i < k; i++) m += snprintf(txt + m, sizeof txt - m, i ? "+\x06%c" : "=\x06%c", '0' + i);
         cas_dt_sum = cas_work_n();
         cas_work_text("", txt, t, k);
     }
-    cx S = k ? cas_simplify(c_sum(t, k)) : ZERO;
     snprintf(lab, sizeof lab, "%s=", name);
     cas_work(cas_dt_step >= 0 || k ? "=" : lab, S);
     return named(3, name, S);
 }
 
-/* a discrete table: x values and P(X=x), maybe with one letter */
+/* Nov21 Q16: two letters (7C, 5C, 3C, C, K): the total is one equation, not both values. The lines
+   a student writes (the table, adding to 1, Find's probability in the letters), then where the
+   second equation goes; never a value */
+static cx dt_two(cx xs, cx *p, int n, cx total, int u, int w)
+{
+    for(int i = 0; i < n; i++) p[i] = cas_simplify(p[i]);
+    cas_work("P(X=x):", c_list(p, n));
+    cx eq = c_rel(R_EQ, total, ONE), out[2];
+    if(n <= CAS_WORK_REFS) {
+        /* 7C+5C+3C+C+K=1, so 16C+K=1 (the show-that's sum) */
+        char txt[100];
+        int m = 0;
+        for(int i = 0; i < n; i++) m += snprintf(txt + m, sizeof txt - m, i ? "+\x06%c" : "\x06%c", '0' + i);
+        snprintf(txt + m, sizeof txt - m, "=1");
+        cas_work_text("Total probability = 1:", txt, p, n);
+        if(!as_is(total, p, n)) cas_work("So", eq);
+    }
+    else cas_work("Total probability = 1:", eq);
+    int no = 0;
+    out[no++] = eq;
+    cx P = !isnan(cas_dt_from) || !isnan(cas_dt_to) ? dt_prob(xs, p, n) : 0;
+    if(P) out[no++] = P;
+    cas_work(P ? "Two letters: set this equal to the value given," : "Two letters: a second equation is needed,", 0);
+    cx xy[2] = { c_sym(u), c_sym(w) };      /* the letters as the Result shows them (c, k) */
+    cas_work_text("then Equation > Simultaneous", "(\x06" "0 as X, \x06" "1 as Y)", xy, 2);
+    return c_list(out, no);
+}
+
+/* a discrete table: x values and P(X=x), maybe with one letter (two: the equations, dt_two) */
 cx cas_dtable(cx xs, cx ps)
 {
     cas_dt_step = cas_dt_sum = -1;
@@ -2752,7 +2794,8 @@ cx cas_dtable(cx xs, cx ps)
     int no = 0;
     for(int i = 0; i < n; i++) p[i] = c_arg(ps, i);
     cx total = cas_simplify(c_sum(p, n));
-    int u = first_letter(total);
+    int u = first_letter(total), w = next_letter(total, u);
+    if(w >= 0) return next_letter(total, w) >= 0 ? 0 : dt_two(xs, p, n, total, u, w);   /* three letters: no */
     if(u >= 0) {
         cx k = solve_total(total, u);
         if(!k) return 0;

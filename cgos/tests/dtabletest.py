@@ -5,6 +5,8 @@ AQA 7357/3 Jun23 Q15(b): P(N=n) = 0.14, 0.37, 0.9k, 0.25, 0.4k, 1.7k, 0 for n = 
 P(1 <= N < 5)" (M1 A1 k = 0.08, M1 0.37+0.9k+0.25+0.4k, A1 0.724). The novice's keys from HOME, the text and
 maths drawn after the last key (SIM_TEXTLOG, SIM_MATHLOG) and the Working's rows. Expected values worked out here
 with exact fractions, not taken from the code. From and To left empty: the Result as before (k, E(X), Var(X), SD).
+Issue 98, AQA 7357/3 Nov21 Q16: two letters (7c, 5c, 3c, c, k): 16c+k=1 and P(X>=3)=c+k instead of Math ERROR, never a
+value, then Equation > Simultaneous gives c=1/40, k=3/5.
     python3 tests/dtabletest.py [-v]"""
 import math, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -65,6 +67,30 @@ def above(a, b):
         return [] if ya and yb and ya[0] < yb[0] else ['%s above %s' % (a, b)]
     return t
 
+# issue 98: AQA 7357/3 Nov21 Q16: P(X=x) = c(7-2x) for x = 0..3, k for x = 4. (a) show that 16c+k=1 (M1 R1),
+# (b) P(X>=3) = 5/8: c and k (M1 c+k=5/8, A1 c=1/40, k=3/5). Two letters: no value from the table, but the
+# lines a student writes, then Equation > Simultaneous. The equations and the answers worked out here.
+Q16C = [7 - 2 * x for x in range(4)]                             # c's coefficient in P(X=0..3): 7, 5, 3, 1
+def cterm(a): return 'c' if a == 1 else '%dc' % a
+Q16SUM = '+'.join(cterm(a) for a in Q16C) + '+k=1'               # 7c+5c+3c+c+k=1, the five added
+Q16EQ = '%s+k=1' % cterm(sum(Q16C))                              # 16c+k=1
+Q16GE = '+'.join([cterm(Q16C[x]) for x in range(4) if x >= 3] + ['k'])     # P(X>=3) = P(X=3)+P(X=4) = c+k
+PB = F(5, 8)
+QC = (1 - PB) / (sum(Q16C) - Q16C[3])                            # 16c+k=1 take c+k=5/8: 15c = 3/8
+QK = PB - Q16C[3] * QC
+assert Q16EQ == '16c+k=1' and Q16GE == 'c+k' and (QC, QK) == (F(1, 40), F(3, 5))     # the mark scheme's 1/40, 3/5
+Q16TAB = ('HOME 3 ' + 'DOWN ' * 8 + 'OK ' + ' '.join('%d EXE %s ALPHA SQRT EXE' % (x, ' '.join(str(a)) if a > 1 else '')
+          for x, a in enumerate(Q16C)) + ' 4 EXE ALPHA LPAR EXE').replace('  ', ' ')
+Q16FN = ('HOME 3 ' + 'DOWN ' * 8 + 'OK ' + ' '.join('%d EXE ALPHA SQRT LPAR 7 MINUS 2 MUL %d RPAR EXE' % (x, x)
+         for x in range(4)) + ' 4 EXE ALPHA LPAR EXE')            # the critique's keys: c(7-2x) as printed
+Q16B = Q16TAB + ' ' + find(None, 3, None) + ' NEXTTAB'          # Find: P(From<=X<=To), From 3, To empty
+Q16NEXT = 'then Equation > Simultaneous (c as X, k as Y)'
+def num(v): return ' '.join(str(v.numerator)) + ('' if v.denominator == 1 else ' FRAC ' + ' '.join(str(v.denominator)))
+SIMUL = 'HOME 2 OK OK ' + ' EXE '.join(num(F(v)) for v in (sum(Q16C), 1, 1, Q16C[3], 1, PB)) + ' EXE EXE'
+def once(s):
+    """s is one Working row, not two"""
+    return lambda sh, wk: [] if sum(w == s for w in wk) == 1 else ['WORK %s once (%d)' % (s, sum(w == s for w in wk))]
+
 S = prob(lambda x: 1 <= x < 5)                                   # 181/250 = 0.724 (the mark scheme's 0.724)
 assert S == F(181, 250) and dec(S) == '0.724'
 STEP = 'P(1%sX<5)=P(1%sX%s4)' % (LE, LE, LE)
@@ -124,6 +150,22 @@ CASES = [
      has('P(X%s1)' % GE, dec(prob(lambda x: x >= 1)))),
     ('From not a number: says so', TABLE + ' DOWN DOWN 1 PLUS EXE 4 EXE NEXTTAB', has('From: a number')),
     ('empty table: as before', 'HOME RIGHT RIGHT OK ' + 'DOWN ' * 8 + 'OK DOWN DOWN 1 EXE 4 EXE NEXTTAB', has('Fill in the table')),
+    # issue 98, Nov21 Q16: two letters. (a) the five P(X=x) added to 1 (M1 R1), never a value, no Math ERROR
+    ('Q16a: 16c+k=1, no Math ERROR', Q16TAB + ' NEXTTAB', both(exact(Q16EQ), lacks('ERROR', 'E(X)', 'Var(X)', 'SD='))),
+    ('Q16a: the five added to 1', Q16TAB + ' NEXTTAB',
+     has('P(X=x): (%s, k)' % ', '.join(cterm(a) for a in Q16C), 'Total probability = 1: ' + Q16SUM, 'So ' + Q16EQ)),
+    ('Q16a: Working, no value', Q16TAB + ' NEXTTAB TOOLS EXE',
+     both(has('WORK Total probability = 1: ' + Q16SUM, 'WORK So ' + Q16EQ, 'WORK Two letters: a second equation is needed,',
+              'WORK ' + Q16NEXT), lacks('So c', 'So k', 'E(X)'))),
+    ('Q16a: typed c(7-2x) as printed', Q16FN + ' NEXTTAB TOOLS EXE',
+     has('WORK P(X=x): (%s, k)' % ', '.join(cterm(a) for a in Q16C), 'WORK Total probability = 1: ' + Q16SUM, 'WORK So ' + Q16EQ)),
+    # (b) Find From=3: P(X>=3) in the letters (M1), then where the second equation goes
+    ('Q16b: P(X>=3)=c+k under 16c+k=1', Q16B, both(exact(Q16EQ, 'P(X%s3)' % GE, Q16GE), above(Q16EQ, 'P(X%s3)' % GE))),
+    ('Q16b: Working: P(X=3)+P(X=4), c+k once', Q16B + ' TOOLS EXE',
+     both(has('WORK P(X%s3)=P(X=3)+P(X=4)' % GE, 'WORK Two letters: set this equal to the value given,', 'WORK ' + Q16NEXT),
+          once('=' + Q16GE), lacks('So c', 'So k', 'E(X)'))),
+    ('Q16b: where to go next, on the Result', Q16B + ' DOWN DOWN DOWN', has('Two letters: set this equal', 'Equation > Simultaneous')),
+    ('Q16b: Equation > Simultaneous: c=0.025, k=0.6', SIMUL, both(exact(dec(QC), dec(QK)), has(frac(QC)))),
     # + off: Distribution has no Discrete (Table)
     ('vanilla: no Discrete (Table)', 'HOME RIGHT RIGHT OK ' + 'DOWN ' * 8, lacks('Discrete (Table)', 'Find:')),
 ]
@@ -143,6 +185,11 @@ with ThreadPoolExecutor(8) as ex: res = list(ex.map(go, CASES))
 # the Calculate command is not changed: no probability in its answer
 t = cas('dtable((0,1,2),(1/4,1/2,1/4))')
 res.append(('Calculate dtable( unchanged', [] if 'E(X)=1,Var(X)=(1)%s(2)}' % DIV in t and 'P(' not in t else ['E(X)=1, Var(X)=1/2, no P( in: ' + t[:200]], [t]))
+# two letters typed in Calculate: the equation, no value; three letters: still Math ERROR
+t = cas('dtable((0,1,2,3,4),(7C,5C,3C,C,K))')
+res.append(('Calculate dtable( two letters: 16C+K=1', [] if '{16C+K=1}' in t and 'E(X)' not in t else ['{16C+K=1} in: ' + t[:200]], [t]))
+t = cas('dtable((0,1,2),(A,B,C))')
+res.append(('Calculate dtable( three letters: error', [] if 'ERROR' in t and '=' not in t.split('ERROR')[0] else ['ERROR in: ' + t[:200]], [t]))
 bad = 0
 for name, miss, t in res:
     if miss:
