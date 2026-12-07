@@ -1019,8 +1019,12 @@ static cat_screen_t const screens[] = {
        0 means: nobody in both (the counts row's "number in both"), so 14 + 38 = 52 people, more than the 50 */
     { "Mutually exclusive", "", SC_TOPIC, 0, 0,
       "P(A and B) = 0: none in both", "P(A or B) = P(A) + P(B)" },
+    /* Jun19 Q14(a)(iii): the Low column adds to 65 (a teacher can have several issues or none), the stem says 50
+       teachers: "everyone", as the counts row's total (120, not 114). Jun23 Q13(b): both bronze given at least one;
+       every both-bronze pick is also an at-least-one pick, so the top is P(both), not BOTH's product (0.04, not
+       0.04 x 0.36). Line 2 is line 1 again in those words */
     { "Conditional: P(A given B)", "", SC_TOPIC, 0, 0,
-      "P(A given B) = P(A and B)\xb9P(B)", "A, knowing that B has happened" },
+      "P(A given B) = P(A and B)\xb9P(B)", "= A that are also B \xb9 everyone in B" },
     /* Jun22 Q16(c), Q18(b)(iii). "Independent" in the label, not the keys: INDEPENDE lists this row first and
        binterm() (Paper 1's "term independent of x") next. No "Both:" on the rule: BOTH also finds this row for
        "A or B or both", where multiplying is wrong.

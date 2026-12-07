@@ -208,6 +208,12 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    HOME: NORMALLY, the stem's word, lists the Normal row first and item 30's row second (the Normal row only before), on the real
    OS too; the novice's keys HOME CATALOG NORMALLY DOWN EXE give its three lines, and line 1's P(X not= a) = 1 is the mark
    scheme's B1 1 (python: N(8, 1.5^2), 1 - P(8-h < X < 8+h) -> 1). NORMAL, NORMA, NOTEQUAL, EQUAL keep item 30's places.
+35. The Conditional row's line 2, "= A that are also B / everyone in B" (line 1 in counts), from HOME (GIVEN EXE), with each
+   question's words: Jun19 Q14(a)(iii) stress teachers who are also Low, 38, over everyone in Low, the stem's 50 teachers (the
+   Low column adds to 65: issues, not people), 0.76, typed in Calculate; Jun23 Q13(b) the both-bronze picks that are also
+   at-least-one picks are all of them, so the top is P(both) = 0.04 (not BOTH's product 0.04 x 0.36), over 0.36 = 1/9, as
+   counting 100 picks, the novice's 0.04 / 0.36 typed in Calculate; Nov20 Q13(b) 47 / 56 (each teacher in one column);
+   for every pair of events on six outcomes it is line 1, and A inside B gives P(A) / P(B).
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -255,6 +261,9 @@ NORMAL, BINOM, HYP = 'Normal  Distribution', 'Binomial  Distribution', 'Hypothes
 HYP2, HYP3 = 'Statistics, Setup tab: top row >', 'Hypothesis Test; level: Which Test?'
 ONEVAR, SAMP = 'Mean, SD, quartiles  1-Variable', 'Sampling methods'
 PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional: P(A given B)'
+# Jun19 Q14(a)(iii), Jun23 Q13(b), written from the mark schemes: 38 of the stem's 50 Low teachers (the Low column adds to 65);
+# P(both bronze) / P(at least one), the both-bronze picks being at-least-one picks too. Line 2 is line 1 in counts
+GIVEN2, GIVEN3 = 'P(A given B) = P(A and B)%sP(B)' % DIV, '= A that are also B %s everyone in B' % DIV
 # Jun19 Q14(b), written from the mark scheme (14 + 38 = 52 > 50): mutually exclusive means nobody in both
 MUTEX2, MUTEX3 = 'P(A and B) = 0: none in both', 'P(A or B) = P(A) + P(B)'
 # Jun23 Q10 (the bounds) and Jun25 Q13 (the sign and the spread), written from the mark schemes: -6/5 is outside -1 to 1;
@@ -491,7 +500,7 @@ LIST = [
 POP = [
     ('PMCC', [PMCC, PMCC2, PMCC3]),                                                     # Jun23 Q10, Jun25 Q13
     ('EXCLUSIVE', [MUTEX, MUTEX2, MUTEX3]),
-    ('GIVEN', [GIVEN, 'P(A given B) = P(A and B)%sP(B)' % DIV, 'A, knowing that B has happened']),
+    ('GIVEN', [GIVEN, GIVEN2, GIVEN3]),                                                 # Jun19 Q14(a)(iii), Jun23 Q13(b)
     ('SIGNIFICANCE', [HYP, HYP2, HYP3]), ('LEVEL', [HYP, HYP2, HYP3]),                    # Jun23 Q14(b); Jun19 Q16(c)
     ('OUTLIER', [ONEVAR, ONEVAR2, ONEVAR3]),
     ('NORMAL', [NORMAL, NRM2, NRM3]),                                                   # Jun22 Q11
@@ -826,6 +835,18 @@ check('Q11: P(A or B) = P(A) + P(B) for every mutually exclusive pair',
 # conditional: counting outcomes of A inside B gives P(A and B)/P(B), for every pair of events
 check('given: P(A given B) by counting = P(A and B) / P(B)',
       all(Fraction(len(A & B), len(B)) == P(A & B) / P(B) for A in subsets for B in subsets))
+# line 2 as the student reads it (#132): "= <top> / <bottom>", each the number of what it names (people, picks) among equally
+# likely ones; A and B are sets of them. From HOME (GIVEN EXE)
+giv_parts = lambda got: next((l[2:].split(' %s ' % DIV, 1) for l in got if l.startswith('= ') and (' %s ' % DIV) in l), ['', ''])
+PART2 = {'A that are also B': lambda A, B: A & B, 'everyone in B': lambda A, B: B}
+def line2(parts, A, B):
+    if parts[0] not in PART2 or parts[1] not in PART2 or not PART2[parts[1]](A, B): return None
+    return Fraction(len(PART2[parts[0]](A, B)), len(PART2[parts[1]](A, B)))
+giv2 = giv_parts(given_home)
+check('given: line 2 "%s" from HOME is line 1, P(A and B) %s P(B), for every pair of events on six outcomes, and A inside B'
+      ' gives P(A) %s P(B)' % (GIVEN3, DIV, DIV),
+      GIVEN3 in given_home and all(line2(giv2, A, B) == P(A & B) / P(B) for A in subsets for B in subsets)
+      and all(line2(giv2, A, B) == P(A) / P(B) for A in subsets for B in subsets if A <= B), '-> %r' % given_home)
 
 # 6. Jun22 Q18(c): the formulas as the screen says them after ESTIMATE EXE ('name = form or form', parts split by ',  ')
 def forms(got):
@@ -1200,6 +1221,21 @@ for name, e, want in (('(a) same type', expr_a, Fraction(17, 25)), ('(b) at leas
     got = calc(e)
     check('Jun23 Q13%s: %s typed in Calculate from HOME = %s (%s)' % (name, e, got[-1] if got else '?', want),
           bool(got) and abs(float(got[-1]) - float(want)) < 1e-9, '-> %r' % got)
+# (b) by line 2 (#132), the novice's keys HOME CATALOG GIVEN EXE: A = both bronze, B = at least one bronze, on the 100 picks.
+# The both-bronze picks that are also at-least-one picks are all of them, so the top is P(both bronze), the put-back line's
+# 0.04, not BOTH's P(A) x P(B) = 0.04 x 0.36 (the A0 trap); the bottom is the label's 0.36
+a23 = {i for i, p in enumerate(picks) if p == ('B', 'B')}
+b23 = {i for i, p in enumerate(picks) if 'B' in p}
+top23, bot23 = (Fraction(len(PART2[k](a23, b23)), len(picks)) if k in PART2 else None for k in giv2)
+check('Jun23 Q13(b) A1 from HOME (GIVEN EXE): line 2 "%s": the both-bronze picks that are also at-least-one picks, %s of 100 ='
+      ' P(both bronze) = 0.04 (not 0.04 %s 0.36), over everyone in at least one bronze, 0.36: %s = 1/9 (the mark scheme; counting)'
+      % (GIVEN3, len(a23 & b23), TIMES, line2(giv2, a23, b23)),
+      GIVEN3 in given_home and top23 == bb == Fraction(1, 25) != bb * pn and bot23 == pn == Fraction(9, 25)
+      and line2(giv2, a23, b23) == Fraction(1, 9) == pg, '-> %r %r' % (giv2, (top23, bot23)))
+got = calc('0.04%s0.36' % DIV) if (top23, bot23) == (Fraction('0.04'), Fraction('0.36')) else []
+check('Jun23 Q13(b) from HOME: line 2\'s 0.04 %s 0.36 typed in Calculate (the novice\'s keys) = %s (1/9; the mark scheme: 0.11 or'
+      ' better)' % (DIV, got[-1] if got else '?'), bool(got) and abs(float(got[-1]) - 1 / 9) < 1e-9 and got[-1].startswith('0.11'),
+      '-> %r' % got)
 # the lines in general, by counting: at least one in A = 1 - none in A, for every event A of a 6-outcome space and two or
 # three picks; same type = the "both" cases added, for random two-type boxes, put back or not
 seqs = {k: list(product(range(6), repeat=k)) for k in (2, 3)}
@@ -1730,7 +1766,8 @@ check('Jun19 Q14(a)(ii) M1 A1: depression, line 1\'s all of A %s total = (9 + 2 
       ' 9 + 2 + 1 = 12; python)' % (DIV, DIV), w14b == '(9 + 2 + 1) %s 120' % DIV and num(w14b) == F(12, 120) == F(1, 10),
       '-> %r' % w14b)
 # (a)(iii): "given" -> the Conditional row; P(stress and low) from line 2, P(low) from line 1 with all of Low = the stem's
-# "50 teachers had a low exercise level" (judged: the rows don't say it; the Low column added is 65, 38/65 is M1 only)
+# "50 teachers had a low exercise level" (the Low column added is 65, 38/65 is M1 only; the Conditional row's line 2, "everyone
+# in B", says which: below)
 cond14 = next((l.split(' = ', 1)[1] for l in given_home if l.startswith('P(A given B) = ')), '')
 pab14, pb14 = num(put14(two14, str(cell14('Stress', 'low')))), num(put14(one14, str(q14lv['low'])))
 p14c = val(cond14, {'P(A and B)': pab14, 'P(B)': pb14})
@@ -1767,6 +1804,20 @@ check('counting 120 teachers from the table: back and high 10/120, depression 12
       and sum(sum(1 for i in q14t if i in p) for lv, p in staff14) == 114 and sum(len(p) for p in lows) == 65
       and sum({'Back trouble', 'Stress'} <= p for p in lows) > 0
       and min(k for k in range(15) if 14 + 38 - k <= 50) == 52 - 50 == 2, '-> %r' % len(staff14))
+# (a)(iii) by the Conditional row's line 2 (#132), from HOME (GIVEN EXE): A = stress, B = low exercise, on the 120 teachers.
+# "Everyone in B" counts people, the stem's 50 Low teachers, as the counts row's "(everyone)" counts the 120, not the 114 cells;
+# the Low column's cells add to 65 (issues: a teacher can have several or none)
+a14 = {i for i, (lv, p) in enumerate(staff14) if 'Stress' in p}
+b14 = {i for i, (lv, p) in enumerate(staff14) if lv == 'low'}
+top14, bot14 = (len(PART2[k](a14, b14)) if k in PART2 else None for k in giv2)
+check('Jun19 Q14(a)(iii) M1 A1 from HOME (GIVEN EXE): line 2 "%s": stress teachers who are also Low, %s, over everyone in Low,'
+      ' %s, the stem\'s 50 teachers (not the 65 the Low column adds to): %s = 0.76 (the mark scheme\'s 38/50; counting 120)'
+      % (GIVEN3, top14, bot14, line2(giv2, a14, b14)),
+      GIVEN3 in given_home and (top14, bot14) == (cell14('Stress', 'low'), q14lv['low']) == (38, 50) != (38, low14)
+      and low14 == 65 and line2(giv2, a14, b14) == F(38, 50) == p14c, '-> %r %r' % (giv2, (top14, bot14)))
+got = calc('%s%s%s' % (top14, DIV, bot14)) if (top14, bot14) == (38, 50) else []
+check('Jun19 Q14(a)(iii) from HOME: line 2\'s 38 %s 50 typed in Calculate = %s (the mark scheme\'s 0.76)' % (DIV, got[-1] if got else '?'),
+      bool(got) and abs(float(got[-1]) - 0.76) < 1e-9, '-> %r' % got)
 check('+ off: MUTUALLY EXE draws no row or line', not any(n in t for t in off19 for n in (MUTEX, MUTEX2, MUTEX3, 'Search')), '-> %r' % off19)
 # 25. Jun19 Q16: (b) the sugar test (2014 mean 78.9 g, SD 25.0 g; 2018 sample of 918, mean 80.4 g; changed? 5%). "(c) Another
 # test is performed to determine whether the mean amount of fat purchased per person has changed between 2014 and 2018. At
@@ -2364,4 +2415,12 @@ check('Nov20 Q13(b) M1 A1 from HOME: GIVEN EXE, P(not primary given male) = (47%
       ' typed in Calculate gives %s (the mark scheme\'s 47/56, AWRT 0.84)' % (DIV, DIV, DIV, pgm, DIV, q13bc[-1] if q13bc else '?'),
       pgm == Fraction(47, 56) and bool(q13bc) and abs(float(q13bc[-1]) - 47 / 56) < 1e-9 and round(float(pgm), 2) == 0.84,
       '-> %r %r' % (q13giv, q13bc))
+# (b) by the Conditional row's line 2 (#132): each teacher is in one column here, so everyone male is the Male row added (56)
+staff13 = [(g, k) for g, cnt in Q13T.items() for k, c in zip(Q13K, cnt) for _ in range(c)]
+a13 = {i for i, (g, k) in enumerate(staff13) if k != 'Primary'}
+b13 = {i for i, (g, k) in enumerate(staff13) if g == 'Male'}
+q13g2 = giv_parts(q13giv)
+check('Nov20 Q13(b) from HOME (GIVEN EXE): line 2 "%s": male teachers who are also not primary, %d, over everyone male, %d: %s'
+      ' (the mark scheme\'s 47/56; counting 200)' % (GIVEN3, len(a13 & b13), len(b13), line2(q13g2, a13, b13)),
+      GIVEN3 in q13giv and len(staff13) == q13n and line2(q13g2, a13, b13) == Fraction(47, 56) == pgm, '-> %r' % q13giv)
 print('passed %d of %d' % (passed, total))
