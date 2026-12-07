@@ -47,6 +47,7 @@ static uint32_t adler(uint8_t const *p, uint32_t n)
     return (b << 16) | a;
 }
 
+int vars_resume = -1;
 void vars_touch(void) { }      /* the file's checksum decides what changed */
 
 /* SAVE1: fixed byte order. Written: always little-endian. Read: little-endian,
@@ -538,8 +539,9 @@ static void image(buf_t *b)
         uint8_t r[ALPHA_HEAD + EV_TERMS * TERM];
         record(b, T_ALPHA, i, r, value_bytes(s, r), NULL, 0);
     }
-    uint8_t meta[2] = { 1, vars_list_file };      /* META's own layout (1); the header has the file's version */
-    record(b, T_META, 0, meta, 2, NULL, 0);
+    /* META's own layout (2: INP1 added the app to resume, +1; layout 1 had 2 bytes); the header has the file's version */
+    uint8_t meta[3] = { 2, vars_list_file, (uint8_t)(vars_resume >= 0 && vars_resume < 255 ? vars_resume + 1 : 0) };
+    record(b, T_META, 0, meta, 3, NULL, 0);
     for(int f = 0; f < VARS_FILES; f++)
         for(int l = 0; l <= VARS_LISTS; l++) {
             vlist_t *x = lists[f][l];
@@ -583,6 +585,7 @@ static void take(int tag, int idx, uint8_t const *d, uint32_t len)
     }
     else if(tag == T_META && len >= 2) {
         if(d[1] < VARS_FILES) vars_list_file = d[1];
+        if(d[0] >= 2 && len >= 3) vars_resume = (int)d[2] - 1;
     }
     else if(tag == T_LIST && idx < VARS_FILES * 27 && len >= LIST_HEAD) {
         uint32_t n = r16(d);

@@ -72,14 +72,16 @@ SCREENS = [
     ('sign change none', NUM + 'EXE ' + F + '0 EXE 1 EXE NEXTTAB', False),
     ('newton setup', NUM + 'DOWN EXE', False),
     ('newton descriptions', NUM + 'DOWN EXE TOOLS EXE', False),
-    ('newton result', NUM + 'DOWN EXE ' + F + '2 EXE NEXTTAB', False),
-    ('newton working', NUM + 'DOWN EXE ' + F + '2 EXE NEXTTAB TOOLS EXE', False),
-    ('newton steps out of range', NUM + 'DOWN EXE ' + F + '2 EXE 0 EXE NEXTTAB', False),
-    ('fixed point result', NUM + 'DOWN DOWN EXE LPAR 2 XTT PLUS 5 RPAR POW 1 DIV 3 RIGHT EXE 2 EXE NEXTTAB', False),
+    # NOV1FIX2: Start as (x1 picked: EXE DOWN EXE) comes before the first value
+    ('newton result', NUM + 'DOWN EXE ' + F + 'EXE DOWN EXE 2 EXE NEXTTAB', False),
+    ('newton working', NUM + 'DOWN EXE ' + F + 'EXE DOWN EXE 2 EXE NEXTTAB TOOLS EXE', False),
+    ('newton steps out of range', NUM + 'DOWN EXE ' + F + 'EXE DOWN EXE 2 EXE 0 EXE NEXTTAB', False),
+    ('fixed point result', NUM + 'DOWN DOWN EXE LPAR 2 XTT PLUS 5 RPAR POW 1 DIV 3 RIGHT EXE EXE DOWN EXE 2 EXE NEXTTAB', False),
     ('fixed point descriptions', NUM + 'DOWN DOWN EXE TOOLS EXE', False),
     ('trapezium setup', NUM + 'DOWN DOWN DOWN EXE', False),
     ('trapezium descriptions', NUM + 'DOWN DOWN DOWN EXE TOOLS EXE', False),
-    ('trapezium result', NUM + 'DOWN DOWN DOWN EXE XTT SQUARE EXE 0 EXE 1 EXE NEXTTAB', False),
+    ('trapezium result', NUM + 'DOWN DOWN DOWN EXE XTT SQUARE EXE EXE 0 EXE 1 EXE NEXTTAB', False),     # NOV0FIX2: y values (empty) after f(x)
+    ('trapezium result, scrolled', NUM + 'DOWN DOWN DOWN EXE XTT SQUARE EXE EXE 0 EXE 1 EXE NEXTTAB DOWN DOWN DOWN DOWN', False),   # NOV2FIX1
 ]
 # text that must be drawn (SIM_TEXTLOG) on a screen
 TEXTS = {
@@ -96,11 +98,12 @@ TEXTS = {
     'circle 3 points result': ['Centre=', 'Radius='],
     'circle 3 points on a line': ['The points are on a line'],
     'numerical popup': ['Sign Change', 'Newton-Raphson', 'Fixed-Point Iteration', 'Trapezium Rule'],
-    'sign change root': ['f(2)=\\x871', 'f(3)=16', 'a root lies in 2<x<3'],
+    'sign change root': ['f(2)=\\x871', 'f(3)=16', 'so a root lies in 2'],       # NOV2FIX1: the ends as typed, f's letter
     'sign change none': ['Same sign: no root shown'],
     'newton steps out of range': ['Steps: a whole number 1 to 20'],
-    'fixed point result': ['converges'],
-    'trapezium result': ['Estimate=', 'an overestimate'],
+    'fixed point result': [': root in 2.094'],      # NOV3FIX2: the interval under the values ("converges" is below it now)
+    'trapezium result': ['Estimate=', 'Ordinates: 5, Strips: 4'],        # NOV2FIX1: the answer first, then the method
+    'trapezium result, scrolled': ['an overestimate'],
 }
 
 passed = total = 0
@@ -144,7 +147,7 @@ check('BACK from the Setup is the Type list, Trig Solve lit', h(TRIG + 'BACK') =
 check('fields are kept after leaving', h(TRIG + EQ1 + 'BACK EXE', True) == h(TRIG + EQ1 + 'UP', True))
 check('DEL empties a field', h(TRIG + EQ1 + 'UP DEL UP', True) != h(TRIG + EQ1 + 'UP UP', True))
 check('EXE on Execute = NEXTTAB', h(TRIG + EQ1 + 'DOWN DOWN EXE', True) == h(TRIG + EQ1 + 'NEXTTAB', True))
-check('UP from Simultaneous wraps to the last extra', h('UP') == h(D3 + 'DOWN DOWN DOWN DOWN'))      # HOMES3: Differential Equation is last
+check('UP from Simultaneous wraps to the last extra', h('UP') == h(D3 + 'DOWN DOWN DOWN DOWN DOWN DOWN'))      # NOV3FIX3: Area before it      # HOMES3: Differential Equation is last (NOV2FIX3: Lines and Points before it)
 check('Trig Solve in Radian then Degree: To follows the unit', h(TRIG) != h(TRIG, True))
 # extras off: Casio's three types, as before
 check('extras off: DOWN x3 wraps to Simultaneous', h(D3, vanilla=True) == h('', vanilla=True))

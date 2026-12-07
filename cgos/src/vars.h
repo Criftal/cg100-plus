@@ -172,6 +172,9 @@ bool vr_bytes(vread_t *r, void *out, uint32_t n);
 void vars_app_hook(void (*pack)(void));
 void vars_app_leave(void);
 void vars_idle(void);
+/* INP1: the app that was open when SHIFT+AC turned CG100+ off (-1: none), kept
+   in the file's META record; main.c opens it at start (keywait.c os_resume_app) */
+extern int vars_resume;
 
 /* The exact form of a stored list (VX_LIST: slot 0-25 or VARS_ANS, in the list
    file in use) or matrix / vector (VX_MAT: 0-26 Mat, 27-53 Vct), kept beside

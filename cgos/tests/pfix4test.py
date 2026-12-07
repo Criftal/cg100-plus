@@ -53,8 +53,9 @@ Q11 = 'x^(2)Y+4Y^(3)=8x'
 IMPL = ['Differentiate each term (y terms get dy/dx)',
         'd/dx(%s%sY) = 2%sY + %s%s dy/dx' % (X, SQ, X, X, SQ), 'd/dx(4Y%s) = 12Y%s dy/dx' % (CU, SQ), 'd/dx(8%s) = 8' % X,
         '2%sY + %s%s dy/dx + 12Y%s dy/dx = 8' % (X, X, SQ, SQ),
-        'dy/dx = ((8+((-2)*x*Y))*(((12*(Y**2))+(x**2))**(-1)))',
-        'Stationary points: dy/dx = 0: 8-2%sY = 0, so y = (4)%s(%s)' % (X, DIV, X)]
+        'dy/dx = ((8+((-2)*x*Y))*(((12*(Y**2))+(x**2))**(-1)))']
+IMPL0 = IMPL[:]      # NOV3FIX2: implicit() alone: no stationary points line (nov3: nobody asked); statpts keeps it
+IMPL = IMPL + ['Stationary points: dy/dx = 0: 8-2%sY = 0, so y = (4)%s(%s)' % (X, DIV, X)]
 STAT = IMPL + ['Put into the curve: ((4*((4*(x**(-1)))**3))+((4*(x**(-1)))*(x**2)))==(8*x)', 'So (x**4)==64',
         'x = %s2%s(2) or x = 2%s(2)' % (NEG, RT, RT), '2%s(2) = %s(8)' % (RT, RT),
         'Differentiate again, with dy/dx = 0: %s = %s(2Y)%s(%s%s+12Y%s)' % (D2, NEG, DIV, X, SQ, SQ),
@@ -67,8 +68,8 @@ PC = '4(4T+1)^(2),e^(-4T)'
 CAS = [  # (name, command, vanilla, must contain, must not contain)
     ('Q11 statpts on the implicit curve: both points, their nature (was No Stationary Points)', 'statpts(%s)' % Q11, False, STAT, ['No Stationary']),
     ('Q11 statpts, + off: the same CAS', 'statpts(%s)' % Q11, True, STAT, ['No Stationary']),
-    ('Q11a implicit: term by term, dy/dx, the stationary points line', 'implicit(%s)' % Q11, False,
-     IMPL + ['(8-2Y%s)%s(%s%s+12Y%s)' % (X, DIV, X, SQ, SQ)], ['Treating']),
+    ('Q11a implicit: term by term, dy/dx, no stationary points line (NOV3FIX2)', 'implicit(%s)' % Q11, False,
+     IMPL0 + ['(8-2Y%s)%s(%s%s+12Y%s)' % (X, DIV, X, SQ, SQ)], ['Treating', 'Stationary points']),
     ('statpts circle x^2+y^2=25: (0,5) max, (0,-5) min', 'statpts(x^(2)+Y^(2)=25)', False,
      ['Stationary points: dy/dx = 0: %s = 0, so x = 0' % X, 'So (Y**2)==25', 'min (0, %s5)  max (0, 5)' % NEG], []),
     ('statpts xy=4: none (y = 0 is not on the curve)', 'statpts(xY=4)', False,
@@ -127,7 +128,7 @@ SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
     ('Q11 statpts Working page 3: into the curve, x^4 = 64, sqrt 8', STATP + 'TOOLS 5 PGDOWN PGDOWN', False, 'deg', None, ['Put into the curve:', 'So ', '=64', ' or x = 2'], []),
     ('Q11 statpts Working page 4: the nature', STATP + 'TOOLS 5 PGDOWN PGDOWN PGDOWN', False, 'deg', None, ['Differentiate again,', 'minimum'], []),
     ('Q11a implicit Working: term by term', IMPLI + 'TOOLS 5', False, 'deg', None, ['dy/dx + 12Y', 'dy/dx = 8'], ['Treating']),
-    ('Q11b Simultaneous (Curves) result: Other form sqrt 8', SIMC + 'NEXTTAB ' + D(6), False, 'deg', 'equation', ['Solution 2', 'Other form:'], []),
+    ('Q11b Simultaneous (Curves) result: Other form sqrt 8', SIMC + 'NEXTTAB ' + D(3), False, 'deg', 'equation', ['Solution 2', 'Other form:'], []),     # NOV0FIX3: the Working follows
     ('Q11b Simultaneous (Curves) Working', SIMC + 'NEXTTAB TOOLS EXE', False, 'deg', 'equation', ['Substitute:', 'So ', '=64', 'Solve: x = -2'], []),
     ('Q13b Param dy/dx At T=0: the point and Tangent', PDX + D(4), False, 'deg', 'gt', ['Point ', 'Tangent:'], ['ERROR']),
     ('Q13b Param dy/dx At T=0: Normal', PDX + D(8), False, 'deg', 'gt', ['Normal:'], []),
@@ -155,15 +156,16 @@ SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
     ('d/dx template: Working with tangent and normal', DD + 'TOOLS 5 ' + D(6), False, 'deg', None, ['At x = 1: dy/dx = 2, y = 1', 'Tangent:', 'Normal:'], []),
     ('d/dx template + off: Casio only', DD, True, 'deg', None, [], ['Tangent']),
     ('search ARITH: Arithmetic Series first', SEARCH('ARITH'), False, 'deg', None, ['Arithmetic Series  Formula Solver'], ['No Match']),
-    ('search ARITH EXE: the form opens', SEARCH('ARITH') + 'EXE', False, 'deg', None, ['Arithmetic Series', 'Term n', 'Sum n'], []),
+    ('search ARITH EXE: the form opens', SEARCH('ARITH') + 'EXE', False, 'deg', None, ['Arithmetic Series', 'First terms', '\xe5Q term', 'r from', 'r to', 'First term a'], []),     # NOV3FIX1: a fact for each n; NOV4FIX3: the Sigma rows first
     ('search GEOM: Geometric Series first', SEARCH('GEOM'), False, 'deg', None, ['Geometric Series  Formula Solver'], []),
     ('search SMALL EXE: Small Angles opens', SEARCH('SMALL') + 'EXE', False, 'deg', None, ['Small Angles', 'f(x)='], []),
-    ('search TANGENT: where the screens are', SEARCH('TANGENT'), False, 'deg', None, ['Tangent, Normal  Graph Sketch', 'Tangent, Normal  Param dy/dx'], ['No Match']),
+    ('search TANGENT: where the screens are', SEARCH('TANGENT'), False, 'deg', None, ['Tangent to y=f(x)', 'Tangent: parametric curve'], ['No Match', 'Tangent, Normal']),     # NOV2FIX3: named for what they take
     ('search TANGENT EXE: the route', SEARCH('TANGENT') + 'EXE', False, 'deg', None, ['Sketch > Tangent Line'], []),
-    ('search COT: the hint', SEARCH('COT'), False, 'deg', None, ['cot x = 1%stan x' % DIV], ['No Match']),
-    ('search COT EXE: types 1/tan(', SEARCH('COT') + 'EXE', False, 'deg', None, [], ['No Match']),
-    ('search SEC: the hint', SEARCH('SEC'), False, 'deg', None, ['sec x = 1%scos x' % DIV], []),
-    ('search CLOSEST: what exists', SEARCH('CLOSEST'), False, 'deg', None, ['Distance, closest point'], ['No Match']),
+    # NOV0FIX1: the hints "cot x = 1/tan x", "sec x = 1/cos x" became entries that type cot(, sec( (fields read them)
+    ('search COT: the entry', SEARCH('COT'), False, 'deg', None, ['cot()  1%stan x' % DIV], ['No Match', 'cot x = ']),
+    ('search COT EXE: types cot(', SEARCH('COT') + 'EXE', False, 'deg', None, [], ['No Match']),
+    ('search SEC: the entry', SEARCH('SEC'), False, 'deg', None, ['sec()  1%scos x' % DIV], ['sec x = ']),
+    ('search CLOSEST: what exists', SEARCH('CLOSEST'), False, 'deg', None, ['Lines and Points  Equation'], ['No Match', 'Distance, closest point', 'vdist']),     # NOV2FIX3: the screen now exists
     ('search COMPOS: compose() still first', SEARCH('COMPOS'), False, 'deg', None, ['compose()', 'Composite gf(x)  Function tab'], []),
 ]
 exp = {}

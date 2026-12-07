@@ -14,6 +14,188 @@
    OS_KEYS_WAIT 1 in os.h brings lib's waiting back. */
 #include "os.h"
 #include "vars.h"
+#include "apps.h"
+#include "math2d.h"
+#include <stdlib.h>
+#include <string.h>
+#ifndef M2_HOST
+#include "backlight.h"
+#endif
+
+/* INP1: SHIFT then AC (OFF) turns the calculator off from any screen, as on the
+   OS. Every key CG100+ takes goes through here (the simulator's key_wait too).
+   SHIFT reaches the app as usual (its indicator shows); AC after it does not:
+   the state is saved, the screen goes dark until ON, then the same screen comes
+   back and the app is handed a second SHIFT, which takes its SHIFT off again
+   (as the OS has it after ON).
+
+   Off here is not the OS's power-off: no PowerOff call is known for the
+   fx-CG100 (gint's table has 0 for it, which is why gint_poweroff() crashes)
+   and the loader may not make new OS calls. So CG100+ saves, turns the
+   backlight off the way the OS starts its own power-off (backlight_off()),
+   blacks the panel and sleeps between key scans until ON. The save also
+   records the open app (vars_resume), so if CG100+ is started again after a
+   reset it opens that app, in the state it was saved with. */
+int os_cur_app = -1;            /* main.c: the app running, -1 on HOME */
+static bool shift_on;
+
+void os_hw_off(void);           /* below; the simulator has its own (sim.c) */
+void os_hw_dim(bool dim);       /* BAT1: likewise */
+
+/* BAT1: what happens while nobody presses a key, as on the OS:
+   - after IDLE_MS the pause save (SAVE1, INP1);
+   - after the OS's Backlight time (System > Power Properties: 30 s, 1 min or
+     3 min) the backlight dims (backlight_dim(): the OS's own dimmed state).
+     Any key brings it back and also does what it does;
+   - after the OS's Auto Power Off time (10 or 60 min) CG100+ turns off the
+     way SHIFT+AC does (os_power_off: save, dark, ON brings it back).
+   The idle time counts from the last key, or from the end of a long step
+   (a solve that took 40 s does not dim the screen the moment it shows).
+   Nothing here runs while the program works: only from the key waits
+   (os_key_wait below; the simulator's PAUSE=, sim.c). */
+/* SAVE1: after a burst of keys, a pause of IDLE_MS saves what changed
+   (vars_idle: the open app's state, then the file if its checksum moved) */
+/* INP1: 5 s (was 1.5 s). On the calculator the save is a flash write through the
+   OS (remove, create, write: a world switch). Started 1.5 s into any pause it
+   came just as a student began the next key, and that key waited for it: the
+   "random lag". 5 s is a real stop (reading the paper, writing). Leaving
+   CG100+, SHIFT+AC and a load still save at once. */
+#define IDLE_MS 5000
+static bool since;              /* keys since the last save check */
+static uint32_t last;           /* when the last key came */
+static uint32_t key_at;         /* BAT1: the idle time counts from here */
+static bool dimmed;
+
+static void activity(void)
+{
+    uint32_t now = cg_ms();
+    since = true;
+    last = key_at = now;
+    if(dimmed) { dimmed = false; os_hw_dim(false); }
+}
+
+void os_power_off(void)
+{
+    shift_on = false;
+    vars_resume = os_cur_app;
+    vars_idle();                /* the open app's state, then the file if it changed */
+    since = false;
+    size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
+    uint16_t *keep = malloc(n);
+    if(keep) memcpy(keep, gint_vram, n);
+    dclear(0x0000);
+    dupdate();
+    os_hw_off();
+    if(keep) { memcpy(gint_vram, keep, n); free(keep); }
+    dupdate();
+    vars_resume = -1;           /* written with the next save: a normal start opens HOME */
+    key_wait_release();         /* ON is held now: it must not count as a key */
+    dimmed = false;             /* os_hw_off put the backlight back */
+    key_at = cg_ms();
+}
+
+int os_key_filter(int k)
+{
+    if(k < 0) return k;
+    activity();
+    if(k == K_AC && shift_on) {
+        os_power_off();
+        return K_SHIFT;
+    }
+    shift_on = k == K_SHIFT ? !shift_on : false;
+    return k;
+}
+
+int os_idle_next(void)
+{
+    uint32_t now = cg_ms();
+    int idle = (int)(now - key_at), dim = os_dim_ms(), off = os_off_ms(), left;
+    if(!dimmed && dim > 0 && dim < off) left = dim - idle;
+    else left = off - idle;
+    if(since) {
+        int s = IDLE_MS - (int)(now - last);
+        if(s < left) left = s;
+    }
+    return left > 0 ? left : 0;
+}
+
+void os_idle_step(void)
+{
+    if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; vars_idle(); }
+    int idle = (int)(cg_ms() - key_at), dim = os_dim_ms(), off = os_off_ms();
+    if(idle >= off) { os_power_off(); return; }
+    if(!dimmed && dim > 0 && dim < off && idle >= dim) { dimmed = true; os_hw_dim(true); }
+}
+
+/* the app to open at start instead of HOME (after an off), or -1 */
+int os_resume_app(void)
+{
+    vars_init();
+    int a = vars_resume;
+    vars_resume = -1;
+    return a >= 0 && a < APP_COUNT ? a : -1;
+}
+
+#ifndef M2_HOST
+/* BAT1: the OS's own settings, from its RAM (OS 02.20; found from the Power
+   Properties screen's code at 0x803A02E4): Auto Power Off is the u32 at
+   0xFD8017BC in half-seconds (1200 = 10 min, 7200 = 60 min; the screen writes
+   it), Backlight the u8 at 0x8C0B11BC in 30 s steps (1, 2, 6 = 30 s, 1 min,
+   3 min; the OS's key loop dims at 60 half-seconds per step). Anything else:
+   the OS's defaults (10 min, 30 s). */
+static bool os_ram_ok(void)
+{
+    return !memcmp((void const *)0x80020020, "02.20.0000", 10);
+}
+
+int os_dim_ms(void)
+{
+    int v = os_ram_ok() ? *(volatile uint8_t const *)0x8C0B11BC : 1;
+    if(v > 6) v = 1;
+    return v * 30000;           /* 0: the OS does not dim */
+}
+
+int os_off_ms(void)
+{
+    uint32_t v = os_ram_ok() ? *(volatile uint32_t const *)0xFD8017BC : 1200;
+    if(v < 1200 || v > 7200) v = 1200;
+    return (int)v * 500;
+}
+
+void os_set_dim_ms(int ms)
+{
+    /* the OS's setter (0x8029CD54) keeps 30 s x value within Auto Power Off */
+    if(os_ram_ok()) *(volatile uint8_t *)0x8C0B11BC = (uint8_t)(ms / 30000);
+}
+
+void os_set_off_ms(int ms)
+{
+    if(os_ram_ok()) *(volatile uint32_t *)0xFD8017BC = (uint32_t)(ms / 500);  /* as the OS's screen writes it */
+}
+
+void os_hw_dim(bool dim)
+{
+    if(dim) backlight_dim();
+    else backlight_on();
+}
+
+void os_hw_off(void)
+{
+    backlight_off();
+    /* BAT1: ON only; a scan every OFF_TICK_MS, asleep in between (cg_idle
+       also closes the cable link if no cable is in) */
+    cg_tick_ms(OFF_TICK_MS);
+    keys_update();
+    while(1) {
+        cg_idle();
+        keys_update();
+        if(key_pressed(K_ON)) break;
+    }
+    cg_tick_ms(OS_TICK_MS);
+    backlight_on();
+}
+#endif
+
 #if !defined(M2_HOST) && !OS_KEYS_WAIT
 #undef key_wait
 #undef key_wait_timeout
@@ -33,38 +215,63 @@ static int taken(int k)
     return k;
 }
 
-/* SAVE1: after a burst of keys, a pause of IDLE_MS saves what changed
-   (vars_idle: the open app's state, then the file if its checksum moved) */
-#define IDLE_MS 1500
-static bool since;          /* keys since the last save check */
-static uint32_t last;       /* when the last key came */
-static int got(int k) { if(k >= 0) { since = true; last = cg_ms(); } return k; }
-static void idle(void)
+/* BAT1: a key wait that starts more than BUSY_MS after the last one ended
+   follows a long step: the idle time starts again from now */
+#define BUSY_MS 1000
+static uint32_t wait_end;
+static void wait_start(void)
 {
-    if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; vars_idle(); }
+    uint32_t now = cg_ms();
+    if((int)(now - wait_end) > BUSY_MS) key_at = now;
+}
+static int wait_done(int k)
+{
+    wait_end = cg_ms();
+    if(k >= 0) m2_blink_key();          /* INP2: the cursor is shown again */
+    return os_key_filter(k);
 }
 
+/* INP2: the cursor of any input line blinks here (math2d.h, m2_blink), 0.5 s
+   off, 0.5 s on, as on the OS; with no cursor drawn since the last key
+   (a list, a popup, a result) there is no timer at all */
+#define BLINK_MS 500
 int os_key_wait(void)
 {
-    int k;
-    while(since) {
-        int left = IDLE_MS - (int)(cg_ms() - last);
-        if(left <= 0) { idle(); break; }
-        k = taken(key_wait_timeout(left));
-        if(k >= 0) return got(k);
+    wait_start();
+    uint32_t bt = cg_ms();
+    while(1) {
+        int next = os_idle_next(), t = next;
+        bool blink = m2_blink_live();
+        int left = BLINK_MS - (int)(cg_ms() - bt);
+        if(left < 0) left = 0;
+        if(blink && left < next) t = left;
+        else blink = false;
+        int k = taken(key_wait_timeout(t));
+        if(k == -1 && blink) {
+            m2_blink_set(!m2_blink.off);
+            bt = cg_ms();
+            continue;
+        }
+        if(k == -1) { os_idle_step(); continue; }
+        if(k == -2) continue;
+        return wait_done(k);
     }
-    while((k = taken(key_wait())) == -2) {}
-    return got(k);
 }
 
 int os_key_wait_timeout(int ms)
 {
+    wait_start();
     uint32_t t0 = cg_ms();
     while(1) {
-        int left = ms - (int)(cg_ms() - t0);
-        int k = taken(key_wait_timeout(left > 0 ? left : 0));
-        if(k == -1) idle();
-        if(k != -2) return got(k);
+        int left = ms - (int)(cg_ms() - t0), next = os_idle_next();
+        if(left < 0) left = 0;
+        int k = taken(key_wait_timeout(next < left ? next : left));
+        if(k == -2) continue;
+        if(k == -1) {
+            if(os_idle_next() == 0) os_idle_step();
+            if((int)(cg_ms() - t0) < ms) continue;
+        }
+        return wait_done(k);
     }
 }
 #endif

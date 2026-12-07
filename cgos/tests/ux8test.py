@@ -74,6 +74,15 @@ def close(a, b, app='equation', allow=0, **kw):
     y = Image.open(io.BytesIO(run(b, app, **kw)[1])).convert('RGB')
     return sum(1 for v in ImageChops.difference(x, y).convert('L').getdata() if v > 40) <= allow
 
+def same_head(a, b, y1, app='equation', **kw):
+    """NOV0FIX3: the same answer: the frames agree above y1, the scrollbar left out (the Working under the
+    answer follows the input as typed, so it differs)"""
+    from PIL import Image
+    import io
+    x = Image.open(io.BytesIO(run(a, app, **kw)[1])).convert('RGB').crop((0, 0, 376, y1))
+    y = Image.open(io.BytesIO(run(b, app, **kw)[1])).convert('RGB').crop((0, 0, 376, y1))
+    return x.tobytes() == y.tobytes()
+
 def words(keys, app='equation', vanilla=False, **kw):
     return last_frame_text(run(keys, app, vanilla, **kw)[2])
 
@@ -134,14 +143,15 @@ check('induction r*r! = (n+1)!: not proved', 'They are equal' not in w and 'true
 # |sin x| = 1/2 in Trig Solve (Abs from CATALOG > Numeric Calc > 1)
 TSA = TS + 'CATALOG 4 1 SIN XTT RPAR RIGHT SHIFT LPAR 1 FRAC 2 RIGHT EXE '
 # the roots are drawn in the maths font (not in the text log): the same frame as sin(x)^2=1/4, whose roots are 30, 150, 210, 330
-check('Trig Solve |sin x|=1/2: the roots of sin(x)^2=1/4', same(TSA + 'NEXTTAB', TS + 'SIN XTT RPAR SQUARE SHIFT LPAR 1 FRAC 4 RIGHT EXE NEXTTAB', SIM_DEG='1'))
+check('Trig Solve |sin x|=1/2: the roots of sin(x)^2=1/4', same_head(TSA + 'NEXTTAB', TS + 'SIN XTT RPAR SQUARE SHIFT LPAR 1 FRAC 4 RIGHT EXE NEXTTAB', 192, SIM_DEG='1'))
 check('Trig Solve |sin x|=1/2: four roots, not an error', 'Every root' in words(TSA + 'NEXTTAB', SIM_DEG='1'))
 # nCr in Series Sum: sum of 5Cr, r=1..5 = 31
-check('Series Sum 5Cr, r=1 to 5: 31 (the frame of 31/5 summed 5 times)', same('TOOLS 2 5 CATALOG 3 3 ' + R + 'EXE DOWN 5 EXE EXE', 'TOOLS 2 3 1 FRAC 5 RIGHT EXE DOWN 5 EXE EXE', 'recur'))
+check('Series Sum 5Cr, r=1 to 5: 31 (the frame of 31/5 summed 5 times)', same_head('TOOLS 2 5 CATALOG 3 3 ' + R + 'EXE DOWN 5 EXE EXE', 'TOOLS 2 3 1 FRAC 5 RIGHT EXE DOWN 5 EXE EXE', 70, 'recur'))
 # Ans (ALPHA FORMAT) as Newton-Raphson's x1, Ans=1: x2=1.5 for x^2-2
-NR = NM + '2 XTT SQUARE MINUS 2 EXE ALPHA FORMAT EXE '
-check('Newton-Raphson x1=Ans typed on the lit field', not same(NR, NM + '2 XTT SQUARE MINUS 2 EXE EXE', SIM_ANS='1'))
-check('Newton-Raphson x1=Ans (Ans=1): the result of x1=1', same(NR + 'NEXTTAB', NM + '2 XTT SQUARE MINUS 2 EXE 1 EXE NEXTTAB', SIM_ANS='1'))
+# (NOV1FIX2: Start as is the row after f(x), left as it is with DOWN)
+NR = NM + '2 XTT SQUARE MINUS 2 EXE DOWN ALPHA FORMAT EXE '
+check('Newton-Raphson x1=Ans typed on the lit field', not same(NR, NM + '2 XTT SQUARE MINUS 2 EXE DOWN EXE', SIM_ANS='1'))
+check('Newton-Raphson x1=Ans (Ans=1): the result of x1=1', same(NR + 'NEXTTAB', NM + '2 XTT SQUARE MINUS 2 EXE DOWN 1 EXE NEXTTAB', SIM_ANS='1'))
 # a stored variable: VARIABLE > Alpha > A in Trig Solve's To (A=90)
 w = words(TS + 'SIN XTT RPAR SHIFT LPAR 0 EXE EXE VARIABLE 1 1 EXE NEXTTAB', SIM_DEG='1', SIM_VARS='A=180')
 check('Trig Solve sin x=0, To=A (VARIABLE > Alpha > A, A=180): two roots (0, 180), not three', w.count(' x=') == 2 and 'ERROR' not in w, w[-200:])
@@ -150,7 +160,8 @@ check('Trig Solve sin x=0, To=A (VARIABLE > Alpha > A, A=180): two roots (0, 180
 def exe_to_execute(name, keys, app, n):
     """n EXE from the first field land on Execute (the frame of UP from the first field); EXE there runs"""
     check('EXE flow %s: %d EXE reach Execute' % (name, n), same(keys + 'EXE ' * n, keys + 'UP', app), '')
-    check('EXE flow %s: EXE on Execute runs' % name, same(keys + 'UP EXE', keys + 'NEXTTAB', app), '')
+    # NOV2FIX1: against NEXTTAB from the same lit Execute (Trapezium's 6 rows scroll: UP shows the list scrolled)
+    check('EXE flow %s: EXE on Execute runs' % name, same(keys + 'UP EXE', keys + 'UP NEXTTAB', app), '')
 TI = 'TOOLS DOWN DOWN DOWN DOWN DOWN EXE '
 TE = 'TOOLS DOWN DOWN DOWN DOWN DOWN DOWN EXE '
 SCREENS = [
@@ -158,12 +169,12 @@ SCREENS = [
     ('Simultaneous (Curves)', 'DOWN DOWN DOWN DOWN EXE ', 'equation', 3),
     ('Circle 3 points', 'DOWN DOWN DOWN DOWN DOWN EXE EXE ', 'equation', 6),
     ('Sign Change', NM + '1 ', 'equation', 3),
-    ('Newton-Raphson', NM + '2 ', 'equation', 4),
-    ('Fixed-Point', NM + '3 ', 'equation', 4),
-    ('Trapezium', NM + '4 ', 'equation', 4),
+    ('Newton-Raphson', NM + '2 ', 'equation', 5),      # NOV1FIX2: EXE on Start as opens its list, EXE picks
+    ('Fixed-Point', NM + '3 ', 'equation', 5),
+    ('Trapezium', NM + '4 ', 'equation', 5),       # NOV0FIX2: f(x), y values, From, To; NOV2FIX1: Ordinates (EXE skips Strips, which follows it)
     ('By Substitution', TI + 'EXE ', 'calc', 4),
     ('Mean Value', TI + 'DOWN DOWN DOWN EXE ', 'calc', 4),
-    ('Binomial Expansion', TE + 'EXE ', 'calc', 4),
+    ('Binomial Expansion', TE + 'EXE ', 'calc', 3),   # NOV1FIX2: Bracket, Terms, Term in x^k
     ('R Form', 'TOOLS UP UP UP EXE ', 'calc', 3),
     ('Series Sum', 'TOOLS 2 ', 'recur', 3),
     ('Induction', 'TOOLS 3 ', 'recur', 2),
@@ -172,8 +183,8 @@ SCREENS = [
 for name, keys, app, n in SCREENS:
     exe_to_execute(name, keys, app, n)
 # Newton-Raphson after x1 (CRITIQUE-2: Steps opened for editing): x1 EXE, then EXE EXE reach Execute
-NR1 = NM + '2 XTT SQUARE MINUS 2 EXE 1 EXE '
-check('Newton-Raphson: EXE on Steps moves on (does not open it)', same(NR1 + 'EXE EXE', NR1 + 'DOWN DOWN'))
+NR1 = NM + '2 XTT SQUARE MINUS 2 EXE EXE EXE 1 EXE '      # NOV1FIX2: f, Start as x0 (EXE EXE), x0=1: on Steps
+check('Newton-Raphson: EXE on Steps moves on (does not open it)', same(NR1 + 'EXE', NR1 + 'DOWN'))
 # Trig Solve's From: EXE no longer empties it; OK opens it with 0 and the cursor at the end
 T1 = TS + 'SIN XTT RPAR EXE '
 check('Trig Solve: EXE on From keeps 0 and moves to To', same(T1 + 'EXE', T1 + 'DOWN'))

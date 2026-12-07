@@ -28,9 +28,21 @@ extern bool cg_trace;
 /* Waits for all keys to be released and stops the clock. Call before
    returning from main(). */
 void cg_quit(void);
-/* Milliseconds since cg_init() (4 ms steps; pauses during file access). */
+/* Milliseconds since cg_init() (one step per tick: 4 ms unless cg_tick_ms()
+   changed it; pauses during file access). */
 uint32_t cg_ms(void);
 void cg_sleep_ms(int ms);
+/* BAT1: the clock's tick, in ms (4 by default: 250 wake-ups a second). Every
+   tick wakes the CPU, so an add-in that waits for keys most of the time can
+   slow it: CG100+ uses 16. 0 = back to 4. */
+void cg_tick_ms(int ms);
+/* BAT1: sleep until the clock's next tick (the CPU sleeps in between).
+   key_wait() and key_wait_timeout() wait this way, one key scan per tick.
+   It also looks after the remote link (closed while no cable is in). */
+void cg_idle(void);
+/* BAT1: send only this box of the VRAM to the display (corners included),
+   e.g. a blinking cursor, instead of the whole frame with dupdate(). */
+void cg_update_rect(int x0, int y0, int x1, int y1);
 /* "02.20.0000" */
 char const *cg_os_version(void);
 /* Free heap in bytes (malloc can give about this much in total). */
@@ -46,7 +58,11 @@ void cg_kill_chord(bool enabled);
 /* With the calculator on USB, `cg100-remote` on the laptop takes screenshots
    and presses keys in the running add-in. cg_init() opens the link unless
    cg_remote is set to false first; cg_quit() closes it. Key presses arrive
-   through keys_update() / key_wait() like real ones. */
+   through keys_update() / key_wait() like real ones.
+   BAT1: the USB module draws current while open, so the link only stays open
+   while a cable is in (VBUS). With none, cg_idle() closes it and looks for a
+   cable again every 10 s (it opens it for 10 ms to read VBUS); a cable with
+   no host on it is let go after 30 s and looked at again a minute later. */
 extern bool cg_remote;
 bool cg_remote_start(void);
 /* One block of cg100-remote's LZ format; returns the unpacked size or -1 */
@@ -78,8 +94,18 @@ void keys_update(void);
 bool key_down(int code);       /* held now */
 bool key_pressed(int code);    /* went down since the last keys_update() */
 bool key_released(int code);   /* went up since the last keys_update() */
+/* INP1: Casio's auto-repeat. Only the cursor keys and DEL repeat (key_repeats);
+   after KEY_REPEAT_FIRST_MS held, then every KEY_REPEAT_NEXT_MS. A gap of more
+   than KEY_STALL_MS between two scans (the program was busy) restarts the
+   delay, so a held key never fires a burst after a slow step. The Casio
+   emulator does not repeat held keys, so these are the fx-9860/CG SDK's
+   defaults (Bkey_Set_RepeatTime 20 x 25 ms, 5 x 25 ms): check on the device. */
+#define KEY_REPEAT_FIRST_MS 500
+#define KEY_REPEAT_NEXT_MS  125
+#define KEY_STALL_MS        100
+bool key_repeats(int code);
 /* Like key_pressed(), and then again and again while the key stays held
-   (after 350 ms, every 60 ms). For cursors and lists. */
+   (only for the keys key_repeats() names). For cursors and lists. */
 bool key_repeat(int code);
 /* Code of a key that was just pressed, or -1. */
 int key_any_pressed(void);
@@ -159,6 +185,9 @@ int file_write_part(char const *name, int offset, void const *data, int size, in
 /* Size in bytes, or an error. */
 int file_size(char const *name);
 int file_delete(char const *name);
+/* RIG1: true while the rig replays keys over the cable: writes and deletes do
+   nothing and return 0 (lib/remote.c "sandbox"; a restart ends it) */
+extern bool cg_files_sandbox;
 
 /* Save data with a length and a checksum, so a damaged or foreign file is
    refused instead of loaded. save_read() returns the size, or an error

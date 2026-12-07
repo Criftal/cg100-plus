@@ -1,0 +1,9 @@
+
+vrep    | calc | 2 EXE PLUS 1 EXE EXE S OK S
+vgtexe  | gt | XTT EXE UP EXE 2 S
+vgtr    | gt | XTT EXE UP RIGHT 2 S
+vgtvw   | gt | XTT EXE NEXTTAB BACK S
+vgttb   | gt | XTT EXE NEXTTAB OK NEXTTAB S PREVTAB S BACK S
+vstdel  | stat | 1 EXE 2 EXE 3 EXE UP DEL S HOME
+dires   | dist | OK DOWN DOWN 5 EXE DOWN 1 FRAC 2 EXE DOWN 2 EXE S EXE S BACK S
+catk    | calc | CATALOG S SIN S BACK S

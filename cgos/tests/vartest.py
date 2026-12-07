@@ -211,12 +211,14 @@ with Store(every) as s:
     # storing in C changes the file, so the whole store is written out again
     sim('1 AC 8 SHIFT XTT ALPHA SQRT EXE HOME', s.dir)
     after = parse(s.read())
-    changed = {(ALPHA, 2), (ALPHA, 28), (7, 0)}     # (7, 0): Calculate's history (HIST1), a line longer each time
+    changed = {(ALPHA, 2), (ALPHA, 28), (7, 0), (META, 0)}     # (7, 0): Calculate's history (HIST1), a line longer each time; META: below
     missing = [k for k in before if k not in after]
     check('every kind: no record lost', not missing, str(missing))
     wrong = [k for k in before if k in after and k not in changed and after[k] != before[k]]
     check('every kind: records unchanged', not wrong, str(wrong))
     check('every kind: C stored', (ALPHA, 2) in after and struct.unpack('<d', after[ALPHA, 2][:8])[0] == 8.0)
+    # INP1: META is written in its layout 2 (+ the app to resume after SHIFT AC: 0 = none); list file 2 kept
+    check('every kind: META layout 2, list file kept, no app to resume', after.get((META, 0)) == bytes([2, 2, 0]), str(after.get((META, 0))))
     # a second load and save of what the C code wrote
     sim('1 AC 9 SHIFT XTT ALPHA SQRT EXE HOME', s.dir)
     again = parse(s.read())

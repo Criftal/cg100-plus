@@ -58,6 +58,7 @@ cx c_sum(cx const *v, int n);
 cx c_prod(cx const *v, int n);
 cx c_rel(int kind, cx a, cx b);
 cx c_list(cx const *v, int n);
+cx c_fn_raw(int f, cx a);
 cx c_raw(int type, cx const *v, int n);   /* C_MUL or C_POW exactly as given (a factorised result) */
 
 /* Looking */
@@ -109,6 +110,11 @@ cx cas_defint(cx f, int sym, cx lo, cx hi, int *status);
 #define CAS_AREA_MAX 8
 void cas_area_check(cx f, int sym, cx F, cx lo, cx hi);
 extern int cas_area_n;
+extern bool cas_area_wanted;
+/* NOV3FIX3: Equation > Area: the region between y=f and a line from lo to hi (mode 0 the x-axis, 1 y=g,
+   2 the horizontal line through the curve at lo and hi), with its Working; 0 and cas_area_why when it can't */
+cx cas_area_region(cx f, int s, cx lo, cx hi, int mode, cx g);
+extern char const *cas_area_why;    /* NOV1FIX3: the student asked for an area (the "area" search): else no area lines */
 extern cx cas_area_x[CAS_AREA_MAX], cas_area_val;
 extern char cas_area_note[48], cas_area_note_dec[48];   /* PFIX3: set by cas_line: "Area (crosses at pi/2) = 4pi" (a line under cas_note) and with decimals (FORMAT), or "" */
 cx cas_limit_inf(cx e, int sym, int sign, int *status);   /* as sym -> +-infinity: 0 found, 1 grows, 2 not found */
@@ -117,6 +123,9 @@ cx cas_limit_num(cx e, int sym, cx a);                    /* a two-sided limit b
 /* Part 4 (cas_trig.c): every root of a trig equation in lo..hi (half = the
    angle unit's half turn: pi, 180 or 200), exact where it can be; a list */
 cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
+/* NOV0FIX1: sin, cos or tan of something not linear in sym (sin x²), else 0; a relation below the top */
+cx cas_trig_nonlinear(cx a, int sym);
+bool cas_inner_rel(cx a, bool top);
 bool cas_undefined_at(cx f, int sym, cx x);
 cx cas_csolve(cx eq, int sym, bool any);
 int cas_complex_count(cx eq, int sym);                  /* UX3: non-real roots of a real polynomial (degree 2-12), -1: not one */
@@ -136,6 +145,8 @@ cx cas_trig_exact_values(cx a);        /* AS2: in Degree, cos(60) as 1/2 (number
 extern int cas_angle_unit;            /* 0 radians, 1 degrees, 2 gradians */
 cx cas_trig_half(void);
 bool cas_has_trig(cx a, int sym);
+int cas_pi_in_trig(cx a);               /* NOV4FIX2: the first sin/cos/tan with pi in its bracket (F_SIN..), or -1 */
+extern char cas_ineq_note[48];          /* NOV4FIX2: "Each lasts 108.55945" after a periodic inequality, or "" */
 cx cas_trig_radians(cx f);
 cx cas_top_common(cx r, int s);           /* WA1: e^u or x^n out of a quotient's top */
 extern char const *cas_solve_note;     /* WA1: set by a solve that needs a line under its answer */
@@ -166,6 +177,9 @@ extern char const *cas_small_why;
 extern bool cas_show_ascending;       /* cas_show: sums in rising powers (series) */
 extern bool cas_show_posfirst;        /* PFIX1: sums lead with a positive term (Show That's Working) */
 extern bool cas_show_work;            /* PFIX1: a Working row: fractions' bottoms lead with a positive term */
+extern bool cas_show_asis;            /* NOV0FIX3: as substituted: 9^(5/2) kept (not a root), numbers not put over one denominator */
+void cas_work_mark_asis(void);        /* NOV0FIX3: the last Working row is shown with cas_show_asis */
+bool cas_work_asis(int i);
 
 /* Part 8 (cas_ode.c): dY/dx = f(x, Y) (separable, linear); x0/y0 0 = general.
    a Y'' + b Y' + c Y = f; y0/dy0 0 = general. Results are Y = ... relations. */
@@ -179,8 +193,11 @@ cx cas_sumseries(cx f, int sym, cx lo, cx hi);        /* sum for sym = lo..hi, f
 cx cas_newton(cx f, int sym, cx x0, int n, int first);     /* first: the start is x0 (0) or x1 (1) */
 extern int cas_iter_first;      /* PFIX3: newton( / fixedpt( name the start x0 (0) or x1 (1, typed); the Equation forms set it */           /* the iterates */
 cx cas_trap(cx f, int sym, cx a, cx b, int n);        /* trapezium rule, n strips */
+cx cas_trap_list(cx ys, cx a, cx b);                  /* NOV0FIX2: on a table's y values {y0, ..., yn} */
 cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
 cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
+cx cas_implicit_at(cx F, cx d, cx at, int xs, int ys, char const **why);   /* NOV3FIX2: dy/dx at a point, x=.., y=0 */
+cx cas_paramdiff_at(cx x, cx y, cx at, int ts, char const **why);           /* NOV3FIX2: at T=.., y=0, a point */
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym (PFIX2: with its domain; many-to-one: restricted) */
@@ -218,7 +235,13 @@ cx cas_minv(cx m);                                      /* inverse with letters 
 cx cas_dtable(cx xs, cx ps);                            /* discrete table (one letter): k, E(X), Var(X) */
 cx cas_cpdf(cx f, int sym, cx a, cx b);                /* continuous pdf on [a,b]: k, E, Var, median */
 cx cas_fnrange(cx f, int sym, cx a, cx b);             /* least <= f(x) <= greatest on [a, b]; 0 if not continuous */
-cx cas_firstp(cx f, int sym);                           /* first principles, h as H */
+cx cas_firstp(cx f, int sym);
+/* NOV2FIX3: Equation > Lines and Points (cas_lines.c). p: Point A, B ((x,y) lists or 0); l: Line 1, 2 (equations in x
+   and Y, or 0). The answers in out (lab and v; v 0: lab is a line of words; work >= 0: the Working line to show
+   as the value), the method lines in the Working. -1: cas_lines_why says why, *bad the field (0-3) */
+typedef struct { char lab[48]; cx v; int work; } cas_ans_t;
+int cas_lines(cx const *p, cx const *l, cas_ans_t *out, int max, int *bad);
+extern char const *cas_lines_why;                           /* first principles, h as H */
 int cas_factorthm(cx p, int sym, cx a, cx *rem);         /* 1 factor, 0 not (*rem = p(a)) */
 int cas_induct(cx term, int r, cx formula, int n);      /* sum to n by induction: 1, 0 step fails, -1 base fails */
 cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/roots routes, roots checked (Working) */
@@ -243,6 +266,7 @@ cx cas_rootmap(cx p, int sym, int kind, cx k);         /* HOMES2: the equation i
 extern bool cas_show_paren;                            /* HOMES2: cas_show writes a list as (1, 2, 3) */
 cx cas_rootpat(cx p, int sym, cx pat, cx cond);         /* roots in a pattern {A,1/A,B}: Vieta, the roots and the letters; cond (A>0) or 0 */
 cx cas_seriesx(cx f, int sym, int n, cx at);            /* series from known results + validity; at: a value of x, or a surd to estimate (0: none) */
+cx cas_pf_letters(cx eq, int sym);                      /* NOV1FIX2: A, B (C) of a partial-fraction identity: a list A=.., B=.., or 0 */
 cx cas_binterm(cx f, int sym, cx w);                    /* the term in x^w of (ax^m+bx^k)^n */
 /* a Y'' + b Y' + c Y = f with letters in a, b, c; conditions L=.. (limit as x grows; bare L: finite), Y=.., D=.. (Y(0), Y'(0)) */
 cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc);
@@ -262,6 +286,7 @@ cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the e
    \x02 to its denominator, \x03 out of a fraction, power or root, \x04 a power (its exponent next),
    \x05 a square root, \x06 k the value ref[k] (bracketed where it must be) */
 void cas_work_text(char const *label, char const *txt, cx const *ref, int nref);
+void cas_work_limits(cx F, int s, cx lo, cx hi);    /* NOV0FIX3: F(b)-F(a)=(F at b)-(F at a), the limits put in */
 char const *cas_work_txt(int i);
 void cas_work_row_text(int i, char *out, int size);        /* the line as one row of Casio text (tests) */
 cx cas_work_ref(int i, int k);
@@ -278,11 +303,14 @@ void cas_render_work(void);           /* the logged lines into cas_work_rows (ca
 /* Display: the tree as Casio's natural display (cas_show.c) */
 struct expr;
 void cas_show(cx a, struct expr *out);
+void cas_work_row_expr(int i, struct expr *out);   /* NOV0FIX3: a taught row (cas_work_text) as maths, no label */
 
 /* A Calculate line that is a symbolic command (expand(, diff(, ...): run it
    and write the result. Returns false if the line is not one (then the
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
+bool cas_is_command(char const *ascii);      /* NOV1FIX3 */
+extern bool cas_show_kfirst;                 /* NOV1FIX3: the next sum shown has its constant first */
 bool cas_expr_decimal(struct expr const *in, struct expr *out);   /* UX4: FORMAT: any symbolic answer's numbers as decimals */
 bool cas_line_decimal(struct expr *out);
 /* TPL1: the last cas_line answer as a tree (0: a word such as No Solution; valid until cas_reset);

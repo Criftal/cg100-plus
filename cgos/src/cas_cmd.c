@@ -107,10 +107,112 @@ static bool definite_ok(cx f, int v, cx lo, cx hi)
     return true;
 }
 
+/* NOV2FIX2: y = u^n: dy/du, dy/dx put together; 1/sin, 1/cos typed as cosec, sec: ending in those (AQA Jun22 Q15a) */
+static bool diff_recip;                 /* the line typed has cosec(, sec( or cot( */
+/* NOV3FIX2: diff() or gradpt() of an equation in x and y */
+#define DIFF_EQ_WHY "An equation in x and y:\nimplicit() differentiates it"
+static int diff_var = S_X;              /* diff's letter (the Working's radian line names it) */
+static void chain_power(cx a, cx u, int v)
+{
+    int64_t n;
+    if(c_type(a) != C_POW || c_arg(a, 0) != u || !c_integer(c_arg(a, 1), &n) || n == 0 || n == 1) return;
+    char nm[4] = "x";
+    if(v == S_THETA) strcpy(nm, "\xe6G");
+    else if(v < 26) { nm[0] = (char)('A' + v); }
+    cx N = c_int(n), du = cas_diff(u, v);
+    char t[100], e0[12], e1[12];
+    snprintf(e0, sizeof e0, n < 0 ? "\x87%d" : "%d", (int)(n < 0 ? -n : n));       /* the powers as written: (sin θ)⁻¹ */
+    snprintf(e1, sizeof e1, n - 1 < 0 ? "\x87%d" : "%d", (int)(n - 1 < 0 ? 1 - n : n - 1));
+    snprintf(t, sizeof t, "y=(\x06" "0)\x04%s\x03", e0);
+    cas_work_text("", t, &u, 1);
+    snprintf(t, sizeof t, "dy/du=%su\x04%s\x03", n == -1 ? "-" : "\x06" "0", e1);
+    cas_work_text("", t, &N, 1);
+    snprintf(t, sizeof t, "dy/d%s=%s(\x06" "1)\x04%s\x03\x06" "2", nm, n == -1 ? "-" : "\x06" "0", e1);
+    cas_work_text("", t, (cx[]){ N, u, du }, 3);
+    if(n == -1 && diff_recip && c_type(u) == C_FN && !c_cmp(c_arg(u, 0), c_sym(v)) && (c_kind(u) == F_SIN || c_kind(u) == F_COS)) {
+        bool s = c_kind(u) == F_SIN;
+        cx o = c_fn(s ? F_COS : F_SIN, c_sym(v));
+        snprintf(t, sizeof t, "=%s\x01\x06" "0\x02\x06" "1\x03\xa9\x01" "1\x02\x06" "1\x03=%s%s(%s)%s(%s)",
+                 s ? "-" : "", s ? "-" : "", s ? "cosec" : "sec", nm, s ? "cot" : "tan", nm);
+        cas_work_text("", t, (cx[]){ o, u }, 2);
+    }
+}
+
+
+/* NOV3FIX2: "use the quotient rule to show that dy/dx = sec²x" (AQA 7357/1 Jun21 Q10a): tan, cot, sec and cosec
+   derived as quotients, in the mark scheme's lines, ending on the printed form */
+#define QFR "\x01"
+#define QOV "\x02"
+#define QEN "\x03"
+#define QSQ "\x04" "2" "\x03"
+#define QTM "\xa9"
+static void q_line(char const *fmt, char const *nm)
+{
+    char t[100];
+    int n = 0;
+    for(char const *p = fmt; *p && n < (int)sizeof t - 3; p++) {
+        if(*p == '@') for(char const *q = nm; *q && n < (int)sizeof t - 3; q++) t[n++] = *q;
+        else t[n++] = *p;
+    }
+    t[n] = 0;
+    cas_work_text("", t, NULL, 0);
+}
+static bool trig_q_done;            /* the Working ends on the printed form (Show That adds no "= target") */
+static bool trig_quotient(cx a, int v)
+{
+    cx X = c_sym(v);
+    int kind = -1;                      /* 0 tan, 1 cot, 2 sec, 3 cosec */
+    if(c_type(a) == C_FN && c_kind(a) == F_TAN && !c_cmp(c_arg(a, 0), X)) kind = 0;
+    else if(!diff_recip) return false;
+    else if(c_type(a) == C_POW && c_is(c_arg(a, 1), -1) && c_type(c_arg(a, 0)) == C_FN && !c_cmp(c_arg(c_arg(a, 0), 0), X))
+        kind = c_kind(c_arg(a, 0)) == F_COS ? 2 : c_kind(c_arg(a, 0)) == F_SIN ? 3 : -1;
+    else if(c_type(a) == C_MUL && c_n(a) == 2) {
+        cx p = c_arg(a, 0), q = c_arg(a, 1);
+        if(c_type(p) == C_POW) { cx t = p; p = q; q = t; }
+        if(c_type(p) == C_FN && c_kind(p) == F_COS && !c_cmp(c_arg(p, 0), X) && c_type(q) == C_POW && c_is(c_arg(q, 1), -1)
+           && c_type(c_arg(q, 0)) == C_FN && c_kind(c_arg(q, 0)) == F_SIN && !c_cmp(c_arg(c_arg(q, 0), 0), X)) kind = 1;
+    }
+    if(kind < 0) return false;
+    char nm[4] = "x";
+    if(v == S_THETA) strcpy(nm, "\xe6G");
+    else if(v < 26) nm[0] = (char)('A' + v);
+    static char const *const def[4] = { "tan(@)=" QFR "sin(@)" QOV "cos(@)" QEN, "cot(@)=" QFR "cos(@)" QOV "sin(@)" QEN,
+                                         "sec(@)=" QFR "1" QOV "cos(@)" QEN, "cosec(@)=" QFR "1" QOV "sin(@)" QEN };
+    static char const *const uv[4] = { "Quotient rule: u=sin(@), v=cos(@)", "Quotient rule: u=cos(@), v=sin(@)",
+                                        "Quotient rule: u=1, v=cos(@)", "Quotient rule: u=1, v=sin(@)" };
+    static char const *const duv[4] = { "du/d@=cos(@), dv/d@=-sin(@)", "du/d@=-sin(@), dv/d@=cos(@)",
+                                         "du/d@=0, dv/d@=-sin(@)", "du/d@=0, dv/d@=cos(@)" };
+    static char const *const put[4] = {
+        "=" QFR "cos(@)" QTM "cos(@)-sin(@)" QTM "(-sin(@))" QOV "cos" QSQ "(@)" QEN,
+        "=" QFR "sin(@)" QTM "(-sin(@))-cos(@)" QTM "cos(@)" QOV "sin" QSQ "(@)" QEN,
+        "=" QFR "cos(@)" QTM "0-1" QTM "(-sin(@))" QOV "cos" QSQ "(@)" QEN "=" QFR "sin(@)" QOV "cos" QSQ "(@)" QEN,
+        "=" QFR "sin(@)" QTM "0-1" QTM "cos(@)" QOV "sin" QSQ "(@)" QEN "=" QFR "-cos(@)" QOV "sin" QSQ "(@)" QEN };
+    static char const *const tidy[4] = {
+        "=" QFR "sin" QSQ "(@)+cos" QSQ "(@)" QOV "cos" QSQ "(@)" QEN "=" QFR "1" QOV "cos" QSQ "(@)" QEN,
+        "=" QFR "-(sin" QSQ "(@)+cos" QSQ "(@))" QOV "sin" QSQ "(@)" QEN "=" QFR "-1" QOV "sin" QSQ "(@)" QEN,
+        "=" QFR "1" QOV "cos(@)" QEN QTM QFR "sin(@)" QOV "cos(@)" QEN,
+        "=-" QFR "1" QOV "sin(@)" QEN QTM QFR "cos(@)" QOV "sin(@)" QEN };
+    static char const *const end[4] = { "=sec" QSQ "(@)", "=-cosec" QSQ "(@)", "=sec(@)tan(@)", "=-cosec(@)cot(@)" };
+    q_line(def[kind], nm);
+    q_line(uv[kind], nm);
+    q_line(duv[kind], nm);
+    {
+        char t[60];
+        snprintf(t, sizeof t, "dy/d%s=(v du/d%s - u dv/d%s)/v\xe5\xc2", nm, nm, nm);
+        cas_work(t, 0);
+    }
+    q_line(put[kind], nm);
+    q_line(tidy[kind], nm);
+    q_line(end[kind], nm);
+    trig_q_done = true;
+    return true;
+}
+
 /* Working for diff: the rule at the top of the expression */
 static void log_diff(cx a, int v)
 {
     if(c_free_of(a, v)) return;
+    if(trig_quotient(a, v)) return;         /* NOV3FIX2 */
     int nl = 0;
     cx lin[2];
     bool linear_arg = false;
@@ -155,6 +257,7 @@ static void log_diff(cx a, int v)
         cas_work("Chain rule: u=", inner);
         cas_work("du/dx=", cas_diff(inner, v));
         if(!linear_arg) cas_work("dy/dx = dy/du \xa9" " du/dx", 0);
+        if(!linear_arg) chain_power(a, inner, v);      /* NOV2FIX2 */
         return;
     }
     cas_work("Standard result", 0);
@@ -209,6 +312,127 @@ static void log_solve(cx a, int v)
         cas_work("b\xe5\xc2" "-4ac=", cas_simplify(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0])))));
         return;
     }
+}
+
+
+/* NOV1FIX3: an equation of logs of one base (AQA 7357/1 Jun23 Q6: 2 log x = log 4 + log(x+8)), solved as the
+   mark scheme writes it: the power and add laws to one log a side, the logs dropped, the quadratic, its roots,
+   and each root whose log has no real value rejected. 0: not such an equation (no lines left). */
+static bool log_eq_shown;           /* its lines show log x, not ln x/ln 10 */
+static int eq_sym = S_X;            /* the unknown solve( found (Show That's equation) */
+static void sym_txt(int v, char *nm)
+{
+    if(v >= 0 && v < 26) { nm[0] = (char)('A' + v); nm[1] = 0; }
+    else if(v == S_THETA) strcpy(nm, "\xe6\x47");
+    else strcpy(nm, "x");
+}
+static int64_t ln_int(cx a)
+{
+    if(c_type(a) == C_FN && c_kind(a) == F_LN) { int64_t b; return c_integer(c_arg(a, 0), &b) && b >= 2 ? b : 0; }
+    if(c_type(a) != C_ADD) return 0;
+    int64_t m = 1;
+    for(int i = 0; i < c_n(a); i++) { int64_t b = ln_int(c_arg(a, i)); if(!b || m > 100000) return 0; m *= b; }
+    return m;
+}
+/* t = k ln(g) / ln(base): false when it is not */
+static bool log_term(cx t, cx *k, cx *g, int64_t *base)
+{
+    int n = c_type(t) == C_MUL ? c_n(t) : 1;
+    *k = c_int(1); *g = 0; *base = 0;
+    for(int i = 0; i < n; i++) {
+        cx q = c_type(t) == C_MUL ? c_arg(t, i) : t;
+        int64_t b;
+        if(c_type(q) == C_FN && c_kind(q) == F_LN && !*g) *g = c_arg(q, 0);
+        else if(c_type(q) == C_POW && c_is(c_arg(q, 1), -1) && (b = ln_int(c_arg(q, 0))) && !*base) *base = b;
+        else if(c_type(q) == C_NUM) *k = c_mul(*k, q);
+        else return false;
+    }
+    return *g != 0;
+}
+#define LOGEQ_MAX 6
+/* one side as a single log's inside: the product of g^k; gs[]: the insides that hold the unknown */
+static bool log_side(cx side, int v, int64_t *base, cx *prod, cx *gs, int *ng)
+{
+    side = cas_simplify(side);
+    int n = c_type(side) == C_ADD ? c_n(side) : 1;
+    cx cst = c_int(1), fac[LOGEQ_MAX];
+    int nf = 0;
+    for(int i = 0; i < n; i++) {
+        cx t = c_type(side) == C_ADD ? c_arg(side, i) : side, k, g;
+        int64_t b, kk;
+        if(!log_term(t, &k, &g, &b)) return false;
+        if(*base < 0) *base = b; else if(*base != b) return false;
+        if(!c_integer(k, &kk) || kk == 0 || kk > 6 || kk < -6) return false;
+        if(c_free_of(g, v)) { cst = cas_simplify(c_mul(cst, c_powi(g, (int)kk))); continue; }
+        if(kk < 0 || nf >= LOGEQ_MAX || *ng >= LOGEQ_MAX) return false;
+        gs[(*ng)++] = g;
+        fac[nf++] = kk == 1 ? g : c_raw(C_POW, (cx[]){ g, c_int(kk) }, 2);
+    }
+    if(!c_is(cst, 1) || !nf) {
+        for(int i = nf; i > 0; i--) fac[i] = fac[i - 1];
+        fac[0] = cst; nf++;
+    }
+    *prod = nf == 1 ? fac[0] : c_raw(C_MUL, fac, nf);
+    return true;
+}
+static cx log_of(cx p, int64_t base)
+{
+    cx l = c_fn_raw(F_LN, p);
+    return base ? c_raw(C_MUL, (cx[]){ l, c_raw(C_POW, (cx[]){ c_fn_raw(F_LN, c_int(base)), c_int(-1) }, 2) }, 2) : l;
+}
+static cx log_eq(cx a, int v)
+{
+    if(c_type(a) != C_REL || c_kind(a) != R_EQ) return 0;
+    int e0 = cas_error, nw = cas_work_n(), ng = 0;
+    int64_t base = -1;
+    cx PL, PR, gs[2 * LOGEQ_MAX];
+    if(!log_side(c_arg(a, 0), v, &base, &PL, gs, &ng) || !log_side(c_arg(a, 1), v, &base, &PR, gs, &ng) || cas_error) {
+        cas_error = e0; return 0;
+    }
+    /* one log a side */
+    cas_work("Power and add laws:", c_rel(R_EQ, log_of(PL, base), log_of(PR, base)));
+    cx L = cas_expand(PL), R = cas_expand(PR);
+    cas_work("Same log both sides, so", c_rel(R_EQ, L, R));
+    cx f = cas_expand(c_sub(L, R)), c[5];
+    int d = cas_poly(f, v, c, 4);
+    if(d < 1 || cas_error) { cas_error = e0; cas_work_trim(nw); return 0; }
+    double lead = cas_eval(c[d], NULL);
+    if(lead < 0) { f = cas_expand(c_neg(f)); }
+    cas_work("", c_rel(R_EQ, f, c_int(0)));
+    cx fac = cas_factor(f);
+    if(fac && !cas_error && (c_type(fac) == C_MUL || c_type(fac) == C_POW)) cas_work("", c_rel(R_EQ, fac, c_int(0)));
+    else if(d == 2) {
+        cas_work("Quadratic formula", 0);
+        cas_work("b\xe5\xc2" "-4ac=", cas_simplify(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0])))));
+    }
+    cas_error = e0;
+    cx r = cas_solve(c_rel(R_EQ, f, c_int(0)), v);
+    if(!r || cas_error || c_type(r) != C_LIST || c_n(r) == 0 || c_n(r) > 4) { cas_error = e0; cas_work_trim(nw); return 0; }
+    cx keep[4], rt[4];
+    int nk = 0, nr = 0;
+    for(int i = 0; i < c_n(r); i++) if(c_free_of(c_arg(r, i), S_I)) rt[nr++] = c_arg(r, i);
+    if(!nr) { cas_work_trim(nw); return 0; }
+    char t[90], nm[4];
+    int len = 0;
+    sym_txt(v, nm);
+    for(int i = 0; i < nr; i++) len += snprintf(t + len, sizeof t - len, i ? " or %s=\x06%c" : "%s=\x06%c", nm, '0' + i);
+    cas_work_text("", t, rt, nr);
+    for(int i = 0; i < nr; i++) {
+        double sv[S_COUNT] = { 0 };
+        sv[v] = cas_eval(rt[i], NULL);
+        int bad = -1;
+        for(int j = 0; j < ng && bad < 0; j++) if(!(cas_eval(gs[j], sv) > 0)) bad = j;
+        if(bad < 0) { keep[nk++] = rt[i]; continue; }
+        cx inside = cas_simplify(cas_subst(gs[bad], v, rt[i]));
+        snprintf(t, sizeof t, "%s(\x06" "0) has no real value, so %s=\x06" "1 is not a solution", base ? "log" : "ln", nm);
+        cas_work_text("", t, (cx[]){ inside, rt[i] }, 2);
+    }
+    if(!nk) { cas_work("No solution", 0); log_eq_shown = true; return c_list(NULL, 0); }
+    len = snprintf(t, sizeof t, nk == 1 ? "Exactly one solution: " : "Solutions: ");
+    for(int i = 0; i < nk; i++) len += snprintf(t + len, sizeof t - len, i ? " or %s=\x06%c" : "%s=\x06%c", nm, '0' + i);
+    cas_work_text("", t, keep, nk);
+    log_eq_shown = true;
+    return c_list(keep, nk);
 }
 
 //--- Arguments as the keypad can type them ------------------------------------------
@@ -360,6 +584,7 @@ static bool args_check(int h, char const *name, char const *s)
 
 static bool work_ascending;      /* the Working of a series is written in rising powers too */
 static bool work_posfirst;       /* PFIX1: Show That: sums lead with a positive term */
+static bool pf_ans;              /* NOV1FIX2: A=1/8, B=1/8 (the letters of a partial-fraction identity) */
 
 /* UX3: what CG100+ could not do, and where to go instead (no guessed cause) */
 static bool has_i(cx a)
@@ -369,23 +594,130 @@ static bool has_i(cx a)
     for(int i = 0; i < c_n(a); i++) if(has_i(c_arg(a, i))) return true;
     return false;
 }
+/* NOV1FIX2: how many unknown letters a has (not pi, e, i) */
+static int unknowns(cx a)
+{
+    int n = 0;
+    for(int k = 0; k < S_COUNT; k++) if(k != S_PI && k != S_E && k != S_I && k != S_INF && !c_free_of(a, k)) n++;
+    return n;
+}
+/* (NOV1FIX2: each row fits the Math ERROR box: tests/nov1fix2test.py) */
 static char const *cant_do(int op, cx a)
 {
     switch(op) {
     case OP_SOLVE:
         if(has_i(a) && !ev_complex) return "It has i: set Complex Mode\nto a+bi in SETTINGS, then EXE";
-        return "Can't solve this exactly:\nEquation > Solver gives a decimal";
-    case OP_TRIGSOLVE: return "Can't solve this exactly:\nEquation > Solver gives a decimal";
+        if(unknowns(a) > 1) return "Can't solve this exactly:\nmore than one unknown";     /* NOV1FIX2: no Solver advice */
+        return "Can't solve exactly. A decimal:\nEquation > Solver";
+    case OP_TRIGSOLVE: return "Can't solve exactly. A decimal:\nEquation > Solver";
     case OP_INTEGRATE: return "No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb";
     case OP_DSOLVE: return "Can't solve this differential\nequation exactly";
-    case OP_STATPTS: return "Can't solve dy/dx=0 exactly:\nGraph Solve finds turning points";
+    case OP_STATPTS: return "Can't solve dy/dx=0 exactly:\nGraph Solve: turning points";     /* NOV1FIX2: fits the box */
     }
     return "Can't work this out exactly";
+}
+
+
+/* NOV1FIX3: Show That with an integral as Start (AQA 7357/1 Jun23 Q8: show that the integral of x sin 4x from 0
+   to pi/2 is -pi/8): integrate's own lines (by parts, F(x), the limits put in), then "= target", "As required".
+   s: after "showthat(". The Start is integrate(f, x, a, b) or Casio's template, integ(f, a, b). */
+static bool cas_line_(char const *ascii, expr_t *out, int *code);
+static bool showthat_integral(char const *s, expr_t *out, int *code)
+{
+    bool tpl = !strncmp(s, "integ(", 6), dif = !strncmp(s, "diff(", 5);     /* NOV2FIX2: diff(f, x) as Start too */
+    char const *p = s + (tpl ? 6 : dif ? 5 : 10), *c1 = NULL;
+    int d = 1;
+    for(; *p && d; p++) { if(*p == '(') d++; else if(*p == ')') d--; else if(*p == ',' && d == 1 && !c1) c1 = p; }
+    if(d || *p != ',' || !c1) return false;
+    char inner[320], tgt[200];
+    int n = 0;
+    if(tpl) {               /* integ(f,a,b) -> integrate(f,x,a,b) */
+        int lf = (int)(c1 - (s + 6)), lr = (int)(p - c1);
+        if(lf + lr + 14 >= (int)sizeof inner) return false;
+        memcpy(inner, "integrate(", 10); n = 10;
+        memcpy(inner + n, s + 6, lf); n += lf;
+        memcpy(inner + n, ",x", 2); n += 2;
+        memcpy(inner + n, c1, lr); n += lr;
+    }
+    else {
+        n = (int)(p - s);
+        if(n >= (int)sizeof inner) return false;
+        memcpy(inner, s, n);
+    }
+    inner[n] = 0;
+    n = (int)strlen(p + 1);
+    if(n >= (int)sizeof tgt) return false;
+    memcpy(tgt, p + 1, n + 1);
+    d = 0;
+    for(char const *q = tgt; *q; q++) d += *q == '(' ? 1 : *q == ')' ? -1 : 0;
+    if(d < 0 && n && tgt[n - 1] == ')') tgt[n - 1] = 0;          /* showthat('s own bracket */
+    if(!cas_line_(inner, out, code)) return false;
+    if(*code != EV_OK || !cas_last) return true;              /* integrate's own message */
+    cx val = cas_last, tg = cas_parse(tgt);
+    if(!tg || cas_error) { *code = EV_SYNTAX; cas_error = 0; return true; }
+    cx dl = cas_simplify(c_sub(val, tg));
+    double dv = cas_eval(val, NULL), dt = cas_eval(tg, NULL);
+    bool same = (dl && !cas_error && c_is(dl, 0)) || (isfinite(dv) && isfinite(dt) && fabs(dv - dt) < 1e-9 * (1 + fabs(dt)));
+    if(!same && dif && !cas_error) {
+        double where;
+        int sym = cas_main_symbol(c_add(val, tg));
+        same = sym >= 0 && cas_verify(val, tg, sym, &where) == 1;
+    }
+    cas_error = 0;
+    m2_clear(out);
+    cursor_t c = { out, 0 };
+    if(same) {
+        /* NOV3FIX2: tan, sec, cosec, cot derived to the printed form (= sec²(x)): not = 1/cos(x)² after it */
+        if(!(dif && trig_q_done && (strstr(tgt, "sec") || strstr(tgt, "cot")))) cas_work("=", tg);
+        cas_work("As required", 0);
+    }
+    else cas_work_text("", dif ? "The derivative is \x06" "0, not \x06" "1" : "The integral is \x06" "0, not \x06" "1", (cx[]){ val, tg }, 2);
+    m2_insert_string(&c, same ? "Shown" : "Not Equal");
+    cas_last = 0;                       /* a word for an answer, as showthat's own */
+    *code = EV_OK;
+    return true;
+}
+/* NOV1FIX3: Start = Target is not an identity: solved as an equation (Jun23 Q6: "show that the equation ...
+   has exactly one solution"). False: no real solution (Not Equal stands). */
+static bool showthat_no_eq;
+static bool showthat_equation(char const *s, expr_t *out, int *code)
+{
+    char eq[420];
+    int d = 0, n = (int)strlen(s), k = -1;
+    for(int i = 0; i < n && k < 0; i++) { if(s[i] == '(') d++; else if(s[i] == ')') d--; else if(s[i] == ',' && d == 0) k = i; }
+    if(k < 0 || n + 8 >= (int)sizeof eq) return false;
+    memcpy(eq, "solve(", 6);
+    memcpy(eq + 6, s, k);
+    eq[6 + k] = '=';
+    memcpy(eq + 7 + k, s + k + 1, n - k);       /* the rest, with showthat('s bracket as solve('s */
+    cas_work_trim(0);
+    cas_work("True only for some x: solve Start = Target", 0);
+    int c2 = EV_SYNTAX;
+    if(!cas_line_(eq, out, &c2) || c2 != EV_OK || !cas_last || c_type(cas_last) != C_LIST || c_n(cas_last) == 0) return false;
+    if(!log_eq_shown) {
+        /* "Solutions: x=-1 or x=2" (the unknown's own letter) */
+        int n = c_n(cas_last) < 4 ? c_n(cas_last) : 4, len;
+        cx ref[4];
+        char t[90], nm[4];
+        sym_txt(eq_sym, nm);
+        len = snprintf(t, sizeof t, n == 1 ? "Solution: " : "Solutions: ");
+        for(int i = 0; i < n; i++) { ref[i] = c_arg(cas_last, i); len += snprintf(t + len, sizeof t - len, i ? " or %s=\x06%c" : "%s=\x06%c", nm, '0' + i); }
+        if(c_n(cas_last) > 4) snprintf(t + len, sizeof t - len, " ...");
+        cas_work_text("", t, ref, n);
+    }
+    m2_clear(out);
+    cursor_t c = { out, 0 };
+    m2_insert_string(&c, "Not an Identity");
+    cas_last = 0;
+    *code = EV_OK;
+    return true;
 }
 
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     work_posfirst = !strncmp(ascii, "showthat(", 9);
+    pf_ans = false;
+    log_eq_shown = false;
     bool ascending = false;
     bool indefinite = false;
     int op = -1;
@@ -397,6 +729,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     /* after a symbolic answer, any line using Ans is symbolic too */
     if(op < 0 && cas_ans_symbolic() && strstr(ascii, "Ans")) op = OP_VALUE;
     if(op < 0) return false;
+    if(op == OP_SHOWTHAT && (!strncmp(s, "integrate(", 10) || !strncmp(s, "integ(", 6) || !strncmp(s, "diff(", 5)) && showthat_integral(s, out, code)) return true;
     cas_number_ans = number_ans;
     *code = EV_SYNTAX;
     ev_reason = NULL;
@@ -404,6 +737,15 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     cx a = cas_parse_arg(&s), r = 0;
+    int pi_kind = a && op == OP_SOLVE && cas_angle_unit ? cas_pi_in_trig(a) : -1;
+    if(pi_kind >= 0) {
+        /* NOV4FIX2: π inside sin (a model in t: sin(2π(t+101.75)/365)) is in radians whatever the setting,
+           as Trig Solve reads a range in π. Never a degree answer or "No Solution" for it */
+        char t[40];
+        snprintf(t, sizeof t, "\xe6\x4f inside %s: radians", pi_kind == F_SIN ? "sin" : pi_kind == F_COS ? "cos" : "tan");
+        cas_angle_unit = 0;
+        cas_work(t, 0);
+    }
     if(a && cas_angle_unit == 1) a = cas_trig_exact_values(a);     /* AS2: cos(60) = 1/2 in Degree */
     char const *typed_why = cas_error ? cas_why : NULL;    /* UX3: 1/0 in what was typed: a known cause */
     if(a) {
@@ -447,6 +789,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 /* an inequality: the pieces where it holds */
                 bool all = false;
                 r = cas_solve_ineq(a, v, &all);
+                if(r && cas_ineq_note[0]) { strcpy(cas_area_note, cas_ineq_note); strcpy(cas_area_note_dec, cas_ineq_note); }     /* NOV4FIX2 */
                 if(!r) { if(!cas_error) { *code = EV_MATH; ev_reason = "Cannot solve this inequality exactly"; return true; } break; }
                 if(all || c_n(r) == 0) {
                     cursor_t c = { out, 0 };
@@ -456,6 +799,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 break;
             }
+            if(v >= 0 && !cas_error && c_type(a) == C_REL && (r = cas_pf_letters(a, v)) != 0) { work_posfirst = pf_ans = true; break; }     /* NOV1FIX2: find A and B (4-3x as printed) */
             if(v >= 0 && !cas_error) {
                 int nw = cas_work_n();
                 if(ev_complex == 1) {
@@ -465,6 +809,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     r = cas_csolve(a, v, false);
                     if(cas_error) { cas_error = e1; r = 0; cas_work_trim(nw); }
                 }
+                eq_sym = v;
+                if(!r && !cas_error && typed_logs) r = log_eq(a, v);  /* NOV1FIX3: logs of one base: the laws, the quadratic, the roots checked */
                 if(!r && !cas_error) r = cas_solve_trig(a, v);       /* CQ1: the unknown inside sin/cos/tan: every root in one turn, as trigsolve( */
                 if(!r && !cas_error) { log_solve(a, v); r = cas_solve_more(a, v); }
                 if(!r && !cas_error) {
@@ -513,6 +859,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             break; }
         case OP_DIFF: {
+            /* NOV3FIX2: an equation (x+y)²=4y+2x+8 is not a function: never 0, say where it goes */
+            if(c_type(a) == C_REL) { *code = EV_MATH; ev_reason = DIFF_EQ_WHY; return true; }
             int v = arg_symbol(&s, S_X);
             int64_t nd = 1;
             if(v >= 0 && *s == ',') {           /* AS2: diff(f, x, 2): the second derivative */
@@ -520,6 +868,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 cx nn = cas_parse_arg(&s);
                 if(!nn || !c_integer(nn, &nd) || nd < 1 || nd > 5) { *code = EV_MATH; ev_reason = "diff(f, x, n): n is 1 to 5"; return true; }
             }
+            diff_recip = strstr(ascii, "cosec(") || strstr(ascii, "sec(") || strstr(ascii, "cot(");
+            trig_q_done = false;
+            diff_var = v;
             if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
             for(int i = 1; i < nd && r && !cas_error; i++) {
                 cas_work("dy/dx=", r);
@@ -533,6 +884,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
             if(v < 0 || cas_error) break;
             r = cas_smallangle(a, v);
+            ascending = true;                   /* NOV2FIX2: A+Bx+Cx², as the question asks */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_small_why ? cas_small_why : "Small angles: sin, cos, tan of kx only"; return true; }
             break; }
         case OP_SERIES: case OP_BINOMIAL: {
@@ -729,6 +1081,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int ne = 0;
             while(*s == ',' && ne < 4) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
+            if(op == OP_GRADPT && c_type(a) == C_REL) { *code = EV_MATH; ev_reason = DIFF_EQ_WHY; return true; }   /* NOV3FIX2 */
             char word[48];
             r = cas_wk1(op - OP_COSRULE, a, e, ne, word, sizeof word);
             if(!r && word[0] && !cas_error) {
@@ -962,6 +1315,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : cas_main_symbol(b);
             double w = 0;
             int ok = cas_showthat(a, b, v, &w);
+            if(ok == 0 && !showthat_no_eq) {
+                /* NOV1FIX3: not an identity: an equation, solved (else Not Equal, as before) */
+                if(showthat_equation(ascii + 9, out, code)) return true;
+                showthat_no_eq = true;
+                cas_work_trim(0);
+                m2_clear(out);
+                bool rr = cas_line_(ascii, out, code);
+                showthat_no_eq = false;
+                return rr;
+            }
             char t[64], num[24];
             ev_num_text(w, 6, '-', num, sizeof num);
             if(ok == 0) { snprintf(t, sizeof t, "They differ at %s", num); cas_work(t, 0); }
@@ -1019,6 +1382,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(cas_error) break;
             if(ne != 2) { *code = EV_MATH; ev_reason = "signchange(f, a, b)"; return true; }
             if(*s == ')') s++;
+            if(c_type(a) == C_REL && c_kind(a) == R_EQ) { a = c_sub(c_arg(a, 0), c_arg(a, 1)); cas_work("f(x)=", a); }   /* NOV0FIX1: L=R as printed */
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             double fa, fb;
             bool jump;
@@ -1049,13 +1413,19 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int ne = 0;
             while(*s == ',' && ne < 4) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
+            if(op == OP_NEWTON && c_type(a) == C_REL && c_kind(a) == R_EQ) { a = c_sub(c_arg(a, 0), c_arg(a, 1)); cas_work("f(x)=", a); }   /* NOV0FIX1: L=R as printed */
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             int64_t k = 0;
             char const *usage = NULL;
             if(op == OP_POLYDIV) { if(ne == 1) r = cas_polydiv(a, e[0], v); usage = "polydiv(polynomial, divisor)"; }
             if(op == OP_PARAMDIFF) {
-                if(ne == 1) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
-                usage = "paramdiff(x in t, y in t)";
+                if(ne == 1 || ne == 2) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
+                usage = "paramdiff(x in T, y in T[, at])";
+                if(r && ne == 2 && !cas_error) {            /* NOV3FIX2: at a point, T=.., or y=0 (meets the x-axis) */
+                    char const *why = NULL;
+                    r = cas_paramdiff_at(a, e[0], e[1], v < 0 ? 19 : v, &why);
+                    if(!r && !cas_error) { *code = EV_MATH; ev_reason = why ? why : usage; return true; }
+                }
             }
             if(op == OP_SUMSERIES) {
                 /* sumseries(f, r, from, to): the second argument is the letter summed over */
@@ -1068,8 +1438,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 usage = "newton(f, start[, steps up to 20])";
             }
             if(op == OP_TRAP) {
-                if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
-                usage = "trap(f, from, to, strips)";
+                if(ne == 3 && c_type(a) == C_LIST) { if(c_integer(e[2], &k) && k == c_n(a) - 1) r = cas_trap_list(a, e[0], e[1]); }  /* NOV0FIX2: a table's y values */
+                else if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
+                usage = "trap(f, from, to, strips); {y values}: strips one fewer";
             }
             if(op == OP_VERIFY) {
                 usage = "verify(left side, right side)";
@@ -1093,9 +1464,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = usage; return true; }
             break; }
         case OP_IMPLICIT: {
-            /* implicit(F(x, Y) = 0): dY/dx */
+            /* implicit(F(x, Y) = 0[, at]): dY/dx; NOV3FIX2: at a point, x=.., or y=0 (meets the x-axis) */
+            cx at = 0;
+            if(*s == ',') { s++; at = cas_parse_arg(&s); if(!at) break; }
             if(!cas_error) r = cas_implicit(a, S_X, 24);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give an equation in x and Y"; return true; }
+            if(r && at && !cas_error) {
+                char const *why = NULL;
+                r = cas_implicit_at(a, r, at, S_X, 24, &why);
+                if(!r && !cas_error) { *code = EV_MATH; ev_reason = why ? why : "implicit(equation, at)"; return true; }
+            }
             break; }
         case OP_DSOLVE: {
             /* dsolve(f[, x0, y0]): dY/dx = f(x, Y) */
@@ -1129,6 +1507,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             r = cas_rform(a, v, (int)k, half);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_rform_why ? cas_rform_why : "Give a sin(x) + b cos(x)"; return true; }
             if(r && cas_rform_why) snprintf(cas_note, sizeof cas_note, "%s", cas_rform_why);   /* UX7: signed alpha; the form that fits */
+            if(r && c_type(r) == C_ADD) cas_show_kfirst = true;     /* NOV1FIX3: 7+√17cos(t+α), the constant first as printed */
             break; }
         case OP_PARTFRAC: {
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
@@ -1158,6 +1537,19 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             cx lo = c_int(0), hi = c_mul(c_int(2), half);
             if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s != ',') break; s++; hi = cas_parse_arg(&s); }
             if(v < 0 || !lo || !hi || cas_error) break;
+            /* NOV0FIX1: never "No Solution" for what it cannot solve: sin(x=1) is no equation, sin x² is said plainly */
+            if(cas_inner_rel(a, true)) { *code = EV_SYNTAX; return true; }
+            cx bad = cas_trig_nonlinear(a, v);
+            if(bad) {
+                static char why[64];
+                char t[40] = "";
+                expr_t *e = m2_new(NULL, 0, false);
+                if(e) { cas_show(c_arg(bad, 0), e); m2_to_linear(e, t, sizeof t); m2_free(e); }
+                snprintf(why, sizeof why, "Can't solve: %s of %s", c_kind(bad) == F_SIN ? "sin" : c_kind(bad) == F_COS ? "cos" : "tan", t);
+                *code = EV_MATH;
+                ev_reason = why;
+                return true;
+            }
             r = cas_trigsolve(a, v, lo, hi, half);
             if(r && !cas_error && c_n(r) == 0) {
                 cursor_t c = { out, 0 };
@@ -1186,6 +1578,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     cx F = cas_integrate(a, v);
                     if(F && !cas_error) {
                         cas_work("F(x)=", F);
+                        cas_work_limits(F, v, lo, hi);      /* NOV0FIX3 */
                         r = cas_simplify(c_sub(cas_subst(F, v, hi), cas_subst(F, v, lo)));
                         if(r && !cas_error) r = cas_simplify(cas_tidy(r));
                         cas_work("F(b)-F(a)=", r);
@@ -1227,10 +1620,23 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_last = r;
     if(!cas_keep_ans) cas_set_ans(r);
     work_ascending = ascending;
-    cas_show_logb = typed_logs && (op == OP_LOGCOMBINE || op == OP_SIMPLIFY);     /* PFIX4: log_3 2, not ln 2/ln 3 */
+    cas_show_logb = typed_logs && (op == OP_LOGCOMBINE || op == OP_SIMPLIFY || log_eq_shown);     /* PFIX4: log_3 2, not ln 2/ln 3 */
     cas_show_ascending = ascending;
     cas_show(r, out);
     cas_show_ascending = false;
+    if(pf_ans && c_type(r) == C_LIST) {
+        /* NOV1FIX2: as the question asks: A=1/8, B=1/8 (Ans keeps the list) */
+        m2_clear(out);
+        cursor_t c = { out, 0 };
+        for(int i = 0; i < c_n(r); i++) {
+            expr_t *t = m2_new(NULL, 0, false);
+            if(!t) break;
+            cas_show(c_arg(r, i), t);
+            if(i) m2_insert_string(&c, ", ");
+            m2_insert_expr(&c, t);
+            m2_free(t);
+        }
+    }
     if(op == OP_STATPTS && c_type(r) == C_LIST) {
         /* UX4: each point labelled: max (-1, 10)  min (3, -22) (Ans keeps the list) */
         m2_clear(out);
@@ -1281,7 +1687,15 @@ static bool ref_brackets(cx a, bool powered)
     return t != C_FLT && t != C_SYM;
 }
 
+static void put_taught_(cursor_t *c, int i);
 static void put_taught(cursor_t *c, int i)
+{
+    bool a0 = cas_show_asis;
+    cas_show_asis = cas_work_asis(i);           /* NOV0FIX3 */
+    put_taught_(c, i);
+    cas_show_asis = a0;
+}
+static void put_taught_(cursor_t *c, int i)
 {
     char const *t = cas_work_txt(i);
     char run[100];
@@ -1302,6 +1716,7 @@ static void put_taught(cursor_t *c, int i)
         if(!ch) break;
         t++;
         if(ch == 1) { m2_insert_template(c, IT_FRAC); depth++; slot = true; continue; }     /* PFIX1: a value alone on top or below needs no brackets */
+        if(ch == 6 && *t == 'I') { t++; m2_insert_template(c, IT_INTEG); depth++; slot = true; continue; }    /* NOV4FIX1: ∫ with limits (\x02 to each limit, \x03 out) */
         else if(ch == 2) { m2_right(c); slot = true; continue; }
         slot_was = slot;
         slot = false;
@@ -1324,6 +1739,14 @@ static void put_taught(cursor_t *c, int i)
             m2_free(e);
         }
     }
+}
+
+/* NOV0FIX3: row i's taught line (its label left out) as maths, with the caller's cas_show flags */
+void cas_work_row_expr(int i, struct expr *out)
+{
+    m2_clear(out);
+    cursor_t c = { out, 0 };
+    put_taught(&c, i);
 }
 
 void cas_work_row_text(int i, char *out, int size)
@@ -1568,6 +1991,12 @@ cx cas_last;
 
 /* WK1: vectors and points as (1, 2), not braces, in the answer and the Working */
 static bool cas_line_main(char const *ascii, expr_t *out, int *code);
+/* NOV1FIX3: the line is a CG+ command (its arguments read in printed notation, calc.c) */
+bool cas_is_command(char const *ascii)
+{
+    for(unsigned i = 0; i < sizeof cmds / sizeof *cmds; i++) if(!strncmp(ascii, cmds[i].name, strlen(cmds[i].name))) return true;
+    return false;
+}
 bool cas_line(char const *ascii, expr_t *out, int *code)
 {
     static char const *const paren[] = { "vmag(", "vratio(", "vpar(", "vpgram(", "quadtp(", "gradpt(" };
@@ -1612,18 +2041,10 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
     if(r && *code == EV_OK && cas_solve_note && !cas_note[0]) snprintf(cas_note, sizeof cas_note, "%s", cas_solve_note);    /* WA1 */
     if(r && *code == EV_OK) area_note();      /* PFIX3: the integral is not the area (a line of its own) */
     extern bool os_extras;
-    if(r && *code == EV_OK && !cas_note[0] && os_extras && ev_angle != ANGLE_RAD) {
-        /* UX7: CG100+'s calculus is radian maths: under Deg / Gra an answer with trig in it (or from it) says so */
-        static char const *const calc[] = { "integrate(", "diff(", "dsolve", "intsub(", "intparts(", "intform(", "meanval(",
-            "rmsval(", "series(", "seriesx(", "smallangle(", "paramdiff(", "implicit(", "parea(", "cpdf(" };
-        bool is_calc = false;
-        for(unsigned i = 0; i < sizeof calc / sizeof *calc; i++) if(!strncmp(ascii, calc[i], strlen(calc[i]))) is_calc = true;
-        char lin[200] = "";
-        if(is_calc) m2_to_linear(out, lin, sizeof lin);
-        if(is_calc && (strstr(ascii, "sin(") || strstr(ascii, "cos(") || strstr(ascii, "tan(")
-                       || strstr(lin, "sin") || strstr(lin, "cos") || strstr(lin, "tan")))
-            snprintf(cas_note, sizeof cas_note, "%s", EV_CALC_NOTE);
-    }
+    /* NOV3FIX2: no "Calculus: x in radians" under a typed command's answer or in its Working (nov1, nov2, nov3 asked):
+       A-level calculus is radian maths. The numeric templates (∫, d/dx in Degree, whose value differs from
+       Casio's) keep their note: that is in calc.c, not here */
+    (void)diff_var;
     if(r && *code == EV_SYNTAX && h >= 0 && !ev_reason) {      /* still say what the command takes */
         char sig[80];
         cat_help_signature(h, sig, sizeof sig, -1, NULL, NULL);

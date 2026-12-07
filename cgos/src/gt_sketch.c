@@ -3,6 +3,7 @@
    kept until Clear Screen or the graph is drawn again. */
 #include "gt.h"
 #include "vars.h"
+#include "cas.h"
 
 /* Settings > Plot/Line Color (green to begin with) and Sketch Line */
 #define SKETCH_COL popup_colours[gt_set.plot]
@@ -278,6 +279,94 @@ static void line_eq(double x, double y, double m, bool up, char *t, int size)
     snprintf(t, size, "Line: y=%s\x90%s%s", a, c == 0 ? "" : c < 0 ? "\x87" : "+", c == 0 ? "" : b);
 }
 
+/* NOV2FIX1 (+ on; AQA 7357/1 Jun22 Q5): y=f(x) differentiated exactly where X is a short decimal: the line's
+   gradient and point are then exact (y=-32x+16, not -32.00000013x from the difference quotient), and
+   TOOLS > Show Working has the lines a student writes: dy/dx, its value at x, y, y - y1 = m(x - x1), y=mx+c */
+void working_view(struct expr const *q, struct expr *const *work, int nwork);   /* calc.c */
+extern char working_title[48];
+static struct { int fi; double x; bool normal, ok; double m, y; } ex = { -1 };
+static expr_t **ex_rows;
+static int ex_n;
+static void ex_free(void)
+{
+    for(int i = 0; i < ex_n; i++) m2_free(ex_rows[i]);
+    free(ex_rows);
+    ex_rows = NULL;
+    ex_n = 0;
+}
+static bool short_frac(double x, int64_t *p, int64_t *q)
+{
+    for(int64_t d = 1; d <= 1000; d++) {
+        double n = round(x * d);
+        if(fabs(x * d - n) < 1e-9 && fabs(n) < 1e12) { *p = (int64_t)n; *q = d; return true; }
+    }
+    return false;
+}
+static bool exact_line(int fi, double x, bool normal, double *m, double *y)
+{
+    if(ex.fi == fi && ex.x == x && ex.normal == normal) { if(ex.ok) { *m = ex.m; *y = ex.y; } return ex.ok; }
+    ex.fi = fi; ex.x = x; ex.normal = normal; ex.ok = false;
+    ex_free();
+    int64_t p, q, a, b;
+    if(!os_extras || fi < 0 || !gt_fn[fi].e || !short_frac(x, &p, &q) || !cas_init(0, 0, 0)) return false;
+    cas_reset();
+    char t[200];
+    m2_to_ascii(gt_fn[fi].e, t, sizeof t);
+    cx f = cas_parse(t);
+    if(!f || cas_error || c_has_float(f)) { cas_error = 0; return false; }
+    cx x0 = c_rat(p, q);
+    cx d = cas_diff(f, S_X);
+    cx df = d ? cas_factor(d) : 0;          /* 4(x-2)³, as the chain rule gives it */
+    if(df && !cas_error) { char u[200], v[200]; if(cas_text(df, u, sizeof u) > cas_text(d, v, sizeof v) + 6) df = d; }
+    else { cas_error = 0; df = d; }
+    cx mv = d ? cas_simplify(cas_subst(d, S_X, x0)) : 0, yv = cas_simplify(cas_subst(f, S_X, x0));
+    if(!mv || !yv || cas_error || !c_rational(mv, &a, &b) || !c_rational(yv, &a, &b)) { cas_error = 0; return false; }
+    cx g = mv;
+    if(normal) {
+        if(c_rational(mv, &a, &b) && a == 0) return false;      /* (an upright normal: x=a, as before) */
+        g = cas_simplify(c_div(c_int(-1), mv));
+    }
+    cx line = cas_simplify(c_add(c_mul(g, c_sym(S_X)), c_sub(yv, c_mul(g, x0))));
+    if(!g || !line || cas_error) { cas_error = 0; return false; }
+    cas_work_reset();
+    cas_work("dy/dx =", df);
+    cas_work_text("", "At x=\x06" "0: dy/dx = \x06" "1", (cx[]){ x0, mv }, 2);
+    if(normal) cas_work_text("", "Normal gradient = -1 \xb9 \x06" "0 = \x06" "1", (cx[]){ mv, g }, 2);
+    cas_work_text("", "y = \x06" "0", (cx[]){ yv }, 1);
+    cas_work_text("", "y - \x06" "0 = \x06" "1(x - \x06" "2)", (cx[]){ yv, g, x0 }, 3);
+    cas_work("y =", line);
+    cas_render_work();
+    ex_rows = cas_work_rows;
+    ex_n = cas_work_nrows;
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+    ex.m = *m = cas_eval(g, NULL);
+    ex.y = *y = cas_eval(yv, NULL);
+    ex.ok = true;
+    return true;
+}
+static void tangent_screen(void);
+/* TOOLS (+ on, an exact line shown): Show Working, as Calculate's TOOLS has it */
+static void tangent_tools(void)
+{
+    if(!os_extras || !ex.ok || !ex_n) return;
+    popitem_t it[1] = { { "Show Working", NULL, 0 } };
+    if(popup_list("Tools", it, 1, 0, tangent_screen) != 0) return;
+    expr_t *q = m2_new(NULL, 0, false);
+    if(!q) return;
+    cursor_t c = { q, 0 };
+    m2_insert_string(&c, "y=");
+    m2_insert_expr(&c, gt_fn[ex.fi].e);
+    char t[40], a[24];
+    ev_num_text(ex.x, 10, (char)0x87, a, sizeof a);
+    snprintf(t, sizeof t, ", %s at x=%s", ex.normal ? "normal" : "tangent", a);
+    m2_insert_string(&c, t);
+    snprintf(working_title, sizeof working_title, "Working: %s Line", ex.normal ? "Normal" : "Tangent");
+    working_view(q, ex_rows, ex_n);
+    working_title[0] = 0;
+    m2_free(q);
+}
+
 /* "Select run position" (measured): a trace pointer on the graph with the
    line drawn live; OK keeps the line (and marks the point), and another can
    be placed; BACK leaves. PFIX4 (+ on): on a Param graph (no y= graph on) the
@@ -313,6 +402,8 @@ static void tangent_screen(void)
         if(fabs(m) < 1e-9) m = 0;
         ok = ok && o1 && o2;
         if(tg.normal) { if(m == 0) up = true; else m = -1 / m; }
+        double em, ey;
+        if(ok && !up && exact_line(tg.fi, x, tg.normal, &em, &ey)) { m = em; y = ey; }   /* NOV2FIX1 */
     }
     gt_guide_on = ok;
     gt_guide_x = x;
@@ -395,6 +486,7 @@ static void tangent(bool normal)
            && add(tg_up ? SK_VERT : SK_LINE, tg_x, tg_y, tg_m, 0))
             gt_keep_mark(tg_x, tg_y);
         if(!tg.param && (k == K_DOWN || k == K_UP)) tg.fi = gt_step_graph(tg.fi, k == K_DOWN);
+        if(k == K_TOOLS) tangent_tools();       /* NOV2FIX1 */
     }
 }
 

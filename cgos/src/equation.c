@@ -496,7 +496,10 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
         int w, up, down;
         m2_measure(typed, &w, &up, &down);
         eq_bar(0, at_bottom(189) - down - up - 1, FR_W - 1, at_bottom(192), OS_WHITE);
+        /* INP2 (measured): the OS shows no cursor in the value being typed for a cell */
+        m2_cursor_off = true;
         field_line(typed, cur, 0, at_right(377), at_bottom(189) - down, at_bottom(189) - down - up - 1, at_bottom(192));   /* PERF2: scrolls sideways */
+        m2_cursor_off = false;
     }
     else {
         value_t v = t->c[type == TYPE_SIMUL ? t->row : 0][t->col];
@@ -943,7 +946,9 @@ static void key_editor(int k)
         return;
     }
     if(k == K_NEXTTAB || k == K_OK) { solve(); return; }
-    if(k == K_EXE) { editor_next(); return; }
+    /* INP1: EXE with nothing typed solves, from any cell, as on the OS (a typed
+       value and EXE goes on to the next cell: edit_cell) */
+    if(k == K_EXE) { solve(); return; }
     if(type == TYPE_SIMUL) {
         if(k == K_UP) t->row = (t->row + t->num - 1) % t->num;
         if(k == K_DOWN) t->row = (t->row + 1) % t->num;

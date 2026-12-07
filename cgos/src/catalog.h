@@ -41,6 +41,7 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w);
    Catalog's. Set catalog_behind first. False if nothing was inserted. */
 bool catalog_search(cursor_t *c);
 extern bool catalog_go_home;
+extern bool catalog_area_pick;      /* NOV1FIX3: the last pick came from an "area" search */
 extern bool catalog_fields;         /* UX8: set while a setup field searches (no screens are offered) */
 
 /* UX8: THE field editor's keys, one place for every setup field (the CG100+ forms of

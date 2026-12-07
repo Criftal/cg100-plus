@@ -1,0 +1,11 @@
+
+stbasic | stat | 1 EXE 2 EXE 3 EXE S UP S DEL S AC S BACK S AC wait=600 OK
+stright | stat | RIGHT S 5 S EXE S LEFT S AC wait=600 OK
+sttools | stat | TOOLS S BACK S NEXTTAB S
+stedit  | stat | 1 EXE 2 EXE UP S 7 S EXE S AC wait=600 OK
+gtfn    | gt | S XTT SQUARE S EXE S DOWN S UP S
+gtdraw  | gt | XTT SQUARE EXE NEXTTAB S BACK S
+gttab   | gt | XTT SQUARE EXE NEXTTAB NEXTTAB S DOWN S BACK S
+gtdel   | gt | XTT SQUARE EXE UP S DEL S BACK S
+gtac    | gt | XTT EXE AC S BACK S
+gtedit  | gt | XTT EXE UP S RIGHT S 2 S LEFT S

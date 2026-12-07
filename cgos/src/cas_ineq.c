@@ -5,6 +5,8 @@
    test points disagree (a domain edge cas_solve cannot see) is refused. */
 #include "cas.h"
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <stddef.h>
 
 #define MAXC 24
@@ -92,8 +94,133 @@ static int tan_jumps(cx a, int s, cx *out, int n, bool *top)
     return n;
 }
 
+/* NOV4FIX2: the period of f in s when every sin/cos/tan of s has a bracket ks + c with π in k (a model:
+   sin(2π(t+101.75)/365) repeats every 365), else 0 (the one-turn rule below) */
+static bool trig_ks(cx a, int s, double *k, cx *kc)
+{
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN) && !c_free_of(c_arg(a, 0), s)) {
+        cx d = cas_simplify(cas_diff(c_arg(a, 0), s));
+        if(cas_error || !d || !c_free_of(d, s) || c_free_of(d, S_PI)) return false;
+        double v = fabs(cas_eval(d, NULL));
+        if(!(v > 0) || !isfinite(v)) return false;
+        if(*k > 0 && fabs(*k - v) > 1e-12 * v) return false;
+        *k = v;
+        *kc = d;
+        return true;
+    }
+    for(int i = 0; i < c_n(a); i++) if(!trig_ks(c_arg(a, i), s, k, kc)) return false;
+    return true;
+}
+
+char cas_ineq_note[48];
+
+/* NOV4FIX2: numbers typed with a decimal point shown that way again (387/100 -> 3.87) in a Working line */
+static cx dec_typed(cx a)
+{
+    int64_t p, q;
+    if(c_rational(a, &p, &q)) {
+        int64_t t = q;
+        while(t % 10 == 0) t /= 10;
+        while(t % 2 == 0) t /= 2;
+        while(t % 5 == 0) t /= 5;
+        return q > 1 && t == 1 ? c_flt((double)p / (double)q) : a;
+    }
+    int n = c_n(a);
+    if(!n || n > 16) return a;
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = dec_typed(c_arg(a, i));
+    switch(c_type(a)) {
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_raw(C_MUL, v, n);
+    case C_POW: return c_raw(C_POW, v, n);
+    case C_FN: return c_fn_raw(c_kind(a), v[0]);
+    case C_REL: return n == 2 ? c_rel(c_kind(a), v[0], v[1]) : a;
+    }
+    return a;
+}
+
+/* NOV4FIX2: 4-|2x-6|>2: one |u| with s in it, the same size c at every critical value: "|2x-6| = 2: x = 2 or x = 4" */
+static cx abs_node(cx a, int s, int *count)
+{
+    cx found = 0;
+    if(c_type(a) == C_FN && c_kind(a) == F_ABS && !c_free_of(a, s)) { (*count)++; found = a; }
+    for(int i = 0; i < c_n(a); i++) { cx t = abs_node(c_arg(a, i), s, count); if(t && !found) found = t; }
+    return found;
+}
+static void abs_line(cx f, int s, cx const *crit, bool const *top, int n)
+{
+    int count = 0, k = 0;
+    cx A = abs_node(f, s, &count), r[2], c = 0;
+    if(!A || count != 1) return;
+    for(int i = 0; i < n; i++) {
+        if(!top[i]) continue;
+        cx v = cas_simplify(cas_subst(A, s, crit[i]));
+        if(cas_error || !v) return;
+        if(c && fabs(cas_eval(c, NULL) - cas_eval(v, NULL)) > 1e-9 * (1 + fabs(cas_eval(v, NULL)))) return;
+        c = v;
+        if(k < 2) r[k] = crit[i];
+        k++;
+    }
+    if(k == 2) cas_work_text("", "\x06" "0 = \x06" "1: \x06" "2 = \x06" "3 or \x06" "2 = \x06" "4", (cx[]){ A, c, c_sym(s), r[0], r[1] }, 5);
+    else if(k == 1) cas_work_text("", "\x06" "0 = \x06" "1: \x06" "2 = \x06" "3", (cx[]){ A, c, c_sym(s), r[0] }, 4);
+}
+
+static cx periodic(cx rel, cx f, int s, int kind, cx per, bool *all)
+{
+    enum { STEPS = 4000 };
+    double P = cas_eval(per, NULL), hi = 2 * P, h = hi / STEPS, x[MAXC + 2];
+    if(!(P > 0) || !isfinite(P)) return 0;
+    int n = 0;
+    double a = 0, fa = val(f, s, 0);
+    for(int i = 1; i <= STEPS && n < MAXC; i++) {
+        double b = i == STEPS ? hi : h * i, fb = val(f, s, b);
+        if(fa == 0 && i > 1) x[n++] = a;
+        else if(fa * fb < 0) {
+            double l = a, r = b, fl = fa;
+            for(int k = 0; k < 80; k++) {
+                double m = (l + r) / 2, fm = val(f, s, m);
+                if((fm < 0) == (fl < 0)) l = m, fl = fm; else r = m;
+            }
+            x[n++] = (l + r) / 2;
+        }
+        a = b; fa = fb;
+    }
+    cx crit[MAXC], shown[MAXC];
+    for(int i = 0; i < n; i++) {
+        char t[24];
+        crit[i] = c_flt(x[i]);
+        snprintf(t, sizeof t, "%.5g", x[i]);          /* the answer's ends to 5 s.f.: a whole piece fits a row */
+        shown[i] = c_flt(atof(t));
+    }
+    cas_work("Equation:", dec_typed(c_rel(R_EQ, c_arg(rel, 0), c_arg(rel, 1))));
+    cas_work("Repeats every", per);
+    cas_work(n == 1 ? "Root:" : "Roots:", c_list(crit, n));
+    cx out[MAXC + 1], ends[MAXC + 2];
+    int no = 0, nl = 0;
+    for(int k = 0; k <= n; k++) {
+        double lo = k ? x[k - 1] : 0, up = k < n ? x[k] : hi;
+        bool in = holds(kind, val(f, s, (lo + up) / 2));
+        cx L = k ? crit[k - 1] : c_int(0), U = k < n ? crit[k] : cas_simplify(c_mul(c_int(2), per));
+        cx piece = c_rel(k < n ? R_LT : R_LE, c_rel(k ? R_LT : R_LE, L, c_sym(s)), U);
+        cas_work(in ? "Holds:" : "Fails:", piece);
+        if(in) out[no++] = c_rel(k < n ? R_LT : R_LE, c_rel(k ? R_LT : R_LE, k ? shown[k - 1] : L, c_sym(s)), k < n ? shown[k] : U);
+        if(in && k && k < n && !nl) { ends[0] = U; ends[1] = L; nl = 1; }
+    }
+    if(nl) {
+        double len = cas_eval(ends[0], NULL) - cas_eval(ends[1], NULL);
+        char t[24];
+        cx lc = c_flt(len);
+        cas_work_text("", "Lasts \x06" "0 - \x06" "1 = \x06" "2", (cx[]){ ends[0], ends[1], lc }, 3);
+        snprintf(t, sizeof t, "%.10g", len);
+        snprintf(cas_ineq_note, sizeof cas_ineq_note, "Each lasts %s", t);
+    }
+    *all = false;
+    return c_list(out, no);
+}
+
 cx cas_solve_ineq(cx rel, int s, bool *all)
 {
+    cas_ineq_note[0] = 0;
     int kind = c_kind(rel);
     cx f = c_sub(c_arg(rel, 0), c_arg(rel, 1)), nu, de;
     split(cas_together(f), &nu, &de);
@@ -103,6 +230,16 @@ cx cas_solve_ineq(cx rel, int s, bool *all)
     /* CQ1: the unknown inside sin/cos/tan: one turn from 0, as solve( does for the equation */
     bool turn = cas_has_trig(f, s);
     for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) turn = false;
+    if(turn) {
+        double k = 0;
+        cx kc = 0;
+        int e0 = cas_error;
+        if(trig_ks(f, s, &k, &kc) && kc && !cas_error) {
+            cx per = cas_simplify(c_div(c_mul(c_int(2), cas_trig_half()), cas_eval(kc, NULL) > 0 ? kc : c_neg(kc)));
+            if(per && !cas_error) return periodic(rel, f, s, kind, per, all);
+        }
+        cas_error = e0;
+    }
     int e1 = cas_error;
     cx nz = cas_drop_never0(nu, s);                /* UX3: e^x(x-1): only x-1 gives critical values */
     if(cas_error || !nz) { cas_error = e1; nz = nu; }
@@ -152,6 +289,7 @@ cx cas_solve_ineq(cx rel, int s, bool *all)
     }
     if(turn) cas_work("One turn:", c_rel(R_LE, c_rel(R_LE, c_int(0), c_sym(s)), c_mul(c_int(2), cas_trig_half())));
     cas_work("Critical values:", c_list(crit, n));
+    if(!turn) abs_line(f, s, crit, top, n);       /* NOV4FIX2 */
     for(int k = 0; k <= n; k++) {
         if(turn && (k == 0 || k == n)) continue;
         if(outside[k]) continue;

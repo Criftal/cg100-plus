@@ -8,7 +8,7 @@
    only touches; newton( Working: the general step x(n+1) = x(n) - f/f' with f and f' put in, as one fraction,
    = (4x(n)^3+3)/(6x(n)^2-4); fixedpt( Working: x(n+1) = g(x(n)), each value from the one before.
 2. Key scripts from HOME as a student types them (SIM_TEXTLOG for the words drawn; frame hashes in
-   pfix3test_frames.txt, PNGs in tests/pfix3_frames/): Calculate: search AREA > integrate(4x sin 2x, x, 0, pi)
+   pfix3test_frames.txt, PNGs in tests/pfix3_frames/): Calculate: search AREA > (NOV3FIX3) Equation > Area, 4x sin 2x, 0 to pi, x-axis
    (Q14), FORMAT, TOOLS > Show Working; Casio's integral template (+ on: the area line, FORMAT, Working;
    + off: Casio's value alone); TOOLS > Integration Methods > By Parts / By Substitution with limits;
    Graph&Table > Graph Solve > integral dx (+ on: where it crosses, Area = part + part = total; + off: Casio's);
@@ -99,7 +99,8 @@ word = lambda w: ' '.join(LETTER[c] for c in w)
 D = lambda n: 'DOWN ' * n
 CALC, EQ, GT = 'HOME 1 ', 'HOME 2 ', 'HOME 5 '
 F14 = '4 XTT SIN 2 XTT RPAR '                                                  # 4x sin(2x)
-TYPED = CALC + 'SHIFT CATALOG ' + word('AREA') + ' DOWN EXE ' + F14 + 'COMMA XTT COMMA 0 COMMA SHIFT 7 EXE '   # Q14 the paper's way
+# NOV3FIX3: "area" opens Equation > Area (Curve, From, To, Line: x-axis): the area lines are its Working, under the answer
+TYPED = CALC + 'SHIFT CATALOG ' + word('AREA') + ' EXE ' + F14 + 'EXE 0 EXE SHIFT 7 EXE EXE EXE EXE '   # Q14 the paper's way
 TPL = CALC + 'CATALOG 2 3 ' + F14 + 'RIGHT 0 RIGHT SHIFT 7 EXE '              # the integral template, 0 to pi
 TI = CALC + 'TOOLS DOWN DOWN DOWN DOWN DOWN EXE '                              # Calculate > TOOLS > Integration Methods
 PARTS = TI + 'DOWN EXE ' + F14 + 'EXE DOWN 0 EXE SHIFT 7 EXE '               # By Parts, u empty, From 0 To pi
@@ -107,46 +108,52 @@ SUBS = TI + 'EXE 2 XTT LPAR XTT SQUARE MINUS 1 RPAR POW 3 RIGHT EXE XTT SQUARE M
 GS = GT + F14 + 'EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE SHIFT 7 EXE '         # Graph Solve > integral dx, 0 to pi
 GS2 = GT + 'XTT SQUARE MINUS 1 EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE 3 EXE '
 NUM = EQ + D(6) + 'EXE '                                                       # Equation > Numerical Methods
-NR = NUM + 'DOWN EXE 2 XTT POW 3 RIGHT MINUS 4 XTT MINUS 3 EXE 3 EXE 3 EXE '  # f, x=3, Steps=3 (Q15)
-X0 = 'OK UP EXE '    # UX8: OK opens a choice (EXE moves on)                                                             # Start as: x0 (picked from the list)
-FP = NUM + 'DOWN DOWN EXE 2 PLUS FRAC 1 DOWN XTT RIGHT EXE 1 EXE 3 EXE '      # g = 2+1/x, x=1, Steps=3
+# NOV1FIX2: Start as comes after f(x) and EXE opens its list (x0 first, the default), so it is picked before the value
+NRF = NUM + 'DOWN EXE 2 XTT POW 3 RIGHT MINUS 4 XTT MINUS 3 EXE '               # f (Q15), on Start as
+X0 = 'EXE EXE '         # Start as: x0 (EXE opens the list, EXE picks the lit x0)
+X1 = 'EXE DOWN EXE '    # Start as: x1
+NR = NRF + 'DOWN 3 EXE 3 EXE '                                                  # x0=3, Steps=3 (Start as left as it is)
+FPF = NUM + 'DOWN DOWN EXE 2 PLUS FRAC 1 DOWN XTT RIGHT EXE '                    # g = 2+1/x, on Start as
+FP = FPF + 'DOWN 1 EXE 3 EXE '
 AREA_TXT = 'Area (crosses at %s/2) = 4%s' % (PI, PI)
 AREA_DEC = 'Area (crosses at 1.570796327) = 12.56637061'
 SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
-    ('Q14 integrate typed: Casio value, the area line', TYPED, False, 'deg', None, [AREA_TXT], ['ERROR']),
-    ('Q14 integrate typed, FORMAT: decimals', TYPED + 'FORMAT', False, 'deg', None, [AREA_DEC], []),
-    ('Q14 integrate typed, Working: the area lines', TYPED + 'TOOLS 5 ' + D(9), False, 'deg', None,
+    ('Q14 "area" search, Area: 4pi, the area', TYPED, False, 'deg', None, ['Area=', 'Take out 4', 'By parts: u=' + X], ['ERROR']),     # (the value is maths: the frame holds 4pi)
+    ('Q14 "area" search, Area, FORMAT: decimals', TYPED + 'FORMAT', False, 'deg', None, ['Area=', 'Take out 4'], ['ERROR']),     # (the frame holds 12.56637061)
+    ('Q14 "area" search, Area, Working: the area lines', TYPED + 'TOOLS EXE ' + D(12), False, 'deg', None,
      ['Crosses the x-axis at x =', '[F(x)] from 0 to', 'Area = %s + |%s3%s| = 4%s' % (PI, '-', PI, PI)], []),
-    ('Q14 integral template: the area line', TPL, False, 'deg', None, [AREA_TXT], []),
-    ('Q14 integral template rad', TPL, False, 'rad', None, [AREA_TXT], []),
-    ('Q14 integral template, FORMAT: decimals', TPL + 'FORMAT', False, 'deg', None, [AREA_DEC], [AREA_TXT]),
-    ('Q14 integral template, FORMAT twice: exact again', TPL + 'FORMAT FORMAT', False, 'deg', None, [AREA_TXT], []),
-    ('Q14 integral template, Working', TPL + 'TOOLS 5 ' + D(9), False, 'deg', None, ['Area = %s + |-3%s| = 4%s' % (PI, PI, PI)], []),
+    # NOV1FIX3: the template typed from the Catalog asks for the integral, not the area: no area lines (nov1 Q8)
+    ('Q14 integral template: no area line (not asked)', TPL, False, 'deg', None, ['TOOLS: Working'], [AREA_TXT]),
+    ('Q14 integral template rad: no area line', TPL, False, 'rad', None, ['TOOLS: Working'], [AREA_TXT]),
+    ('Q14 integral template, FORMAT: decimals, no area', TPL + 'FORMAT', False, 'deg', None, [], [AREA_DEC, AREA_TXT]),
+    ('Q14 integral template, FORMAT twice: no area', TPL + 'FORMAT FORMAT', False, 'deg', None, [], [AREA_TXT]),
+    ('Q14 integral template, Working: the limits, no area', TPL + 'TOOLS 5 ' + D(10), False, 'deg', None, ['F(b)-F(a)='], ['Area = ', 'Crosses']),
     ('integral template + off: Casio only', TPL, True, 'deg', None, [], ['Area', 'Crosses']),
     ('integral template, no crossing: no area line', CALC + 'CATALOG 2 3 XTT SQUARE RIGHT 0 RIGHT 1 EXE', False, 'deg', None, [], ['Area', 'Crosses']),
-    ('Q14 By Parts with limits: the area line', PARTS + 'NEXTTAB', False, 'deg', None, ['Integral=', AREA_TXT], []),
-    ('Q14 By Parts working: the area lines', PARTS + 'NEXTTAB TOOLS EXE PGDOWN ' + D(8), False, 'deg', None,
-     ['Crosses the x-axis at x =', 'Area = %s + |-3%s| = 4%s' % (PI, PI, PI)], []),
-    ('By Substitution with limits: the area line', SUBS + 'NEXTTAB', False, 'deg', None, ['Area (crosses at 1) = 41/2'], []),
+    # NOV1FIX3: the Integration Methods screens give the integral asked for; the area only after an "area" search
+    ('Q14 By Parts with limits: no area line', PARTS + 'NEXTTAB', False, 'deg', None, ['Integral='], [AREA_TXT]),
+    ('Q14 By Parts working: no area lines', PARTS + 'NEXTTAB TOOLS EXE PGDOWN ' + D(8), False, 'deg', None,
+     [], ['Crosses the x-axis at x =', 'Area = ']),
+    ('By Substitution with limits: no area line', SUBS + 'NEXTTAB', False, 'deg', None, ['Integral='], ['Area (crosses at 1) = 41/2']),
     ('Q14 Graph Solve integral dx: both parts, the area', GS, False, 'rad', 'gt',
      ['LOWER=0', 'UPPER=3.141592654', 'Crosses at x=1.570796327', 'Area=3.1415926+9.4247779=12.56637'], []),
     ('Q14 Graph Solve integral dx deg', GS, False, 'deg', 'gt', ['Crosses at x=1.570796327', 'Area=3.1415926+9.4247779=12.56637', 'x in radians'], []),
     ('Graph Solve integral dx x^2-1, 0 to 3', GS2, False, 'deg', 'gt', ['Crosses at x=1', 'Area=0.66666666+6.6666666=7.3333333'], []),
     ('Graph Solve integral dx + off: Casio only', GS2, True, 'deg', 'gt', ['LOWER=0', 'UPPER=3'], ['Area', 'Crosses']),
     ('Graph Solve integral dx, no crossing', GT + 'XTT SQUARE EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE 1 EXE', False, 'deg', 'gt', ['LOWER=0'], ['Area', 'Crosses']),
-    ('Q15 Newton-Raphson setup: Start as row', NR, False, 'deg', 'equation', ['Newton-Raphson', 'f(x)=', 'x%s' % S1, 'Steps=', 'Start as:'], []),
-    ('Q15 Newton-Raphson, Start as picked: x0', NR + X0, False, 'deg', 'equation', ['x%s' % S0, 'Start as:'], []),
-    ('Q15c Newton-Raphson from x0: x3 = 1.709452022', NR + X0 + 'NEXTTAB', False, 'deg', 'equation',
+    ('Q15 Newton-Raphson setup: Start as row', NR, False, 'deg', 'equation', ['Newton-Raphson', 'f(x)=', 'Start as:', 'x%s' % S0, 'Steps='], ['x%s' % S1]),
+    ('Q15 Newton-Raphson, Start as picked: x0', NRF + X0, False, 'deg', 'equation', ['x%s' % S0, 'Start as:'], ['x%s' % S1]),
+    ('Q15c Newton-Raphson from x0: x3 = 1.709452022', NRF + X0 + '3 EXE 3 EXE NEXTTAB', False, 'deg', 'equation',
      ['x%s' % S0, 'x%s' % S1, 'x%s' % S2, 'x%s' % S3], ['x\xe74']),        # (the values are drawn as maths: the frame)
-    ('Newton-Raphson from x1 (default): x4 = 1.709452022', NR + 'NEXTTAB', False, 'deg', 'equation', ['x%s' % S1, 'x\xe74'], ['x%s' % S0]),
-    ('Q15b Newton-Raphson working: the formula as one fraction', NR + X0 + 'NEXTTAB TOOLS EXE ' + D(4), False, 'deg', 'equation',
+    ('Newton-Raphson from x1 (picked): x4 = 1.709452022', NRF + X1 + '3 EXE 3 EXE NEXTTAB', False, 'deg', 'equation', ['x%s' % S1, 'x\xe74'], ['x%s' % S0]),
+    ('Q15b Newton-Raphson working: the formula as one fraction', NRF + X0 + '3 EXE 3 EXE NEXTTAB TOOLS EXE ' + D(4), False, 'deg', 'equation',
      [XN1 + ' = ' + XN + ' -', '= '], []),
-    ('Q15b Newton-Raphson working: the numbers from x0', NR + X0 + 'NEXTTAB TOOLS EXE ' + D(9), False, 'deg', 'equation',
+    ('Q15b Newton-Raphson working: the numbers from x0', NRF + X0 + '3 EXE 3 EXE NEXTTAB TOOLS EXE ' + D(9), False, 'deg', 'equation',
      ['x%s = 3 - ' % S1, '= 2.22'], []),
-    ('Newton-Raphson descriptions', NUM + 'DOWN EXE TOOLS EXE', False, 'deg', 'equation', ['The first value (named as'], []),
-    ('Fixed-Point from x0: rows and Working', FP + X0 + 'NEXTTAB TOOLS EXE', False, 'deg', 'equation',
+    ('Newton-Raphson descriptions', NUM + 'DOWN EXE TOOLS EXE', False, 'deg', 'equation', ['Start as: what the question'], []),   # NOV1FIX2: Start as is described second
+    ('Fixed-Point from x0: rows and Working', FPF + X0 + '1 EXE 3 EXE NEXTTAB TOOLS EXE', False, 'deg', 'equation',
      ['Iterate:', 'x%s = g(1) = 3' % S1], []),
-    ('Fixed-Point from x1 (default)', FP + 'NEXTTAB', False, 'deg', 'equation', ['x%s' % S1, 'x\xe74', 'converges'], ['x%s' % S0]),
+    ('Fixed-Point from x1 (picked)', FPF + X1 + '1 EXE 3 EXE NEXTTAB', False, 'deg', 'equation', ['x%s' % S1, 'x\xe74', 'converges'], ['x%s' % S0]),
     ('Sign Change keeps its sentence', NUM + 'EXE XTT POW 3 RIGHT MINUS 2 XTT MINUS 5 EXE 2 EXE 3 EXE NEXTTAB', False, 'deg', 'equation', ['Sign Change'], []),
 ]
 exp = {}

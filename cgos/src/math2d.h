@@ -93,6 +93,20 @@ void m2_clip_x(int x0, int x1);
 void m2_clip_get(int *y0, int *y1, int *x0, int *x1);      /* PERF2: the clips now (to put them back) */
 /* Set by m2_draw: the x at which it drew the cursor */
 extern int m2_cursor_x;
+/* INP2: the one cursor blink every input line shares. draw_cursor keeps the box
+   of the cursor it last drew, with the pixels under it and of it. The key wait
+   (keywait.c; the sim's BLINK key) turns it off and on every 0.5 s while it is
+   still on the screen and no key has come since it was drawn. A key shows it
+   again; a popup drops it (nothing blinks behind a popup or on a screen that
+   drew no cursor). */
+#define M2_BLINK_PX 2600
+typedef struct { int x0, y0, w, h; unsigned gen; bool off; uint16_t under[M2_BLINK_PX], bar[M2_BLINK_PX]; } m2_blink_t;
+extern m2_blink_t m2_blink;             /* w == 0: no cursor to blink */
+extern bool m2_cursor_off;              /* the cursor's place is worked out (m2_cursor_x) but nothing is drawn */
+bool m2_blink_live(void);               /* a cursor drawn since the last key, still on the screen */
+void m2_blink_set(bool off);            /* hide (off) or show it, and send the box to the display */
+void m2_blink_key(void);                /* a key goes to the app: the cursor is shown again */
+void m2_blink_drop(void);
 /* ARR1: INS (SHIFT DEL) is armed in Calculate for the next key (Math input, OS 02.20): the
    cursor before an item is drawn as a bar with an arrow IN PLACE of that item (on an empty
    line too; at the end of a line it stays a bar). Only Calculate sets it, for one key. */
@@ -110,6 +124,9 @@ void m2_to_ascii(expr_t const *e, char *out, int size);
 /* One-line Casio text (labels): x² as a superscript digit, templates linear */
 void m2_to_linear(expr_t const *e, char *out, int size);
 void m2_set_small(expr_t *e);                   /* UX4: all of it in the small size */
+/* NOV0FIX1: set while a CG+ setup field drawn wholly small is measured or drawn: its own
+   fractions sit with the bar at the middle of the line (not an exponent's, as Casio) */
+extern bool m2_small_mid;
 char const *m2_token_text(uint16_t code);        /* a token's letters (sin( ...) */
 /* HIST1: the cursor for offset off of m2_to_ascii's text (where the evaluator stopped at an
    error), placed as OS 02.20 places it. False when the text is not e's own (rewritten by fn_prep). */

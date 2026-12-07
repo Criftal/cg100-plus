@@ -3,6 +3,8 @@
 #include "tlb/tlb.h"
 
 #include <gint/clock.h>
+#include <gint/cpu.h>
+#include <gint/drivers/r61524.h>
 #include <gint/hardware.h>
 #include <gint/kmalloc.h>
 #include <gint/timer.h>
@@ -18,6 +20,7 @@ extern int gint_cg100_get_CASIOWIN_API(void);
 static char g_os[11];
 static volatile uint32_t g_ms;
 static int g_timer = -1;
+static volatile int g_tick = TICK_MS;   /* BAT1: ms per tick now (cg_tick_ms) */
 static volatile bool g_chord_on = true;
 static volatile int g_chord_ms;
 static volatile bool g_abort_armed;
@@ -74,18 +77,18 @@ uint32_t cg_image_size(void)
     return end - 0x00300000u;
 }
 
-/* 250 Hz. Also watches the kill chord, so it works inside an endless loop:
+/* 250 Hz unless cg_tick_ms() changed it. Also watches the kill chord, so it works inside an endless loop:
    SHIFT (0x71) + 7 (0x41) + 3 (0x23) + AC (0x07), read from the raw matrix. */
 static int tick(void)
 {
-    g_ms += TICK_MS;
+    g_ms += g_tick;
 
     bool chord = g_chord_on
         && (KEYSC[3] & 0x4000)    /* row 7, column 6: SHIFT */
         && (KEYSC[2] & 0x0040)    /* row 4, column 6: 7 */
         && (KEYSC[1] & 0x0010)    /* row 2, column 4: 3 */
         && (KEYSC[0] & 0x0001);   /* row 0, column 0: AC */
-    g_chord_ms = chord ? g_chord_ms + TICK_MS : 0;
+    g_chord_ms = chord ? g_chord_ms + g_tick : 0;
     if(g_chord_ms >= 2000 && g_abort_armed) {
         g_abort_armed = false;
         abort();   /* gint runs the destructors, then returns to MPM */
@@ -107,6 +110,53 @@ void cg_sleep_ms(int ms)
 {
     if(ms > 0)
         sleep_us((uint64_t)ms * 1000);
+}
+
+/* BAT1: the clock's timer at ms per tick */
+static void clock_start(int ms)
+{
+    g_tick = ms;
+    g_timer = timer_configure(TIMER_ANY, (uint64_t)ms * 1000, GINT_CALL(tick));
+    if(g_timer >= 0)
+        timer_start(g_timer);
+}
+
+void cg_tick_ms(int ms)
+{
+    if(ms <= 0)
+        ms = TICK_MS;
+    if(g_timer < 0 || ms == g_tick)
+        return;
+    timer_stop(g_timer);
+    g_timer = -1;
+    clock_start(ms);
+}
+
+void cg_remote_idle(void);
+
+/* BAT1: asleep until the next tick. sleep() also ends on any other
+   interrupt (USB, DMA), so it goes back to sleep until the clock has moved. */
+void cg_idle(void)
+{
+    cg_remote_idle();
+    uint32_t t = g_ms;
+    if(g_timer < 0) {
+        sleep_us((uint64_t)g_tick * 1000);
+        return;
+    }
+    while(g_ms == t)
+        sleep();
+}
+
+void cg_update_rect(int x0, int y0, int x1, int y1)
+{
+    if(x0 < 0) x0 = 0;
+    if(y0 < 0) y0 = 0;
+    if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
+    if(y1 > DHEIGHT - 1) y1 = DHEIGHT - 1;
+    if(x1 < x0 || y1 < y0)
+        return;
+    r61524_display_rect(gint_vram, x0, x1, y0, y1);
 }
 
 size_t cg_ram_free(void)
@@ -154,10 +204,21 @@ bool cg_init(void)
     trace(3, "starting the clock");
 
     g_ms = 0;
-    g_timer = timer_configure(TIMER_ANY, TICK_MS * 1000, GINT_CALL(tick));
-    if(g_timer >= 0) {
-        g_abort_armed = true;
-        timer_start(g_timer);
+    g_abort_armed = true;
+    clock_start(TICK_MS);
+    if(g_timer < 0)
+        g_abort_armed = false;
+
+    /* BAT1: gint's own keyboard driver scans the keys 128 times a second
+       for getkey(), which add-ins on this base never use (keys.c reads the
+       chip itself, the kill chord is watched above). Its timer woke the CPU
+       128 times a second for nothing: stop it. */
+    {
+        extern int16_t keysc_tid;
+        if(keysc_tid >= 0) {
+            timer_stop(keysc_tid);
+            keysc_tid = -1;
+        }
     }
 
     /* The remote link (screenshots and key presses from the laptop). Skipped

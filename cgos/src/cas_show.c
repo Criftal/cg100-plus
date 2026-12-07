@@ -121,6 +121,7 @@ static void put_sym(int s)
     else str(names[s - 26]);
 }
 bool cas_show_lower;
+bool cas_show_asis;                     /* NOV0FIX3 (cas.h) */
 bool cas_show_posfirst;                 /* PFIX1: Show That's Working: a sum leads with a positive term (21-θ, not -θ+21) */
 bool cas_show_work;                     /* PFIX1: a Working row: a fraction's bottom leads with a positive term, -60/(r²-r) is 60/(r-r²) */
 static bool in_den;                     /* PFIX1: showing a fraction's bottom (cas_show_work) */
@@ -237,7 +238,7 @@ static bool plain_base(cx b)
 static void put_pow(cx b, cx e)
 {
     int64_t p, q, bp, bq;
-    if(c_rational(e, &p, &q) && p > 0 && q > 1) {
+    if(c_rational(e, &p, &q) && p > 0 && q > 1 && !(cas_show_asis && c_type(b) == C_NUM)) {
         /* a root; a number under it takes the power inside: 2^(2/3) is the cube root of 4 */
         cx inside = b;
         bool whole = false;
@@ -301,6 +302,9 @@ static void put_product(int64_t k, cx *f, int n)
 {
     int64_t p, q, bp, bq;
     if(k != 1 || n == 0) put_int(k);
+    if(cas_show_asis && k != 1)                 /* NOV0FIX3: 2×9^(5/2), not 29^(5/2) */
+        for(int i = 0; i < n; i++)
+            if(c_type(f[i]) == C_POW && c_type(c_arg(f[i], 0)) == C_NUM) { str("\xa9"); break; }
     /* square roots of numbers: one root of their product */
     int64_t rad = 1;
     for(int i = 0; i < n; i++)
@@ -409,8 +413,11 @@ static void put_signed_term(cx t, bool first)
     put_term(p, q, f, n);
 }
 
+bool cas_show_kfirst;               /* NOV1FIX3: the next sum shown has its constant first (7+√17cos(t+α)) */
 static void put_sum(cx a)
 {
+    bool kfirst = cas_show_kfirst;
+    cas_show_kfirst = false;
     if(!ln_busy) {
         cx j = ln_joined(a);
         if(j) { ln_busy = true; show(j); ln_busy = false; ln_p = 0; return; }
@@ -423,6 +430,7 @@ static void put_sum(cx a)
         key[i] = (s >= 0) ? -degree(t[i], s) : (c_type(t[i]) == C_NUM ? -1 : !c_free_of(t[i], S_I) ? 1 : 0);   /* UX9: sqrt3+i, not i+sqrt3 */
         if(s >= 0 && c_free_of(t[i], s)) key[i] = 1000 + (c_type(t[i]) == C_NUM ? 1 : 0);   /* constants last */
         if(cas_show_ascending && s >= 0) key[i] = c_free_of(t[i], s) ? -1000 : degree(t[i], s);   /* series: 1+3x+3x^2 */
+        if(kfirst && s >= 0 && c_free_of(t[i], s)) key[i] = -1000;
         int sg;
         int64_t p_, q_;
         cx f_[24];
@@ -470,7 +478,7 @@ static void put_sum(cx a)
                 if(sg > 0) { cx tt = t[i]; memmove(t + 1, t, i * sizeof *t); t[0] = tt; break; }
             }
     }
-    if(s < 0) {
+    if(s < 0 && !cas_show_asis) {
         /* numbers only: one fraction over the common denominator */
         int64_t D = 1, p, q;
         int sign;

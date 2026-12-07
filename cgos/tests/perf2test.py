@@ -75,8 +75,9 @@ SCREENS = [
 HAS = [('isect two graphs: first', 'INTSECT'), ('isect three graphs asks', 'Select first graph'),
        ('isect three graphs second', 'Select second graph')]
 LACKS = [('isect two graphs: first', 'Select first graph'), ('isect two graphs: first', 'Select second graph')]
-SAME = [('solver x2=9 whole', 'solver x2=9 + off'), ('SolveN x2+x-1 exact', 'SolveN x2+x-1 FORMAT FORMAT')]
-DIFF = [('solver x2=2 exact', 'solver x2=2 + off'), ('SolveN x2+x-1 exact', 'SolveN x2+x-1 + off'),
+# NOV0FIX3: + on, x^2=9 also says "Other roots: x=-3" under Rgt (no exact row for the whole root 3)
+SAME = [('SolveN x2+x-1 exact', 'SolveN x2+x-1 FORMAT FORMAT')]
+DIFF = [('solver x2=9 whole', 'solver x2=9 + off'), ('solver x2=2 exact', 'solver x2=2 + off'), ('SolveN x2+x-1 exact', 'SolveN x2+x-1 + off'),
         ('SolveN x2+x-1 exact', 'SolveN x2+x-1 FORMAT'), ('trig solve long typed', 'trig solve long to the start'),
         ('isect two graphs: first', 'isect two graphs + off')]       # (+ off: no exact row; no picking either, as the OS)
 

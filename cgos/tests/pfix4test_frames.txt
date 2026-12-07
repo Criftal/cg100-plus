@@ -1,24 +1,24 @@
-Q11 statpts typed: min and max (was No Stationary Points) bdbd2f859a9e445e
+Q11 statpts typed: min and max (was No Stationary Points) c785054dc3b020c2
 Q11 statpts + off: search is + on only, typed the same 7755a7e7b502651e
 Q11 statpts Working page 1: term by term 2c6a5e73485d6cfa
 Q11 statpts Working page 2: dy/dx = 0, y = 4/x e47272f0c45f54c1
 Q11 statpts Working page 3: into the curve, x^4 = 64, sqrt 8 cfd41b2efc9c931c
 Q11 statpts Working page 4: the nature 48185d8e0606a773
-Q11a implicit Working: term by term af3bfdbec2ffd9d0
-Q11b Simultaneous (Curves) result: Other form sqrt 8 6b0a3613ccd7c78a
+Q11a implicit Working: term by term 39d50199a23ec4ff
+Q11b Simultaneous (Curves) result: Other form sqrt 8 6afa27e94366540f
 Q11b Simultaneous (Curves) Working 0ee281304ac7ae01
-Q13b Param dy/dx At T=0: the point and Tangent 688db6faba09cd47
-Q13b Param dy/dx At T=0: Normal ae5914372cd51552
+Q13b Param dy/dx At T=0: the point and Tangent 97b3273175804912
+Q13b Param dy/dx At T=0: Normal 7a8af57fe205e711
 Q13b Sketch Tangent on the Param graph: on T, the equation e189620d89baf8ea
 Q13b Sketch Normal on the Param graph 52c5b248ec221283
 Sketch Tangent on the Param graph, T=0.25 typed 8bfa7c4ffdd16cde
 Sketch Tangent on the Param graph, + off: nothing (as before) a0971686e8c7668e
 Sketch Tangent on y=x^2, X=1 typed: y=2x-1 636d46c750f497d4
 Sketch Tangent on y=x^2, + off: no equation 250da15b1c90527d
-Q13c Cartesian setup: For T from, to rows 95a49d6ff947d6df
-Q13c Cartesian with the range: positive root, why 18cc0cca7eec9ad5
-Q13c Cartesian with the range: the range line 2c4e82cf4098ca84
-Cartesian with no range: says the range decides 85de6b0ff1e6b4ee
+Q13c Cartesian setup: For T from, to rows d6b91398152c1107
+Q13c Cartesian with the range: positive root, why 30c4b1ba7ad23f02
+Q13c Cartesian with the range: the range line 23524f79b16a83fc
+Cartesian with no range: says the range decides c1c30070dbddf5cd
 Cartesian one end only: asks for both 4c36ac92d44c565b
 Q2 Recursion Behaviour: convergent to 0, oscillating c59391b3d4f0b51d
 Recursion Behaviour u+2: divergent, increasing c3c99d0e941dbcb0
@@ -26,19 +26,19 @@ Recursion Behaviour -u from 1: periodic 2 b4169f15e6411b0b
 Recursion Behaviour 0.5u+1 from 0: convergent to 2, increasing 22fac38a6859c644
 Recursion Behaviour 1-0.5u from 0: convergent to 2/3, oscillating 2fb502e16d43753e
 Recursion TOOLS + off: no Behaviour c81acfea34740506
-Q3 logcombine typed: log_3 2 a003ca170763365e
-Q3 simplify typed: log_3 2 e16df1f2eea91fe5
-d/dx template at x=1: the tangent row 187161b88dfeee71
+Q3 logcombine typed: log_3 2 051751ec92106b35
+Q3 simplify typed: log_3 2 fa5788fbfcb82720
+d/dx template at x=1: the tangent row f6969ddfe774c5ef
 d/dx template: Working with tangent and normal a3bf56b3d526c096
 d/dx template + off: Casio only 3284f430c46fd79d
-search ARITH: Arithmetic Series first 80c363a0aaa5ae93
-search ARITH EXE: the form opens 0e06f0b0be94cc19
-search GEOM: Geometric Series first c2014fe7e1127185
+search ARITH: Arithmetic Series first 9e4a8e3488e89a35
+search ARITH EXE: the form opens e973483075f9968d
+search GEOM: Geometric Series first f1ef7ea8363fd8ee
 search SMALL EXE: Small Angles opens 2a4ad4b98079f7e7
-search TANGENT: where the screens are 5f9b88ea4c1a90b5
-search TANGENT EXE: the route 1886cdb4c0e4b525
-search COT: the hint f6d28cc4e925e594
-search COT EXE: types 1/tan( 31f2939a1c254fe2
-search SEC: the hint 88f5e72444907054
-search CLOSEST: what exists 7414118ff3e5dfa1
+search TANGENT: where the screens are d556b0a9201de8e4
+search TANGENT EXE: the route 1d6b64caf59c5d61
+search COT: the entry d8c73df7cb7ad9d9
+search COT EXE: types cot( 309a8a641793b0b3
+search SEC: the entry 886e88463745b363
+search CLOSEST: what exists 663ba5c14e6684c8
 search COMPOS: compose() still first 1fa61beb4cb5406d

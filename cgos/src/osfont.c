@@ -18,6 +18,7 @@
 #include "cost.h"
 #include <gint/display.h>
 #include <stddef.h>
+#include <string.h>
 
 typedef struct { uint32_t data, index; uint8_t rows; } propfont_t;
 
@@ -53,10 +54,27 @@ static propfont_t const *page_of(unsigned char lead)
 
 #ifdef M2_HOST
 extern uint8_t const *m2_os;      /* simulator: the OS image, file offset = address - 0x80000000 */
-static inline uint8_t rd8(uint32_t a) { return m2_os[a - 0x80000000u]; }
+#define OS_AT(a) (m2_os + ((a) - 0x80000000u))
 #else
-static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)a; }
+#define OS_AT(a) ((uint8_t const *)(a))
 #endif
+
+/* OS 02.00 (model 875; Critor's Graph Math+, 6 Dec: big text was garbage).
+   Checked byte for byte against os-2.00-cu-875.bin: the font block
+   0x8049b184-0x804be000 (math cells, math2d's small cells, the proportional
+   fonts) is 472056 bytes lower, the string block 0x801a1e00-0x801a6000
+   (catalog.c, dist.c) 366584 lower. Any other version: as 02.20. */
+static int rom_ver = -1;          /* 0: 02.20 addresses, 1: 02.00 */
+uint32_t os_rom(uint32_t a)
+{
+    if(rom_ver < 0) rom_ver = !memcmp(OS_AT(0x80020020u), "02.00.0000", 10);
+    if(!rom_ver) return a;
+    if(a >= 0x8049b184u && a < 0x804be000u) return a - 472056u;
+    if(a >= 0x801a1e00u && a < 0x801a6000u) return a - 366584u;
+    return a;
+}
+
+static inline uint8_t rd8(uint32_t a) { return *OS_AT(os_rom(a)); }
 
 static void plot(int x, int y, uint16_t color)
 {

@@ -14,6 +14,11 @@ typedef enum {
     OSF_MATH,     /* Calculate's input and results: fixed 18 px advance, 24 rows */
 } osfont_t;
 
+/* The fonts and strings above are read at their OS 02.20 addresses. OS 02.00
+   (model 875, old display) has the same bytes lower in flash: os_rom() maps a
+   02.20 address to this OS's (osfont.c). */
+uint32_t os_rom(uint32_t a);
+
 /* Draw str (ASCII) with its top-left corner at (x, y). Returns the x after it. */
 int os_text(int x, int y, osfont_t font, uint16_t color, char const *str);
 int os_text_width(osfont_t font, char const *str);

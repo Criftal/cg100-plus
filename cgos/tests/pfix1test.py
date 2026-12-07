@@ -51,12 +51,13 @@ Q8LINES = ['Small angles: sin(5%s) %s 5%s, cos(2%s) %s 1-((2%s)%s)/(2), tan(%s) 
            'Cancel: (1+(3*x))', ' y %s 3%s+1' % (AP, X)]
 LN21 = '(21-%s)' % TH
 CAS = [  # (name, command, angle, vanilla, must contain, must not contain)
-    ('smallangle Q8 (AQA 7357/1 Jun25 Q8)', 'smallangle(%s)' % Q8, 'deg', False, Q8LINES + ['note: ' + NOTE], []),
+    # NOV1FIX3: no "Calculus: x in radians" under Small Angles (nov1: an unasked line)
+    ('smallangle Q8 (AQA 7357/1 Jun25 Q8)', 'smallangle(%s)' % Q8, 'deg', False, Q8LINES, [NOTE]),
     ('smallangle Q8 Rad: no note', 'smallangle(%s)' % Q8, 'rad', False, Q8LINES, [NOTE]),
     ('smallangle Q8 + off: no note', 'smallangle(%s)' % Q8, 'deg', True, Q8LINES, [NOTE]),
     ('smallangle not a polynomial: first and second order', 'smallangle(cos(x)/(1+sin(x)))', 'deg', False,
      ['Small angles: cos(%s) %s 1-(%s%s)/(2), sin(%s) %s %s' % (X, AP, X, SQ, X, AP, X), 'Substitute: (1-(%s%s)/(2))/(1+%s)' % (X, SQ, X),
-      'To first order: y %s ' % AP, 'To second order: y %s ' % AP, '= (1+((-1)*x))'], ['Cancel']),
+      'To first order: y %s ' % AP, 'To second order: y %s ' % AP, '= (1+((-1)*x)+((1/2)*(x**2)))'], ['Cancel']),
     ('smallangle -cos 2x in brackets', 'smallangle(xsin(x)/(1-cos(2x)))', 'deg', False,
      ['Substitute: (%s(%s))/(1-(1-((2%s)%s)/(2)))' % (X, X, X, SQ), 'Cancel: (1/2)'], []),
     ('smallangle no trig: honest error', 'smallangle(x^(2))', 'deg', False, ['No sin, cos or tan of x to replace'], []),
@@ -115,8 +116,8 @@ TE = CALC + 'TOOLS DOWN DOWN DOWN DOWN DOWN DOWN EXE '    # Calculate > TOOLS > 
 TI = CALC + 'TOOLS DOWN DOWN DOWN DOWN DOWN EXE '         # ... Integration Methods
 TS = CALC + 'TOOLS UP UP EXE '                            # ... Show That
 F8 = 'FRAC 4 PLUS SIN 5 XTT RPAR MINUS 3 COS 2 XTT RPAR DOWN 1 PLUS 2 TAN XTT RPAR RIGHT EXE '
-SA = TE + 'DOWN DOWN DOWN EXE ' + F8                     # Small Angles, f(x) typed
-MAC = TE + 'DOWN DOWN EXE ' + F8 + '1 EXE '              # Maclaurin, up to power 1 (the paper's route)
+SA = TE + 'DOWN DOWN EXE ' + F8                     # Small Angles, f(x) typed
+MAC = TE + 'DOWN EXE ' + F8 + '1 EXE '                   # Maclaurin (NOV1FIX2: One Term left the list), up to power 1 (the paper's route)
 A_, K_, T_, R_ = 'ALPHA XTT ', 'ALPHA LPAR ', 'ALPHA DIV ', 'ALPHA 6 '
 Q10 = (TS + 'EXE SHIFT 2 SHIFT LPAR 2 1 MINUS ' + A_ + 'EXP MINUS ' + K_ + T_ + 'RIGHT EXE '
        + 'SHIFT EXP 2 1 MINUS SHIFT 2 RPAR SHIFT LPAR MINUS ' + K_ + T_ + 'PLUS SHIFT EXP ' + A_ + 'RPAR EXE ')
@@ -124,19 +125,19 @@ Q9 = TS + 'EXE FRAC 6 0 DOWN ' + R_ + 'RIGHT DIV LPAR 1 MINUS ' + R_ + 'RPAR EXE
 Q17 = TI + 'EXE FRAC EXP 2 XTT RIGHT DOWN EXP XTT RIGHT PLUS 1 RIGHT EXE EXP XTT RIGHT PLUS 1 EXE '
 D = lambda n: 'DOWN ' * n
 SCREENS = [  # (name, keys, angle, vanilla, words drawn, words not drawn)
-    ('expansions popup', TE, 'deg', False, ['Binomial', 'One Term', 'Maclaurin', 'Small Angles', 'From Known Results'], []),
+    ('expansions popup', TE, 'deg', False, ['Binomial', 'Maclaurin', 'Small Angles', 'From Known Results'], ['One Term']),
     ('small angles setup', SA, 'deg', False, ['Small Angles', 'f(x)='], []),
-    ('small angles descriptions', TE + 'DOWN DOWN DOWN EXE TOOLS EXE', 'deg', False, ['f(x): with sin, cos, tan of kx,'], []),
-    ('small angles result Q8', SA + 'NEXTTAB', 'deg', False, ['Small Angles', 'y' + AP, NOTE], ['ERROR']),
+    ('small angles descriptions', TE + 'DOWN DOWN EXE TOOLS EXE', 'deg', False, ['f(x): with sin, cos, tan of kx,'], []),
+    ('small angles result Q8', SA + 'NEXTTAB', 'deg', False, ['Small Angles', 'y' + AP], [NOTE, 'ERROR']),     # NOV0FIX3: no radians note on Small Angles
     ('small angles result Q8 rad', SA + 'NEXTTAB', 'rad', False, ['y' + AP], [NOTE, 'ERROR']),
     ('small angles working Q8', SA + 'NEXTTAB TOOLS EXE', 'deg', False,
      ['Working: Small Angles', 'Small angles: sin(5%s) %s 5%s, ' % (X, AP, X), 'tan(%s) %s %s' % (X, AP, X)], []),
-    ('small angles working Q8, down', SA + 'NEXTTAB TOOLS EXE ' + D(4), 'deg', False, ['One fraction:', 'Factorise:', 'Cancel: 3', 'y ' + AP], []),
+    ('small angles working Q8, down', SA + 'NEXTTAB TOOLS EXE ' + D(4), 'deg', False, ['One fraction:', 'Factorise:', 'Cancel: 1+3', 'y ' + AP], []),
     ('maclaurin Q8 working: a line per factor', MAC + 'NEXTTAB TOOLS EXE ' + D(4), 'deg', False, ['= 5' + X + '+' + DOTS], []),
     ('maclaurin Q8 working, down', MAC + 'NEXTTAB TOOLS EXE ' + D(9), 'deg', False, ["Multiply the factors' series:"], []),
-    ('search SMALL', CALC + 'SHIFT CATALOG ' + word('SMALL'), 'deg', False, ['smallangle()  Small Angles'], ['No Match']),
-    ('search ANGLE', CALC + 'SHIFT CATALOG ' + word('ANGLE'), 'deg', False, ['smallangle()  Small Angles'], []),
-    ('search APPROX', CALC + 'SHIFT CATALOG ' + word('APPROX'), 'deg', False, ['smallangle()  Small Angles'], ['No Match']),
+    ('search SMALL', CALC + 'SHIFT CATALOG ' + word('SMALL'), 'deg', False, ['Small Angles  Expansions'], ['No Match']),
+    ('search ANGLE', CALC + 'SHIFT CATALOG ' + word('ANGLE'), 'deg', False, ['Small Angles  Expansions'], []),
+    ('search APPROX', CALC + 'SHIFT CATALOG ' + word('APPROX'), 'deg', False, ['Small Angles  Expansions'], ['No Match']),
     ('show that Q10a result', Q10 + 'NEXTTAB', 'deg', False, ['Start:', 'Rearrange:'], ['Cannot Reach Form']),
     ('show that Q10a result, down', Q10 + 'NEXTTAB ' + D(3), 'deg', False,
      ['Take ln of both sides: ln(Ae^(\x87KT)) =', 'Log laws: ln A + ln e^(\x87KT) = ln (21-' + TH + ')', 'ln A - KT = ln (21-' + TH + ')'], []),

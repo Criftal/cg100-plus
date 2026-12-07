@@ -91,22 +91,22 @@ EXTRA = [B(x) for x in ('{}|Neg()|Not()|and|or|xor|xnor|d|h|b|o|\x1a|\x1b|\x1c|\
 # CG100+'s Algebra: (All label, category name, the All label it goes in front of
 # in its letter's list; '' = at the list's end). Items going in front of the
 # same label are listed here in their own order.
-ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "Derivative f'(\x90)", 'Dim()'),
+ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', 'dy/dx: Differentiate', 'Dim()'),
            ('expand()', 'Expand', ''), ('factor()', 'Factorize', '[fath]'),
            ('integrate()', 'Integral \xe6\xbb', 'Intg()'), ('partfrac()', 'Partial Fractions', 'pb'),
            ('series()', 'Maclaurin Series', '\xe5Q(,,,)'), ('simplify()', 'Simplify', 'sin()'),
            ('simult()', 'Simultaneous Equations', 'sin()'), ('solve()', 'Solve Exact', 'Solve(,)'),
            ('trigsolve()', 'Trig Solve', 'Trn()'), ('rform()', 'Harmonic Form: Rcos, Rsin', 'Rmdr'),
-           ('dsolve()', 'Solve dy/dx = ...', ''), ('dsolve2()', "2nd-Order DE: y(0), y'(0)", ''), ('binomtest()', 'Binomial Test', 'BinomialCD(,)'),
+           ('dsolve()', 'Solve dy/dx = ...', ''), ('dsolve2()', '2nd-Order DE', ''), ('binomtest()', 'Binomial Test', 'BinomialCD(,)'),
            ('compsq()', 'Complete Square', ''), ('polydiv()', 'Poly Divide', ''), ('sumseries()', 'Series Sum', ''), ('newton()', 'Newton-Raphson', ''), ('trap()', 'Trapezium Rule', ''), ('implicit()', 'Implicit dy/dx', ''), ('paramdiff()', 'Parametric dy/dx', ''), ('verify()', 'Verify Identity', ''),
            ('limit()', 'Limit', ''), ('inverse()', 'Inverse Function', ''), ('texpand()', 'Trig Expand', ''), ('rationalise()', 'Rationalise', ''), ('logcombine()', 'Combine Logs', ''), ('signchange()', 'Sign Change', ''), ('showthat()', 'Show That', ''), ('statpts()', 'Stationary Points', ''), ('firstp()', 'First Principles', ''), ('factorthm()', 'Factor Theorem', ''), ('induct()', 'Induction (Sum)', ''), ('fnrange()', 'Range on Interval', ''), ('compose()', 'Composite gf(x)', ''), ('dtable()', 'Discrete Table E, Var', ''), ('cpdf()', 'Continuous pdf E, Var', ''), ('mdet()', 'Determinant (Letters)', ''), ('minv()', 'Inverse (Letters)', ''), ('vangle()', 'Angle Between Vectors', ''), ('vmeet()', 'Lines Meet?', ''), ('vplane()', 'Plane Through 3 Points', ''), ('vdist()', 'Point to Line Distance', ''), ('zsolve()', 'Solve in z and z*', ''), ('pcart()', 'Parametric to Cartesian', ''), ('parea()', 'Parametric Area', ''), ('fixedpt()', 'Fixed-Point Iteration', ''), ('transf()', 'Name a Transformation', ''), ('circle()', 'Circle: Centre, Radius', ''), ('circle3()', 'Circle Through 3 Points', ''), ('rth()', 'r-th Success on Trial n', ''), ('vtri()', 'Triangle From Vectors', ''), ('linmodel()', 'Linearise a Model', ''), ('leastn()', 'Least n (At Least One)', ''),
            ('cosrule()', 'Cosine Rule: Side', ''), ('cosrulea()', 'Cosine Rule: 3 Sides', ''), ('trisin()', 'Half ab sin C', ''),
-           ('trigexact()', 'Exact sin, cos, tan (Acute)', ''), ('quadtp()', 'Quadratic From Turning Point', ''), ('gradpt()', 'Point With Gradient k', ''),
+           ('trigexact()', 'Exact sin, cos, tan', ''), ('quadtp()', 'Quadratic: Vertex', ''), ('gradpt()', 'Point With Gradient k', ''),
            ('vmag()', 'Magnitude, Unit Vector', ''), ('vratio()', 'Divide AB in m:n', ''), ('vpar()', 'Parallel Vectors: Find k', ''),
-           ('vpgram()', 'Parallelogram: 4th Corner', ''), ('cexample()', 'Counter-Example (Prime)', ''), ('nproof()', 'Proof: Odd, Even, Multiple', ''),
+           ('vpgram()', 'Parallelogram Corner', ''), ('cexample()', 'Counter-Example', ''), ('nproof()', 'Proof: Odd, Even', ''),
            ('cis()', 'C+iS Series Sum', ''), ('cisbin()', 'C+iS Binomial Sum', ''), ('rootpat()', 'Root Pattern (Vieta)', ''),
-           ('seriesx()', 'Series From Known Results', ''), ('binterm()', 'Binomial: Term in x^k', ''),
-           ('dsolvec()', "2nd-Order DE: Any Conditions", ''), ('dsolvesys()', "Coupled DEs: dx/dt, dy/dt", ''),
+           ('seriesx()', 'Series: Known Results', ''), ('binterm()', 'Binomial: Term in x^k', ''),
+           ('dsolvec()', '2nd-Order DE (Any)', ''), ('dsolvesys()', 'Coupled DEs', ''),
            ('intsub()', 'Integral: Substitution', ''), ('intparts()', 'Integral: By Parts', ''), ('intform()', 'Integral: Match Form', ''),
            ('meanval()', 'Mean Value of f', ''), ('rmsval()', 'RMS Value of f', ''), ('smallangle()', 'Small Angles', ''),
            ('deprop()', 'Form DE: Proportional', ''), ('detank()', 'Form DE: Tank', ''), ('deforce()', 'Form DE: Forces (F=ma)', ''), ('derates()', 'Form DE: Linked Rates', '')]
@@ -136,7 +136,7 @@ SQ, CU, P5, P6, TH, NE, RT = '\xe5\xc2', '\xe5\xc3', '\xe5\xc5', '\xe5\xc6', '\x
 VT = 'like t when there is no x'
 HELP = {
  'binomial': ('bracket:e:like (1+2x)' + P5 + ',?variable:s:' + VT + ',?up to:n:the highest power wanted: like 3', 'expansion power bracket'),
- 'diff': ('function:e:like x' + SQ + 'sin x,?variable:s:' + VT + ',?order:v:2 gives d' + SQ + 'y/dx' + SQ, 'differentiate gradient dy/dx d2y/dx2'),
+ 'diff': ('function:e:like x' + SQ + 'sin x,?variable:s:' + VT + ',?order:v:2 gives d' + SQ + 'y/dx' + SQ, 'differentiate differentiation derivative gradient dy/dx d2y/dx2 chain product quotient rule'),
  'expand': ('expression:e:like (x+2)(x-3)' + SQ, 'brackets multiply out'),
  'factor': ('expression:e:like x' + CU + '-7x+6', 'factorise brackets'),
  'integrate': ('function:e:like x ln x,?variable:s:' + VT + ',?from:v:the lower limit: like 1,?to:v:the upper limit: like 2', 'integral area antiderivative'),
@@ -154,9 +154,9 @@ HELP = {
  'polydiv': ('polynomial:e:like x' + CU + '+2x-5,divisor:e:like x-2 or x' + SQ + '+1', 'division quotient remainder algebraic'),
  'sumseries': ('r-th term:e:like 3r+2,counting letter:s:like r,from:v:like 1,to:v:like 20 or N', 'sigma'),
  'newton': ('function:e:f(x) when solving f(x)=0,start:v:the first x: like 2,?steps:n:how many (up to 20)', 'iteration root'),
- 'trap': ('function:e:like 1/(1+x' + SQ + '),from:v:like 0,to:v:like 1,strips:n:like 4', 'area estimate ordinates'),
- 'implicit': ('equation:q:typed with Y: like x' + SQ + '+xY+Y' + SQ + '=7', 'differentiation dy/dx'),
- 'paramdiff': (TT, 'gradient differentiate'),
+ 'trap': ('function:x:like 1/(1+x' + SQ + '),from:v:like 0,to:v:like 1,strips:n:like 4', 'area estimate ordinates'),
+ 'implicit': ('equation:q:typed with Y: like x' + SQ + '+xY+Y' + SQ + '=7,?at:x:like y=0 (meets the x-axis)', 'differentiation dy/dx'),   # NOV3FIX2: at
+ 'paramdiff': (TT + ',?at:x:like y=0 (meets the x-axis)', 'gradient differentiate'),   # NOV3FIX2: at
  'verify': ('left side:e,right side:e', 'prove check identities'),
  'limit': ('function:e:like (x' + SQ + '-4)/(x-2),value:x:what x tends to: like 2,*', 'tends approaches'),
  'inverse': ('function:e:like (2x+1)/(x-3),?variable:s:' + VT, 'f-1 inverse one-to-one many-to-one onetoone manytoone domain range'),
@@ -201,7 +201,7 @@ HELP = {
  'vpgram': ('A:c,B:c,C:c:ABCD in order', 'parallelogram fourth vertex corner'),
  'cexample': ('expression:e:in N (P: primes): like N' + SQ + '+N+41', 'counter example counterexample disprove prime proof'),
  'nproof': ('expression:e:in N: like (N+1)' + CU + '-N' + CU, 'proof odd even multiple integer divisible'),
- 'leastn': ('p:v:chance of success each time,target:v:P(at least one) must pass this', 'probability smallest'),
+ 'leastn': ('p:v:chance of success each time,target:v:P(at least one) must pass this', 'probability'),
  'cis': ('r-th term:e,counting letter:s,from:v,?to:v', 'complex cos sin de moivre'),
  'cisbin': ('r-th term:e,counting letter:s,n:v', 'complex cos sin de moivre'),
  'rootpat': ('polynomial:e:a cubic or quartic,roots:x:like A then 1/A then B,*', 'sum product roots cubic roots'),
@@ -218,7 +218,7 @@ HELP = {
  'deprop': ('quantity:x:its letter,rate:x:its rate is proportional to this,sign:x:1 or 2; with - if it falls,*', 'differential equation proportional growth decay'),
  'detank': ('volume:x:a letter or a number,in:x:flow in,out:x:flow out,solute:x:solute coming in,?printed:x:the printed equation', 'differential equation mixing salt'),
  'deforce': ("mass:x:like 2 or m,forces:x:their sum: like 10-2V,form:x:1 dV/dT 2 VdV/dx 3 x'' 4 d(V" + SQ + ")/dx,?printed:x:the printed equation", 'differential equation newton resistance'),
- 'derates': ('relation:q:like V=g(H),known:s:V or H: the one whose rate is given,rate:x:the rate given: like 5,?more:x:H=value or the printed form', 'connected related rates chain rule'),
+ 'derates': ('relation:q:like V=g(H),known:s:V or H: the one whose rate is given,rate:x:the rate given: like 5,?more:x:H=value or the printed form', 'connected related rates'),
 }
 SG, MU, LA = '\xe6\x51', '\xe6\x4b', '\xe6\x4a'
 LU = 'lower:v,upper:v,'
@@ -513,6 +513,24 @@ help_off = []
 for it, s, k in help_rows:
     help_off.append(len(help_text))
     help_text.extend(B(s) + b'\0' + B(k) + b'\0')
+# NOV0FIX2: items kept in the Catalog's lists but out of the search (SHIFT CATALOG): unit conversions,
+# two-way ANOVA and regression / equation result variables, Degs Mins Secs, and the commands whose
+# setup screen the search lists instead (Show That, Expansions, Numerical Methods) or Further Maths only
+def walk(items):
+    for name, what in items:
+        if isinstance(what, tuple):
+            yield from walk(what[1])
+        elif what not in ('HISTORY', 'ALL'):
+            yield index[B(what)]
+nosearch = set(walk(TREE_UNITS[1][1]))
+nosearch |= {index[B(s)] for s in ('pa|Fa|Adf|SSa|MSa|pb|Fb|Bdf|SSb|MSb|pab|Fab|ABdf|SSab|MSab|Edf|SSe|MSe|'
+                                  'a (Regression)|b (Regression)|c (Regression)|d (Regression)|e (Regression)|'
+                                  'Ply Coef|Ply Result|Sim Coef|Sim Result|\x8c').split('|')}
+nosearch |= {alg_item[s + '()'] for s in 'showthat binomial smallangle signchange fixedpt trap newton series binterm'.split()}   # NOV1FIX2: binterm: Binomial Expansion's Term in x^k
+# NOV1FIX3: the By Parts / By Substitution screens answer "integral"; their commands stay typeable, unlisted
+nosearch |= {alg_item[s + '()'] for s in 'intsub intparts intform'.split()}
+nosearch |= {alg_item['trigsolve()']}   # NOV3FIX1: Equation > Trig Solve is the search result for solve/trig/interval (the command stays typable)
+nosearch_bits = [sum(1 << b for b in range(8) if 8 * i + b in nosearch) for i in range((len(labels) + 7) // 8)]
 help_c = ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else '\\%03o' % c for c in help_text)
 own_c = ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else '\\%03o' % c for c in own)
 h = ['/* Generated by tools/mkcatalog.py from the lists of the real OS 02.20: do not edit. */',
@@ -542,7 +560,9 @@ h = ['/* Generated by tools/mkcatalog.py from the lists of the real OS 02.20: do
      '#define CAT_HELP_N %d' % len(help_rows),
      'static uint16_t const cat_help_item[CAT_HELP_N] = {', arr([r[0] for r in help_rows], '%d'), '};',
      'static uint16_t const cat_help_off[CAT_HELP_N] = {', arr(help_off, '%d'), '};',
-     'static char const cat_help_text[] = "%s";' % help_c, '']
+     'static char const cat_help_text[] = "%s";' % help_c,
+     '/* NOV0FIX2: bit i: item i is not in the search */',
+     'static uint8_t const cat_nosearch[%d] = {' % len(nosearch_bits), arr(nosearch_bits, '0x%02x', 16), '};', '']
 open(os.path.join(HERE, '..', 'src', 'catalog_data.h'), 'w').write('\n'.join(h))
 size = 3 * len(labels) + 56 + 6 * len(table) + 2 * (len(entries) + named) + len(own)
 print('%d items, %d menus, %d rows, %d own bytes: about %d bytes of tables' % (len(labels), len(table), len(entries), len(own), size))

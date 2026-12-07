@@ -192,7 +192,7 @@ dsolve2 6	dsolve2(a, b, c, if you like: right side, y(0), y'(0)) | Too many valu
 dsolvec 0	dsolvec(a, b, c, ...) | a: the number in front of y''
 dsolvec 1	dsolvec(a, b, c, ...) | b: the number in front of y'
 dsolvec 2	dsolvec(a, b, c, ...) | c: the number in front of y
-dsolvec 3	dsolvec(a, b, c, ...) | 2nd-Order DE: Any Conditions
+dsolvec 3	dsolvec(a, b, c, ...) | 2nd-Order DE (Any)
 dsolvesys 0	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | p: dx/dt=px+qy
 dsolvesys 1	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | q: dx/dt=px+qy
 dsolvesys 2	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | r: dy/dt=rx+sy
@@ -215,11 +215,13 @@ parea 1	parea(x, y, from, to) | y: y in terms of T
 parea 2	parea(x, y, from, to) | from: T at the start
 parea 3	parea(x, y, from, to) | to: T at the end
 parea 4	parea(x, y, from, to) | Too many values: it takes 4
-implicit 0	implicit(equation) | equation: typed with Y: like x\xe5\xc2+xY+Y\xe5\xc2=7
-implicit 1	implicit(equation) | Too many values: it takes 1
-paramdiff 0	paramdiff(x, y) | x: x in terms of T
-paramdiff 1	paramdiff(x, y) | y: y in terms of T
-paramdiff 2	paramdiff(x, y) | Too many values: it takes 2
+implicit 0	implicit(equation, then, if you like: at) | equation: typed with Y: like x\xe5\xc2+xY+Y\xe5\xc2=7
+implicit 1	implicit(equation, then, if you like: at) | at: like y=0 (meets the x-axis) (can leave out)
+implicit 2	implicit(equation, then, if you like: at) | Too many values: it takes 2
+paramdiff 0	paramdiff(x, y, then, if you like: at) | x: x in terms of T
+paramdiff 1	paramdiff(x, y, then, if you like: at) | y: y in terms of T
+paramdiff 2	paramdiff(x, y, then, if you like: at) | at: like y=0 (meets the x-axis) (can leave out)
+paramdiff 3	paramdiff(x, y, then, if you like: at) | Too many values: it takes 3
 limit 0	limit(function, value, ...) | function: like (x\xe5\xc2-4)/(x-2)
 limit 1	limit(function, value, ...) | value: what x tends to: like 2
 limit 2	limit(function, value, ...) | Limit

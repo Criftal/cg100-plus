@@ -12,6 +12,7 @@
    Stacking of tall lines and some spacing inside nested templates are still
    approximations (see CG100-KNOWLEDGE.md section 22). */
 #include "math2d.h"
+#include "printed.h"
 #include "os.h"
 #include "osfont.h"
 #include "catalog.h"
@@ -74,9 +75,9 @@ static int bracket_depth;         /* HIST1 (measured): nested brackets are blue,
 
 #ifdef M2_HOST
 extern uint8_t const *m2_os;      /* host test: the OS image, file offset = address - 0x80000000 */
-static inline uint8_t rd8(uint32_t a) { return m2_os[a - 0x80000000u]; }
+static inline uint8_t rd8(uint32_t a) { return m2_os[os_rom(a) - 0x80000000u]; }
 #else
-static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)a; }
+static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)os_rom(a); }
 #endif
 
 static int glyph(int x, int y, uint16_t code, bool small);
@@ -695,6 +696,7 @@ void m2_delete(cursor_t *c)
 static int inner_up(int up) { return up > 0 ? up - 1 : up; }
 
 typedef struct { int barw, t_num, t_bar, t_den, down, aw, bw, up, bx; } fracgeom_t;
+bool m2_small_mid;
 
 /* A fraction in the small font (an exponent), measured with 8^(2/3): the
    numerator line at the top T, a 2-row bar at T+17, the denominator line
@@ -714,7 +716,9 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
         g.t_num = inner_up(au);
         g.t_bar = g.t_num + ad;
         g.t_den = g.t_bar + 5 + inner_up(bu);
-        g.up = AXIS_SMALL;
+        /* NOV0FIX1: a CG+ setup field drawn wholly small: the bar at the middle of the line's text
+           (3-3/2 ln(x) no longer reads as 3/(3-2 ln(x))); an exponent's fraction as measured */
+        g.up = m2_small_mid && num->parent && !num->parent->parent && num->parent->small ? g.t_bar - 8 : AXIS_SMALL;
         g.bx = 0;
     }
     else {
@@ -901,6 +905,74 @@ int m2_ink_extra(expr_t const *e)
 /* The cursor is as tall as the item to its left (or, at the start, the item
    to its right): a plain character gives L..L+21, a fraction its whole
    height, a root or power its raised top. Measured on the emulator. */
+m2_blink_t m2_blink;
+bool m2_cursor_off;
+static unsigned key_gen;
+static bool blink_fresh;            /* a cursor was drawn in this top-level m2_draw */
+static bool blink_ins;              /* ... INS's |>, which takes the place of the next item */                /* keys handed to the apps so far */
+
+void m2_blink_drop(void) { m2_blink.w = 0; }
+
+/* the box x0..x1, y0..y1 (frame coordinates) as px() would draw it, on the screen */
+static void blink_box(int x0, int y0, int x1, int y1)
+{
+    if(x0 < clipx0) x0 = clipx0;
+    if(x1 > clipx1) x1 = clipx1;
+    if(y0 < clip0) y0 = clip0;
+    if(y1 > clip1) y1 = clip1;
+    if(x0 < 0) x0 = 0;
+    if(y0 < 0) y0 = 0;
+    if(x1 >= FR_W) x1 = FR_W - 1;
+    if(y1 >= FR_H) y1 = FR_H - 1;
+    x0 += FR_X; x1 += FR_X; y0 += FR_Y; y1 += FR_Y;
+    if(x1 >= DWIDTH) x1 = DWIDTH - 1;
+    if(y1 >= DHEIGHT) y1 = DHEIGHT - 1;
+    int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    m2_blink.w = 0;
+    if(w <= 0 || h <= 0 || w * h > M2_BLINK_PX) return;
+    m2_blink.x0 = x0; m2_blink.y0 = y0; m2_blink.w = w; m2_blink.h = h;
+    m2_blink.gen = key_gen; m2_blink.off = false;
+    blink_fresh = true;
+    for(int y = 0; y < h; y++)
+        memcpy(m2_blink.under + y * w, gint_vram + (y0 + y) * DWIDTH + x0, w * sizeof(uint16_t));
+}
+static void blink_drawn(void)
+{
+    m2_blink_t *b = &m2_blink;
+    for(int y = 0; y < b->h && b->w; y++)
+        memcpy(b->bar + y * b->w, gint_vram + (b->y0 + y) * DWIDTH + b->x0, b->w * sizeof(uint16_t));
+}
+
+bool m2_blink_live(void)
+{
+    m2_blink_t *b = &m2_blink;
+    if(!b->w || b->gen != key_gen) return false;
+    uint16_t const *want = b->off ? b->under : b->bar;
+    for(int y = 0; y < b->h; y++)
+        if(memcmp(gint_vram + (b->y0 + y) * DWIDTH + b->x0, want + y * b->w, b->w * sizeof(uint16_t))) {
+            b->w = 0;           /* drawn over (a popup, another frame): not ours to blink */
+            return false;
+        }
+    return true;
+}
+
+void m2_blink_set(bool off)
+{
+    m2_blink_t *b = &m2_blink;
+    if(!b->w) return;
+    b->off = off;
+    uint16_t const *src = off ? b->under : b->bar;
+    for(int y = 0; y < b->h; y++)
+        memcpy(gint_vram + (b->y0 + y) * DWIDTH + b->x0, src + y * b->w, b->w * sizeof(uint16_t));
+    cg_update_rect(b->x0, b->y0, b->x0 + b->w - 1, b->y0 + b->h - 1);
+}
+
+void m2_blink_key(void)
+{
+    if(m2_blink_live() && m2_blink.off) m2_blink_set(false);
+    key_gen++;
+}
+
 static void draw_cursor(expr_t const *e, int pos, int x, int L)
 {
     int up = 0, down = e->small ? 17 : 21, w;
@@ -909,20 +981,27 @@ static void draw_cursor(expr_t const *e, int pos, int x, int L)
         measure_item(&e->it[at], e->small, &w, &up, &down);
     int cw = e->small ? 2 : 3;
     m2_cursor_x = x;
+    if(m2_cursor_off) { m2_blink.w = 0; return; }
     if(m2_ins && !e->small && (pos < e->n || e->n == 0)) {
+        blink_box(x, L, x + 16, L + 21);
+        blink_ins = true;
         uint16_t sv = ink;
         ink = OS_BLACK;
         for(int r = 0; r < 22; r++)
             for(int b = 0; b < 17; b++)
                 if((over_cursor[r] >> (31 - b)) & 1) px(x + b, L + r);
         ink = sv;
+        blink_drawn();
         return;
     }
+    blink_box(x, L - up, x + cw - 1, L + down);
+    blink_ins = false;
     uint16_t saved = ink;
     ink = OS_BLACK;
     for(int i = 0; i < cw; i++)
         vline(x + i, L - up, L + down);
     ink = saved;
+    blink_drawn();
 }
 
 static void radical(int x, int top, int H, int barw)
@@ -1048,7 +1127,48 @@ static void tall_brace(int x, int top, int bot, int L, bool open)
     }
 }
 
+/* INP2: the top-level draw settles the blink's "off" picture: when something
+   of the expression was drawn over the cursor after it (INS's |> over the next
+   character, an empty slot's box), the box is drawn again without the cursor */
+static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c);
+static int draw_depth;
 void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
+{
+    if(!draw_depth) blink_fresh = false;
+    draw_depth++;
+    draw_expr(e, x, L, c);
+    draw_depth--;
+    if(draw_depth || !blink_fresh) return;
+    blink_fresh = false;
+    m2_blink_t *b = &m2_blink;
+    if(!b->w) return;
+    /* the rows the expression covers are kept, it is drawn again without the
+       cursor over the box as it was before the cursor, and the box is taken
+       (drawing order and black on black can't be told from the pixels) */
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    int r0 = L - up + FR_Y, r1 = L + down + FR_Y;
+    if(r0 > b->y0) r0 = b->y0;
+    if(r1 < b->y0 + b->h - 1) r1 = b->y0 + b->h - 1;
+    if(r0 < 0) r0 = 0;
+    if(r1 >= DHEIGHT) r1 = DHEIGHT - 1;
+    size_t n = (size_t)DWIDTH * (r1 - r0 + 1);
+    uint16_t *was = malloc(n * sizeof *was);
+    if(!was) { b->w = 0; return; }
+    memcpy(was, gint_vram + r0 * DWIDTH, n * sizeof *was);
+    for(int y = 0; y < b->h; y++)
+        memcpy(gint_vram + (b->y0 + y) * DWIDTH + b->x0, b->under + y * b->w, b->w * sizeof(uint16_t));
+    cursor_t none = { NULL, 0 };                    /* no cursor, but drawn as the input line (blue brackets) */
+    draw_depth++;
+    draw_expr(e, x, L, &none);
+    draw_depth--;
+    for(int y = 0; y < b->h; y++)
+        memcpy(b->under + y * b->w, gint_vram + (b->y0 + y) * DWIDTH + b->x0, b->w * sizeof(uint16_t));
+    memcpy(gint_vram + r0 * DWIDTH, was, n * sizeof *was);
+    free(was);
+}
+
+static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
 {
     bool top_call = !e->parent && c;
     if(top_call) { blue_brackets = true; bracket_depth = 0; }
@@ -1379,6 +1499,7 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
 {
     out[0] = 0;
     ascii_expr(e, out, 0, size);
+    pn_ascii_powers(out, size);     /* NOV0FIX1: sin²(x) typed in a CG+ field: (sin(x))^(2) */
     fnmem_prep(out, size);   /* GT4: y1(2) (fn_fnmem.c) */
     fn_prep(out, size);      /* nPr, Rmdr, Ran#, d²/dx², SolveN...: fn_solve.c */
 }

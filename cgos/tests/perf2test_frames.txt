@@ -14,18 +14,18 @@ trig solve long DEL x5 ae7db84bcd01b15c
 trig solve long stored c6569cf8d4fd61d3
 trig solve fraction typed 1d7c34f8bd114d48
 trig solve fraction RIGHT 622dd51236111f30
-trig solve fraction stored 6c28260c14178fbb
+trig solve fraction stored 3cf62a412937561c
 trig solve fraction edited again 622dd51236111f30
 trig solve CATALOG BACK ea01091210a25a67
 trig solve VARIABLE BACK ea01091210a25a67
 trig solve power typed 651b68ba17979965
 formula solver fraction typed 30985d88005c19f8
-polynomial cell long eeee2caf945a194d
+polynomial cell long 8e1d70ed27a4aa3c
 solver line long d7fd65e774ad31c4
-solver x2=2 exact e43ae07288ef7c45
+solver x2=2 exact 63e79ebee0c47963
 solver x2=2 + off 4bc8d548d0c79790
-solver x2+x-1=0 exact 42f93151a33dfddb
-solver x2=9 whole 465fc27f2ab782e7
+solver x2+x-1=0 exact 7d1c2e076d5847a2
+solver x2=9 whole 6817580aafd5bc34
 solver x2=9 + off 465fc27f2ab782e7
 SolveN x2+x-1 exact fb7ab15dcd09c377
 SolveN x2+x-1 FORMAT 269ab00dcc3ed01d

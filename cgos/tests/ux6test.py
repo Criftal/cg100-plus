@@ -144,7 +144,7 @@ if update and not words: open(gold_path, 'w', encoding='latin-1').write(''.join(
 has('hint trigsolve from: degrees', 'calc', 'AC ' + PICK['trigsolve'] + ' COMMA COMMA', '0 (in degrees now)')
 has('hint trigsolve to: radians', 'calc', 'AC SETTINGS 1 2 BACK ' + PICK['trigsolve'] + ' COMMA COMMA COMMA', '(in radians now)')
 # the Catalog's own labels say what the student wants
-for lab in ('Harmonic Form: Rcos, Rsin', 'Solve dy/dx = ...', "2nd-Order DE: y(0), y'(0)", 'Implicit dy/dx', 'Coupled DEs: dx/dt, dy/dt'):
+for lab in ('Harmonic Form: Rcos, Rsin', 'Solve dy/dx = ...', '2nd-Order DE', 'Implicit dy/dx', 'Coupled DEs'):    # NOV0FIX2: shorter, shown in full
     check('label ' + lab, lab in open('../src/catalog_data.h', encoding='latin-1').read().replace('\\x27', "'"), '')
 for w, cmd in (('CUBIC ROOTS', 'solve'), ('COMPLEX ROOTS', 'zsolve'), ('HARMONIC', 'rform'), ('CRITICAL REGION', 'binomtest')):
     check('keyword %s -> %s' % (w.lower(), cmd), w.lower() in HELP[cmd][1], '')

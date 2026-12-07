@@ -1,0 +1,13 @@
+
+gtr     | gt | XTT EXE UP RIGHT S S S
+gt2     | gt | XTT EXE UP 2 S S
+gtl2    | gt | XTT EXE UP LEFT 2 S S
+gtok    | gt | XTT EXE UP OK S S 2 S
+gtexe   | gt | XTT EXE UP EXE S
+gttabb  | gt | XTT EXE NEXTTAB NEXTTAB S BACK S
+gtgr2   | gt | XTT EXE UP NEXTTAB BACK S
+stset   | stat | NEXTTAB S BACK S NEXTTAB S
+stdelm  | stat | 1 EXE 2 EXE 3 EXE UP UP DEL S HOME
+cerrcur | calc | 1 DIV 0 EXE EXE 5 S
+csolv   | eq | 3 S AC S EXE S
+csolvp  | eq | 3 AC XTT SHIFT LPAR 2 EXE S

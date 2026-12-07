@@ -429,11 +429,11 @@ static void more_forms(void)
 enum { APF = 13, GPF, TRIF, ARCF };
 static void pure_forms(void)
 {
-    /* a d n term sum */
-    ONE_("ap", APF, K(3, 2, 10, Q, Q), 3, 2, 10, 21, 120);
-    ONE_("ap find d", APF, K(5, Q, 20, Q, 670), 5, 3, 20, 62, 670);
+    /* a d n term sum (NOV4FIX3: the Sigma term, from, to rows first) */
+    ONE_("ap", APF, K(Q, Q, Q, 3, 2, 10, Q, Q), 0, 0, 0, 3, 2, 10, 21, 120);
+    ONE_("ap find d", APF, K(Q, Q, Q, 5, Q, 20, Q, 670), 0, 0, 0, 5, 3, 20, 62, 670);
     /* a r n term sum sinf */
-    ONE_("gp", GPF, K(8, 0.5, 4, Q, Q, Q), 8, 0.5, 4, 1, 15, 16);
+    ONE_("gp", GPF, K(Q, Q, 8, 0.5, 4, Q, Q, Q), 0, 0, 8, 0.5, 4, 1, 15, 16);     /* NOV2FIX1: the Sigma term, n from rows first */
     /* a b c A B C area: 3-4-5 */
     ONE_("triangle sss", TRIF, K(3, 4, 5, Q, Q, Q, Q), 3, 4, 5, 36.86989764584402, 53.13010235415598, 90, 6);
     TWO_("triangle ambiguous", TRIF, K(5, 6, Q, 50, Q, Q, Q),

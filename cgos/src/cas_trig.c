@@ -430,6 +430,25 @@ static int why_undefined(cx f, int s, cx x, cx k, cx *why)
     return r;
 }
 
+/* NOV0FIX1: the first sin, cos or tan of something with s in it that is not linear in s (sin x²), else 0:
+   its roots are not one family a turn apart, so the scan below could miss or cut them */
+cx cas_trig_nonlinear(cx a, int s)
+{
+    cx p, q;
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN)
+       && !c_free_of(c_arg(a, 0), s) && !linear(c_arg(a, 0), s, &p, &q)) return a;
+    for(int i = 0; i < c_n(a); i++) { cx r = cas_trig_nonlinear(c_arg(a, i), s); if(r) return r; }
+    return 0;
+}
+
+/* NOV0FIX1: a relation inside something (sin(x=1)): not an equation */
+bool cas_inner_rel(cx a, bool top)
+{
+    if(!top && c_type(a) == C_REL) return true;
+    for(int i = 0; i < c_n(a); i++) if(cas_inner_rel(c_arg(a, i), false)) return true;
+    return false;
+}
+
 cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
 {
     cx f = eq;
@@ -667,8 +686,11 @@ cx cas_rform(cx f, int s, int form, cx half)
     if(!c_free_of(g, s)) return 0;
     g = cas_expand(g);
     if(cas_poly(g, TMP, c1, 1) < 0 || cas_poly(c1[0], S_K2, c2, 1) < 0) return 0;
-    cx A = c1[1], B = c2[1];
-    if(!c_free_of(A, S_K2) || !c_is(c2[0], 0) || (c_is(A, 0) && c_is(B, 0))) return 0;
+    cx A = c1[1], B = c2[1], K0 = c2[0];
+    /* NOV1FIX3: a constant as well (k + a sin t + b cos t: AQA 7357/1 Jun23 Q12b, 7 + cos t - 4 sin t) */
+    if(!c_free_of(A, S_K2) || !c_free_of(K0, TMP) || !c_free_of(K0, S_K2) || (c_is(A, 0) && c_is(B, 0))) return 0;
+    bool konst = !c_is(K0, 0);
+    if(konst && !isfinite(cas_eval(K0, NULL))) return 0;
     double a = cas_eval(A, NULL), b = cas_eval(B, NULL);
     if(!isfinite(a) || !isfinite(b) || (a == 0 && b == 0)) return 0;
     cx R = c_sqrt(c_add(c_mul(A, A), c_mul(B, B)));
@@ -739,6 +761,11 @@ cx cas_rform(cx f, int s, int form, cx half)
     cx inner = c_is(alpha, 0) ? A_ : plus ? c_add(A_, alpha) : c_sub(A_, alpha);
     cx res = c_mul(R, c_fn(fn, inner));
     if(negR) res = c_neg(res);
+    if(konst) {
+        cas_work("The constant stays:", K0);
+        cas_work("The rest:", cas_simplify(c_sub(f, K0)));
+        res = c_raw(C_ADD, (cx[]){ K0, res }, 2);
+    }
     static char const *const expand_s[5] = { "", "R sin(x+\xe6\x40)=R cos\xe6\x40 sin x+R sin\xe6\x40 cos x",
         "R sin(x-\xe6\x40)=R cos\xe6\x40 sin x-R sin\xe6\x40 cos x", "R cos(x+\xe6\x40)=R cos\xe6\x40 cos x-R sin\xe6\x40 sin x",
         "R cos(x-\xe6\x40)=R cos\xe6\x40 cos x+R sin\xe6\x40 sin x" };
@@ -746,6 +773,11 @@ cx cas_rform(cx f, int s, int form, cx half)
     cas_work(expand_s[form], 0);
     cas_work("R cos\xe6\x40" "=", Pa);
     cas_work("R sin\xe6\x40" "=", Qa);
+    /* NOV1FIX3: R = √(1²+4²) = √17, as written for the mark */
+    if(c_type(Pa) == C_NUM && c_type(Qa) == C_NUM) {
+        cas_work_text("", "R=\x86(\x06" "0\xe5\xc2+\x06" "1\xe5\xc2)", (cx[]){ Pa, Qa }, 2);
+        cas_work_mark_asis();
+    }
     cas_work("R=", R);
     if(tabs) cas_work("tan\xe6\x40" "=", tabs);          /* HOMES4: alpha, as R sin(x+alpha) is written */
     cas_work("\xe6\x40" "=", alpha);
@@ -778,6 +810,14 @@ int cas_angle_unit;                 /* 0 radians, 1 degrees, 2 gradians (cas_cmd
 cx cas_trig_half(void)
 {
     return cas_angle_unit == 1 ? c_int(180) : cas_angle_unit == 2 ? c_int(200) : c_sym(S_PI);
+}
+
+/* NOV4FIX2: the first sin, cos or tan with π inside its bracket (F_SIN ..), or -1 */
+int cas_pi_in_trig(cx a)
+{
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN) && !c_free_of(c_arg(a, 0), S_PI)) return c_kind(a);
+    for(int i = 0; i < c_n(a); i++) { int k = cas_pi_in_trig(c_arg(a, i)); if(k >= 0) return k; }
+    return -1;
 }
 
 /* s inside sin, cos or tan (sec, cosec and cot are powers of those) */

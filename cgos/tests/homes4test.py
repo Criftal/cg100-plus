@@ -2,7 +2,7 @@
 """homes4test: the A-level setups inside Calculate, Recursion, Statistics and
 Graph&Table (src/x_eqx.c, HOMES4):
   Calculate > TOOLS > Integration Methods (By Substitution, By Parts, Match a Form,
-  Mean Value, RMS Value), Expansions (Binomial, One Term, Maclaurin, From Known
+  Mean Value, RMS Value), Expansions (Binomial with its Term in x^k, Maclaurin, From Known
   Results), R Form, Show That (Show That, Identity Check); in a+bi > Complex Series
   (Geometric, With nCr); OK on a Result puts the answer in the Calculate line.
   Recursion > TOOLS > Series Sum, Induction. Statistics > Calc > TOOLS > Linearise
@@ -45,10 +45,11 @@ PARTSD = TI + 'DOWN EXE XTT SIN XTT RPAR EXE DOWN 0 EXE SHIFT 7 EXE '
 FORM = TI + 'DOWN DOWN EXE 1 FRAC XTT LPAR XTT PLUS 1 RPAR RIGHT EXE 1 EXE 2 EXE '
 MEAN = TI + 'DOWN DOWN DOWN EXE XTT SQUARE EXE 0 EXE 3 EXE '
 RMS = TI + 'UP EXE SIN XTT RPAR EXE 0 EXE SHIFT 7 EXE '
-BIN = TE + 'EXE 2 EXE 3 EXE 5 EXE '
-BINF = TE + 'EXE 1 EXE 2 EXE MINUS 1 FRAC 2 EXE '
-TERM = TE + 'DOWN EXE LPAR 2 XTT PLUS 1 FRAC XTT RIGHT RPAR POW 6 RIGHT EXE 2 EXE '
-MAC = TE + 'DOWN DOWN EXE SIN 3 XTT RPAR EXE '
+# NOV1FIX2: Binomial takes the bracket as printed, and its Term in x^k is One Term's job (One Term left the list)
+BIN = TE + 'EXE LPAR 2 PLUS 3 XTT RPAR POW 5 RIGHT EXE '
+BINF = TE + 'EXE LPAR 1 PLUS 2 XTT RPAR POW MINUS 1 FRAC 2 RIGHT RIGHT EXE '
+TERM = TE + 'EXE LPAR 2 XTT PLUS 1 FRAC XTT RIGHT RPAR POW 6 RIGHT EXE EXE 2 EXE '
+MAC = TE + 'DOWN EXE SIN 3 XTT RPAR EXE '
 KNOWN = TE + 'UP EXE SHIFT EXP 1 PLUS 2 XTT RPAR EXE '
 KNOWNE = TE + 'UP EXE SQRT 1 PLUS XTT RIGHT EXE DOWN 0 DOT 0 2 EXE '
 RF = TR + '3 EXE 4 EXE '
@@ -105,12 +106,12 @@ SCREENS = [
     ('binomial n=-1/2, down', BINF + 'NEXTTAB DOWN DOWN', C),
     ('binomial working', BIN + 'NEXTTAB TOOLS EXE', C),
     ('binomial terms 0', BIN + '0 EXE NEXTTAB', C),
-    ('one term setup', TE + 'DOWN EXE', C),
-    ('one term descriptions', TE + 'DOWN EXE TOOLS EXE', C),
-    ('one term x squared', TERM + 'NEXTTAB', C),
-    ('one term working', TERM + 'NEXTTAB TOOLS EXE', C),
-    ('one term not a power', TE + 'DOWN EXE XTT PLUS 1 EXE 2 EXE NEXTTAB', C),
-    ('maclaurin setup', TE + 'DOWN DOWN EXE', C),
+    ('binomial term in x^k setup', TE + 'EXE', C),
+    ('binomial term in x^k descriptions', TE + 'EXE TOOLS EXE', C),
+    ('binomial term in x squared', TERM + 'NEXTTAB', C),
+    ('binomial term in x^k working', TERM + 'NEXTTAB TOOLS EXE', C),
+    ('binomial term in x^k, not a power', TE + 'EXE XTT PLUS 1 EXE EXE 2 EXE NEXTTAB', C),
+    ('maclaurin setup', TE + 'DOWN EXE', C),
     ('maclaurin sin 3x', MAC + 'NEXTTAB', C),
     ('maclaurin up to 5', MAC + '5 EXE NEXTTAB', C),
     ('maclaurin working', MAC + 'NEXTTAB TOOLS EXE', C),
@@ -193,7 +194,7 @@ TEXTS = {
     'integration methods popup': ['By Substitution', 'By Parts', 'Match a Form', 'Mean Value', 'RMS Value'],
     'by substitution setup': ['f(x)=', 'u=', 'Limits (empty: none)', 'From=', 'To='],
     'by substitution descriptions': ['f(x): what to integrate,', 'u: the substitution, in x,'],
-    'by substitution indefinite': ['OK: put it in the Calculate line'],
+    'by substitution indefinite': ['dU/dx=2'],      # NOV0FIX3: the Working under the answer, no "OK: put it in the Calculate line"
     'by substitution one limit': ['Fill in both limits, or neither'],
     'by substitution missing': ['Missing Value', 'Fill in f(x)='],
     'by parts descriptions': ['(empty: chosen for you)'],
@@ -201,12 +202,14 @@ TEXTS = {
     'mean value setup': ['Show it is='],
     'mean value shown equal': ['Equal to the answer given: 3'],
     'mean value not equal': ['NOT the answer given: 4'],
-    'expansions popup': ['Binomial', 'One Term', 'Maclaurin', 'From Known Results'],
-    'binomial setup': ['Binomial Expansion', 'a=', 'b=', 'n=', 'Terms='],
+    'expansions popup': ['Binomial', 'Maclaurin', 'From Known Results'],
+    'binomial setup': ['Binomial Expansion', 'Bracket=', 'Terms=', 'One term (empty: none)', 'Power of x='],
     'binomial descriptions': ['Terms: how many terms, 1 to 12'],
     'binomial terms 0': ['Range ERROR', 'Terms: a whole number 1 to 12'],
-    'one term setup': ['f(x)=', 'Power of x='],
-    'one term not a power': ['Math ERROR', 'f(x): a bracket to a power'],
+    'binomial term in x^k setup': ['Bracket=', 'One term (empty: none)', 'Power of x='],
+    'binomial term in x^k descriptions': ['Bracket: as printed, with its'],
+    'binomial term in x squared': ['Term=', 'Coefficient='],
+    'binomial term in x^k, not a power': ['Math ERROR', 'Bracket: a bracket to a power'],
     'maclaurin setup': ['Maclaurin Series', 'Up to power='],
     'known results setup': ['Estimate at x='],
     'r form setup': ['a sin x+b cos x', 'a=', 'b=', 'Form:'],
@@ -215,7 +218,7 @@ TEXTS = {
     'show that popup': ['Show That', 'Identity Check'],
     'show that setup': ['Start:', 'Target:'],
     'show that shown': ['Start:'],
-    'show that not equal': ['They differ at'],
+    'show that not equal': ['True only for some x', 'Solution: x=0'],     # NOV1FIX3: not an identity: solved as an equation
     'identity check setup': ['Left side:', 'Right side:'],
     'a+bi tools': ['Complex Series', 'CG100+ Help'],
     'complex series popup': ['Geometric', 'With nCr'],
@@ -284,7 +287,7 @@ check('FORMAT twice is back to the exact result', h(SUBD + 'NEXTTAB FORMAT FORMA
 check('FORMAT twice on R Form is back', h(RF + 'NEXTTAB FORMAT FORMAT') == h(RF + 'NEXTTAB'))
 check('BACK from the result is the Setup as it was', h(BIN + 'NEXTTAB BACK') == h(BIN))
 check('BACK from a Setup is Calculate', h(TI + 'EXE BACK') == h(''))
-check('fields are kept after leaving', h(BIN + 'BACK ' + TE + 'EXE') == h(BIN + 'UP UP UP'))
+check('fields are kept after leaving', h(BIN + 'BACK ' + TE + 'EXE') == h(BIN + 'UP'))     # NOV1FIX2: BIN ends on Terms (row 2 of 3)
 check('EXE on Execute = NEXTTAB', h(RF + 'DOWN EXE') == h(RF + 'NEXTTAB'))
 check('OK on a result goes back to Calculate with it in the line',
       h(BIN + 'NEXTTAB OK') != h('') and 'Binomial Expansion' not in run(BIN + 'NEXTTAB OK')[2].split('KEY OK')[-1])

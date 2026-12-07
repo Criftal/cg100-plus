@@ -72,6 +72,7 @@ WORKQ rform(cos(x)-4sin(x))
 WORK R cos(x+α)=R cosα cos x-R sinα sin x
 WORK R cosα=1
 WORK R sinα=4
+WORK R=√(1²+4²)
 WORK R=√(17)
 WORK tanα=4
 WORK α=75.96375653
@@ -145,12 +146,12 @@ WORK S∞ = (1+√(2))/(2)
 
 ## arithmetic series
 WORKQ a=3, d=2, n=10
-WORK nth term: Term n = a + (n - 1)d
-WORK Term n = 3 + (10 - 1)×2
-WORK Term n = 21
-WORK Sum of n terms: Sum n = (n)/(2)(2a + (n - 1)d)
-WORK Sum n = (10)/(2)(2×3 + (10 - 1)×2)
-WORK Sum n = 120
+WORK nth term: l = a + (n - 1)d
+WORK l = 3 + (10 - 1)×2
+WORK l = 21
+WORK Sum of n terms: S = (n)/(2)(2a + (n - 1)d)
+WORK S = (10)/(2)(2×3 + (10 - 1)×2)
+WORK S = 120
 
 ## triangle
 WORKQ a=5, b=6, A=50°

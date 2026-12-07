@@ -266,16 +266,44 @@ z\xe5\xd2: standardised value of x\xe5\xd2
 
 \xe6Q: standard deviation
 ### TOOLS 3 1
-a: first term
+\xe5Q term: the term after the \xe5Q, as
+  printed (ALPHA 6 types r); its
+  other letters are unknown
+  constants
 
-d: common difference
+r from: the number under the \xe5Q
+  (empty: 1)
 
-n: number of terms
+r to: the number on top of the \xe5Q
 
-Term n: the nth term
+First term a: first term
 
-Sum n: sum of the first n terms
+Difference d: common difference
+
+nth term: n: the term's number (40
+  for the 40th term)
+
+nth term: a number, or like 4u2 (4
+  \xa9 the 2nd term)
+
+Sum S\xe5\xde: sum of the first n terms, or
+  of the \xe5Q
+
+Sum S\xe5\xde: n: how many terms the sum
+  has
+
+2nd series a: first term of a
+  second series (S\xe5\xde = T\xe5\xde)
+
+2nd series d: common difference
+  of the second series
 ### TOOLS 3 2
+\xe5Q term: the sum's term in n, as
+  printed after \xe5Q (ALPHA 8 types
+  n); fills a and r
+
+n from: where n starts (empty: 1)
+
 a: first term
 
 r: common ratio

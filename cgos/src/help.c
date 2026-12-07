@@ -93,7 +93,7 @@ static char const *const help_page[] = {
     "CATALOG > Algebra and CATALOG > Calculus hold CG100+'s commands.",
     "SHIFT CATALOG searches them all: type part of a name or a word like area.",
     "Inside a command's brackets a bar above the tabs says what to type next.",
-    "After the answer, TOOLS > Show Working shows the method. FORMAT turns it exact or decimal.",
+    "Under an answer with a method, a grey row says TOOLS: Working. FORMAT turns it exact or decimal.",
     "A wrong argument gives Argument ERROR with what was expected.",
     "#Calculate: settings",
     "SETTINGS > Unlimited Integers: whole numbers of any length (2^200).",

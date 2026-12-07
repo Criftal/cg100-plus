@@ -532,6 +532,7 @@ static void list_delete_value(void)
     double *v = vars_list_data(lcol);
     memmove(v + lrow - 1, v + lrow, (n - lrow) * sizeof *v);
     vars_list_resize(lcol, n - 1);
+    if(lrow == n && lrow > 1) lrow--;       /* INP2 (measured): the last value gone, the new last one is lit */
 }
 
 static void sort_list(bool down)

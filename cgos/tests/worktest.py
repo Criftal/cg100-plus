@@ -60,7 +60,7 @@ def h(app, keys, deg=False, vanilla=False):
 
 T1 = 'SIN 2 XTT RPAR DIV SIN XTT RPAR PLUS COS 2 XTT RPAR DIV COS XTT RPAR SHIFT LPAR 3 EXE '   # sin2x cosec x + cos2x sec x = 3
 SW = 'TOOLS 5'                                                          # Tools > Show Working
-GP = 'TOOLS 3 2 SQRT 2 RIGHT FRAC 4 EXE SQRT 2 RIGHT FRAC 2 EXE 8 EXE NEXTTAB '   # a = √2/4, r = √2/2, n = 8
+GP = 'TOOLS 3 2 DOWN DOWN SQRT 2 RIGHT FRAC 4 EXE SQRT 2 RIGHT FRAC 2 EXE 8 EXE NEXTTAB '   # a = √2/4, r = √2/2, n = 8 (NOV2FIX1: under the Σ term and n from rows)
 FS = 'NEXTTAB TOOLS 2'                                                  # Result tab, Tools > Show Working
 # name, app, keys, degrees
 WORK = [

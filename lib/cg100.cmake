@@ -45,7 +45,8 @@ function(cg100_addin)
     fxconv_declare_assets(${A_ASSETS} WITH_METADATA)
   endif()
   add_executable(${A_TARGET} ${A_SOURCES} ${A_ASSETS} ${CG_LIB_SOURCES} ${CG_FONT_OBJECTS})
-  target_include_directories(${A_TARGET} PRIVATE "${CG_LIB_DIR}")
+  # RIG1: build-cg/cg_build.h (written by build.sh: the build id remote.c answers "ver" with)
+  target_include_directories(${A_TARGET} PRIVATE "${CG_LIB_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
   target_compile_options(${A_TARGET} PRIVATE
     $<$<COMPILE_LANGUAGE:C>:-std=gnu11>
     -Os -Wall -Wextra -ffunction-sections -fdata-sections)

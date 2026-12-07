@@ -17,7 +17,7 @@
    CG100+ adds the other add-ins in storage as cells after E-CON5, the way
    Casio's HOME shows add-ins on models that have them: the add-in's own
    icon (its top 44 rows), its name below in the narrow font. Opening one
-   hands it to MPM (exit code 0x40 + its place in MPM's list), which starts
+   hands it to the loader (exit code 0x40 + its place in the loader's list), which starts
    it and comes back to CG100+ when it ends. */
 #include "os.h"
 #include "osfont.h"
@@ -34,7 +34,7 @@ extern bopti_image_t img_home_u0, img_home_u1, img_home_u2, img_home_sel, img_st
 #define MAX_ADDINS 8
 #define ICON_PX (92 * 64)
 static int nadd;                          /* add-in cells after the apps */
-static int add_index[MAX_ADDINS];         /* place in MPM's add-in list */
+static int add_index[MAX_ADDINS];         /* place in the loader's add-in list */
 static char add_name[MAX_ADDINS][17];
 static uint16_t *add_icon[MAX_ADDINS][2]; /* unselected, selected */
 
@@ -137,6 +137,9 @@ static void cells(int was)
     }
     dupdate();
 }
+
+/* INP1: the app opened without HOME (a resume after SHIFT+AC): lit when HOME comes back */
+void home_select(int app) { if(app >= 0 && app < APP_COUNT) sel = app; }
 
 int home_run(void)
 {

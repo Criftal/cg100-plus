@@ -6,6 +6,7 @@
 #include "cas.h"
 #include <math.h>
 #include <stddef.h>
+#include <stdio.h>
 
 #define MAXN 12
 
@@ -333,6 +334,48 @@ static void sa_expr(satext_t *o, cx a, int s, bool alone)
     }
 }
 
+/* NOV2FIX2: how many terms the substituted line has (each term of f replaced on its own) */
+static int sa_count(cx f, int s)
+{
+    int n = c_type(f) == C_ADD ? c_n(f) : 1, k = 0;
+    for(int i = 0; i < n; i++) { cx t = cas_expand(sa_sub(c_type(f) == C_ADD ? c_arg(f, i) : f, s)); k += c_type(t) == C_ADD ? c_n(t) : 1; }
+    return k;
+}
+
+/* NOV2FIX2: the first (1+u)^p in a, u a sum in s with no constant (p not whole), or 0 */
+static cx sa_root(cx a, int s)
+{
+    int64_t e;
+    if(c_type(a) == C_POW && c_type(c_arg(a, 0)) == C_ADD && !c_free_of(c_arg(a, 0), s)
+       && c_type(c_arg(a, 1)) == C_NUM && !c_integer(c_arg(a, 1), &e)) return a;
+    if(c_type(a) == C_ADD || c_type(a) == C_MUL)
+        for(int i = 0; i < c_n(a); i++) { cx r = sa_root(c_arg(a, i), s); if(r) return r; }
+    return 0;
+}
+/* "sqrt(1-x^2/2)=(1+u)^(1/2), u=-x^2/2: ~ 1+u/2 = 1-x^2/4" (with the u^2 term when u has an x term) */
+static void sa_binomial(cx N, int s)
+{
+    int e0 = cas_error;
+    cx P = sa_root(N, s);
+    if(!P) return;
+    cx base = c_arg(P, 0), p = c_arg(P, 1), u = cas_expand(c_sub(base, c_int(1)));
+    cx co[MAXN + 1];
+    int64_t a, b;
+    if(!c_free_of(cas_subst(u, s, c_int(0)), s) || !c_is(cas_simplify(cas_subst(u, s, c_int(0))), 0) || !c_rational(p, &a, &b)) return;
+    bool lin = cas_poly(u, s, co, MAXN) >= 1 && !c_is(co[1], 0);
+    cx to2 = series_(P, s, 2, false);
+    if(!to2 || cas_error) { cas_error = e0; return; }
+    char t[100];
+    int n = snprintf(t, sizeof t, "\x06" "0=(1+u)\x04\x06" "1\x03, u=\x06" "2: " APPROX " 1");
+    int64_t aa = a < 0 ? -a : a;
+    if(aa == 1) n += snprintf(t + n, sizeof t - n, "%s\x01u\x02%d\x03", a < 0 ? "-" : "+", (int)b);
+    else n += snprintf(t + n, sizeof t - n, "%s\x01%du\x02%d\x03", a < 0 ? "-" : "+", (int)aa, (int)b);
+    if(lin) n += snprintf(t + n, sizeof t - n, "+\x06" "3u\x04" "2\x03");
+    snprintf(t + n, sizeof t - n, "=\x06" "4");
+    cx k2 = cas_simplify(c_div(c_mul(p, c_sub(p, c_int(1))), c_int(2)));
+    cas_work_text("Expand:", t, (cx[]){ P, p, u, k2, to2 }, 5);
+}
+
 cx cas_smallangle(cx f, int s)
 {
     cx tr[CAS_WORK_REFS];
@@ -374,7 +417,8 @@ cx cas_smallangle(cx f, int s)
         if(!cas_error && (c_cmp(FN, N) || c_cmp(FD, D)))
             cas_work_text("Factorise:", "\x01\x06" "0\x02\x06" "1\x03", (cx[]){ FN, FD }, 2);
     }
-    else cas_work("Expand:", N);
+    else if(!sa_root(N, s) || sa_count(f, s) != (c_type(N) == C_ADD ? c_n(N) : 1)) cas_work("Expand:", N);    /* NOV2FIX2: not when it expands nothing (a root of 1+u, the terms as substituted) */
+    if(c_is(D, 1)) sa_binomial(N, s);       /* NOV2FIX2: a root of 1+u: the binomial step */
     cx r = cas_together(c_div(N, D));
     if(cas_error) return 0;
     cx rt, rb;
@@ -391,5 +435,6 @@ cx cas_smallangle(cx f, int s)
     if(!s1 || cas_error) return r;
     cas_work_text("To first order:", "y " APPROX " \x06" "0", &s1, 1);
     if(s2 && c_cmp(s2, s1)) cas_work_text("To second order:", "y " APPROX " \x06" "0", &s2, 1);
-    return s1;
+    /* NOV2FIX2: the answer to the order the small-angle forms give (cos x ~ 1-x^2/2: the x^2 term counts) */
+    return s2 && !cas_error ? s2 : s1;
 }

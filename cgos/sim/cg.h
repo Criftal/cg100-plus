@@ -25,6 +25,9 @@ bool cg_remote_start(void);
 void cg_remote_stop(void);
 uint32_t cg_ms(void);
 void cg_sleep_ms(int ms);
+void cg_tick_ms(int ms);
+void cg_idle(void);
+void cg_update_rect(int x0, int y0, int x1, int y1);
 int file_read(char const *name, void *buf, int max);
 int file_write(char const *name, void const *data, int size);
 #endif

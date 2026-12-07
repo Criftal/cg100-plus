@@ -1,0 +1,17 @@
+
+eqback  | eq | BACK S AC S
+eqk2    | eq | 2 S
+eqtab   | eq | NEXTTAB S TOOLS S
+eqpoly  | eq | DOWN OK S OK S 1 2 S DEL S AC S
+eqpback | eq | DOWN OK OK 1 EXE S BACK S BACK S
+eqpres  | eq | DOWN OK OK 1 EXE MINUS 3 EXE 2 EXE EXE S DOWN S BACK S
+eqpres2 | eq | DOWN OK OK 1 EXE MINUS 3 EXE 2 EXE EXE PREVTAB S EXE S
+eqsimr  | eq | OK OK 1 EXE 2 EXE 3 EXE 4 EXE 5 EXE 6 EXE EXE S BACK S AC S
+eqsolv0 | eq | DOWN DOWN OK S EXE S
+eqsolv  | eq | DOWN DOWN OK XTT SQUARE SHIFT LPAR 4 EXE S EXE S EXE S
+eqsolv2 | eq | DOWN DOWN OK XTT SQUARE SHIFT LPAR 4 EXE EXE EXE S BACK S
+eqsolv3 | eq | DOWN DOWN OK XTT SQUARE SHIFT LPAR 4 S LEFT S AC S
+dibin   | dist | OK S DOWN S EXE S BACK S
+dibin2  | dist | OK S AC S BACK S
+dik2    | dist | 2 S NEXTTAB S
+diform  | dist | OK DOWN DOWN DOWN 5 S EXE S DEL S

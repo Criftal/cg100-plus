@@ -36,7 +36,7 @@ G2 = 'SIN XTT RPAR EXE SQRT 3 RIGHT SIN XTT RPAR MINUS 3 COS XTT RPAR PLUS 4 EXE
 R, N = 'ALPHA 6 ', 'ALPHA 8 '
 IND = 'TOOLS 3 ' + R + 'LPAR ' + R + 'PLUS 1 RPAR EXE ' + N + 'LPAR ' + N + 'PLUS 1 RPAR LPAR ' + N + 'PLUS 2 RPAR DIV 3 EXE '
 TE = 'TOOLS DOWN DOWN DOWN DOWN DOWN DOWN EXE '                   # Calculate > TOOLS > Expansions
-BINH = TE + 'EXE 1 EXE 1 EXE 1 FRAC 2 EXE '                       # (1+x)^(1/2), AQA 7357/2 Jun23 Q9a
+BINH = TE + 'EXE LPAR 1 PLUS XTT RPAR POW 1 FRAC 2 RIGHT RIGHT EXE '   # (1+x)^(1/2), AQA 7357/2 Jun23 Q9a (NOV1FIX2: as printed)
 HT = 'NEXTTAB PGUP PGUP OK 3'
 TW = HT + ' PGUP PGUP DOWN OK 3 2'                                # Statistics > chi-squared Two-Way
 GOF = HT + ' PGUP PGUP DOWN OK 3 1'                               # ... Goodness of Fit
@@ -66,7 +66,7 @@ SCREENS = [
     ('binomial setup (1+x)^1/2', BINH, C, False),
     ('binomial result (1+x)^1/2', BINH + 'NEXTTAB', C, False),
     ('binomial setup', TE + 'EXE', C, False),
-    ('binomial (2+3x)^5 result', TE + 'EXE 2 EXE 3 EXE 5 EXE NEXTTAB', C, False),
+    ('binomial (2+3x)^5 result', TE + 'EXE LPAR 2 PLUS 3 XTT RPAR POW 5 RIGHT EXE NEXTTAB', C, False),
     ('moments setup', 'TOOLS 1 5', E, False),
     ('moments setup, down', 'TOOLS 1 5 DOWN DOWN DOWN DOWN DOWN DOWN', E, False),
     ('equation type list, down', 'DOWN', E, False),

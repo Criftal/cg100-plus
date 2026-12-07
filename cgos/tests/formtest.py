@@ -33,7 +33,7 @@ SCREENS = {
     'popup': 'TOOLS',
     'pure_list': 'TOOLS 3',
     'ap_result': 'TOOLS 3 1 3 EXE 2 EXE 1 0 EXE NEXTTAB',
-    'gp_letters': 'TOOLS 3 2 ALPHA XTT EXE ALPHA 6 EXE DOWN DOWN DOWN NEXTTAB',
+    'gp_letters': 'TOOLS 3 2 DOWN DOWN ALPHA XTT EXE ALPHA 6 EXE DOWN DOWN DOWN NEXTTAB',     # NOV2FIX1: under the Sigma rows
     'triangle_two': 'TOOLS 3 3 5 EXE 6 EXE DOWN 5 0 EXE NEXTTAB',
     'triangle_two_second': 'TOOLS 3 3 5 EXE 6 EXE DOWN 5 0 EXE NEXTTAB RIGHT',
     'arc_result': 'TOOLS 3 4 2 EXE 1 DOT 5 EXE NEXTTAB',

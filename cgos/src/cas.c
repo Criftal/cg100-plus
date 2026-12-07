@@ -683,6 +683,7 @@ cx c_fn(int f, cx a)
 }
 
 cx c_raw(int type, cx const *v, int n) { return mk(type, 0, n, v); }
+cx c_fn_raw(int f, cx a) { return mk(C_FN, f, 1, &a); }     /* NOV1FIX3: cos(2pi) kept as written (the limits put in) */
 cx c_rel(int kind, cx a, cx b) { cx v[2] = { a, b }; return mk(C_REL, kind, 2, v); }
 cx c_list(cx const *v, int n) { return mk(C_LIST, 0, n, v); }
 
@@ -1281,6 +1282,9 @@ int cas_poly(cx a, int s, cx *c, int max_deg)
 
 static struct { char label[72]; cx a; char txt[100]; cx ref[CAS_WORK_REFS]; } work[CAS_WORK_MAX];
 static int nwork;
+static bool work_asis[CAS_WORK_MAX];        /* NOV0FIX3 */
+void cas_work_mark_asis(void) { if(nwork > 0) work_asis[nwork - 1] = true; }
+bool cas_work_asis(int i) { return i >= 0 && i < nwork && work_asis[i]; }
 void cas_work_reset(void) { nwork = 0; }
 void cas_work(char const *label, cx a)
 {
@@ -1289,6 +1293,7 @@ void cas_work(char const *label, cx a)
     for(; label && label[i] && i < 71; i++) work[nwork].label[i] = label[i];
     work[nwork].label[i] = 0;
     work[nwork].txt[0] = 0;
+    work_asis[nwork] = false;
     work[nwork++].a = a;
 }
 /* UX4: a line written as taught (Casio text with the marks of cas.h), values in ref[] */

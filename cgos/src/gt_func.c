@@ -361,7 +361,7 @@ static void edit_row(int i, int first)
     for(int part = 0; part < 2 && !cancelled; part++) {
         expr_t **ep = part ? &gt_fn[i].e2 : &gt_fn[i].e;
         if(!*ep) break;
-        cursor_t c = { *ep, (*ep)->n };
+        cursor_t c = { *ep, first == -2 && part == 0 ? 0 : (*ep)->n };     /* INP2: -2 (RIGHT, OK, EXE): at the start (measured) */
         expr_t *saved = m2_copy(*ep, NULL, 0);
         if(first >= 0 && part == 0) {
             /* typing on a row starts it afresh with that key */
@@ -785,13 +785,18 @@ os_next_t gt_run(void)
             }
         }
         if(k == K_NEXTTAB || k == K_PREVTAB) {
+            int from_tab = gt_tab;
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
             gt_points_mode = 0;
             bool was_full = gt_graph_full;      /* GT4: the graph behind Invalid Graph Type */
             gt_graph_full = false;
             gt_nmark = 0;
             gt_sketch_clear();
-            if(gt_tab == 1 && gt_show_vwin) gt_view_window(gt_behind_func, true);
+            /* INP2 (measured): BACK on the View Window goes back to the tab it came from */
+            if(gt_tab == 1 && gt_show_vwin) {
+                /* (measured: over the tab it came from) */
+                if(!gt_view_window(from_tab == 2 ? gt_draw_table : gt_behind_func, true)) { gt_tab = from_tab; continue; }
+            }
             else if(gt_tab == 1 && k == K_NEXTTAB) gt_range_check();
             if(gt_tab == 2 && gt_table_invalid()) {       /* GT4 (measured: over the tab it came from, then the Function tab) */
                 gt_graph_full = was_full;
@@ -875,7 +880,7 @@ os_next_t gt_run(void)
             if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }
             if(fsel < 0 || fsel >= rows) continue;
             if((k == K_OK || k == K_EXE) && gt_lin_kind(fsel, NULL)) { linear_equation(fsel); continue; }    /* GT4 (measured: OK opens the values) */
-            if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, -1);   /* manual: l, r or E */
+            if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, k == K_LEFT ? -1 : -2);   /* manual: l, r or E; INP2 (measured): LEFT at the end, RIGHT and OK at the start */
             else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK
                     && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG && k != K_FORMAT
                     && k != K_PGUP && k != K_PGDOWN)

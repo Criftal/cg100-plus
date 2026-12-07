@@ -1,0 +1,7 @@
+solver result|33897fe1e17c5be7
+solver result, EXE does nothing|33897fe1e17c5be7
+calculate 80K=4x80K^2|09dda45961a82e6a
+calculate sqrt 8, EXE on the empty line|46c3b42e0c6decf1
+calculate sqrt 8, FORMAT|fca4ba377ff7e92e
+calculate integral template|05e4bd69cf6c50c9
+solver x^2=9|49b45ee23994585b

@@ -1,0 +1,29 @@
+
+cpre    | calc | S 1 PLUS 2 S EXE S
+chist   | calc | 1 PLUS 2 EXE 4 EXE UP S UP S UP S DOWN S DOWN S DOWN S
+chok    | calc | 1 PLUS 2 EXE UP S OK S EXE S
+chdel   | calc | 1 PLUS 2 EXE 4 EXE UP S DEL S
+chac    | calc | 1 PLUS 2 EXE UP AC S
+chlr    | calc | 1 PLUS 2 EXE UP LEFT S RIGHT S
+cresok  | calc | 1 PLUS 2 EXE OK S
+cres5   | calc | 1 PLUS 2 EXE 5 S
+cresdel | calc | 1 PLUS 2 EXE DEL S LEFT S
+creslr  | calc | 1 PLUS 2 EXE RIGHT S
+cempty  | calc | EXE S 1 PLUS 2 EXE EXE S
+cerr    | calc | 1 DIV 0 EXE S LEFT S
+cerr2   | calc | 1 DIV 0 EXE S RIGHT S
+cerrac  | calc | 1 DIV 0 EXE AC S
+cerrexe | calc | 1 DIV 0 EXE EXE S
+csyn    | calc | 1 PLUS PLUS EXE S BACK S
+cshift  | calc | SHIFT S SHIFT S ALPHA S ALPHA S
+cdel    | calc | 1 2 3 LEFT LEFT DEL S SHIFT DEL 9 S
+cacline | calc | 1 2 3 AC S
+cacemp  | calc | 1 PLUS 2 EXE AC S AC S BACK S
+ctools  | calc | 1 PLUS 2 S TOOLS S DOWN S BACK S
+cfmt    | calc | 1 DIV 3 EXE FORMAT S BACK S
+cans    | calc | 2 EXE PLUS 3 S EXE S
+capprox | calc | 1 FRAC 3 SHIFT EXE S
+cupdn   | calc | 1 PLUS 2 S UP S DOWN S
+cvar    | calc | VARIABLE S BACK S
+ccat    | calc | CATALOG S BACK S
+cleft   | calc | 1 2 3 LEFT S RIGHT RIGHT S

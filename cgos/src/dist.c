@@ -133,9 +133,9 @@ static bool list_write(int l, double const *v, int n) { return vars_list_store(l
 /* Strings the OS has already: read from its ROM (02.20) rather than copied */
 #ifdef M2_HOST
 extern uint8_t const *m2_os;      /* simulator: the OS image */
-static char const *os_str(uint32_t a) { return (char const *)m2_os + (a - 0x80000000u); }
+static char const *os_str(uint32_t a) { return (char const *)m2_os + (os_rom(a) - 0x80000000u); }
 #else
-static char const *os_str(uint32_t a) { return (char const *)a; }
+static char const *os_str(uint32_t a) { return (char const *)os_rom(a); }   /* 02.00: osfont.h */
 #endif
 
 //--- Drawing helpers -----------------------------------------------------------

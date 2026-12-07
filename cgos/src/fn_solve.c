@@ -37,6 +37,48 @@ static int keep(char const *s)
 /* PERF2: a text put aside (calc.c: Solve and SolveN written exactly) */
 char const *fn_slot_text(int i) { return i >= 0 && i < NSLOT ? slot[i] : NULL; }
 
+/* NOV4FIX2 (+ on): Casio's FMin, FMax, Solve, SolveN and d²/dx² work in x. A function with no x and one
+   other letter (H = 3.87sin(2π(T+101.75)/365)+11.7 typed with T) is worked in that letter, and a sin, cos
+   or tan with π in its bracket takes radians whatever Settings > Angle says (Trig Solve's rule for a range
+   in π). fn_var_used / fn_pi_rad: what the last function worked out took (calc.c's Working). */
+int fn_var_used = 26;
+bool fn_pi_rad;
+char fn_value_name;
+static bool up_c(char c) { return c >= 'A' && c <= 'Z'; }
+static bool low_c(char c) { return c >= 'a' && c <= 'z'; }
+int fn_free_letter(char const *s)
+{
+    int found = -1;
+    for(char const *q = s; *q; q++) {
+        if(*q == '`') { while(q[1] && (low_c(q[1]) || up_c(q[1]))) q++; continue; }     /* a CG+ name */
+        if(*q == 'x' && (q == s || !low_c(q[-1]))) return -1;                           /* x is there */
+        if(!up_c(*q)) continue;
+        if((q > s && low_c(q[-1])) || low_c(q[1])) continue;                            /* Ans, Int(, Ran#, List */
+        char const *b = q;
+        while(up_c(q[1])) q++;
+        if(q[1] == '(' && q > b) continue;                                              /* GCD(, LCM( */
+        for(char const *r = b; r <= q; r++) {
+            if(found >= 0 && found != *r - 'A') return -1;                              /* two letters */
+            found = *r - 'A';
+        }
+    }
+    return found;
+}
+bool fn_pi_trig(char const *s)
+{
+    for(char const *q = s; *q; q++) {
+        if(strncmp(q, "sin(", 4) && strncmp(q, "cos(", 4) && strncmp(q, "tan(", 4) && strncmp(q, "sec(", 4) && strncmp(q, "cot(", 4)) continue;
+        if(q > s && q[-1] == 'a') continue;                                             /* asin(: not an angle */
+        int depth = 0;
+        for(char const *r = q + 3; *r; r++) {
+            if(*r == '(') depth++;
+            else if(*r == ')') { if(!--depth) break; }
+            else if(!strncmp(r, "pi", 2)) return true;
+        }
+    }
+    return false;
+}
+
 //--- fn_prep ---------------------------------------------------------------------
 
 typedef struct { char *p; int n, cap; } out_t;
@@ -147,12 +189,38 @@ static bool call(out_t *o, int w, char const **s, char const *stop)
         emit_int(o, vi);
         break;
     case W_SOLVE:
-        if(n < 2 || n > 4) return false;
+        if(n < 2 || n > 4) {
+            extern bool os_extras;
+            bool blank = false;
+            for(int i = 1; i < n && i < MAXARG; i++) if(!a[i].len) blank = true;
+            if(!os_extras || !blank || n > MAXARG + 1) return false;
+            emit(o, "(`cm())");
+            *s = end;
+            return true;
+        }
         emit(o, "(`so(");
         put_text(o, a[0], true);
         break;
     case W_FMIN: case W_FMAX:
-        if(n < 3 || n > 4) return false;
+        if(n < 3 || n > 4) {
+            /* NOV4FIX2: COMMA typed over the template's own commas (FMin(f,0,350,,)): say so (+ on) */
+            extern bool os_extras;
+            bool blank = false;
+            for(int i = 1; i < n && i < MAXARG; i++) if(!a[i].len) blank = true;
+            if(!os_extras || !blank || n > MAXARG + 1) return false;
+            emit(o, "(`cm())");
+            *s = end;
+            return true;
+        }
+        {   /* NOV4FIX2 (+ on): "H=" typed first names the value in the Working */
+            extern bool os_extras;
+            fn_value_name = 0;
+            if(os_extras && a[0].len > 2 && up_c(a[0].s[0]) && a[0].s[1] == '=' && a[0].s[2] != '=') {
+                fn_value_name = a[0].s[0];
+                a[0].s += 2;
+                a[0].len -= 2;
+            }
+        }
         emit(o, w == W_FMIN ? "(`fmin(" : "(`fmax(");
         put_text(o, a[0], false);
         break;
@@ -264,14 +332,23 @@ void fn_prep(char *ascii, int size)
 
 //--- Evaluating the text ---------------------------------------------------------
 
-typedef struct { char const *s; int var; } fun_t;
+typedef struct { char const *s; int var; bool rad; } fun_t;
 
 static bool fun_of(value_t id, int var, fun_t *f)
 {
+    extern bool os_extras;
     int i = (int)id.d;
     if(i < 0 || i >= NSLOT || !slot[i] || var < 0 || var > 28) { ev_fail(EV_SYNTAX, NULL); return false; }
     f->s = slot[i];
+    f->rad = false;
+    if(os_extras && var == 26) {        /* NOV4FIX2 */
+        int v = fn_free_letter(slot[i]);
+        if(v >= 0) var = v;
+    }
+    if(os_extras && ev_angle != ANGLE_RAD && fn_pi_trig(slot[i])) f->rad = true;
     f->var = var;
+    fn_var_used = var;
+    fn_pi_rad = f->rad;
     return true;
 }
 
@@ -281,7 +358,10 @@ static double at(fun_t const *f, double t)
     value_t old = ev_vars[f->var];
     ev_vars[f->var] = ev_real(t);
     double y;
+    int was = ev_angle;
+    if(f->rad) ev_angle = ANGLE_RAD;    /* NOV4FIX2: π inside sin */
     bool ok = ev_value(f->s, &y) && isfinite(y);
+    ev_angle = was;
     ev_vars[f->var] = old;
     return ok ? y : NAN;
 }
@@ -388,6 +468,9 @@ static value_t d2(value_t const *a, int n)
     double tol = 4 * e, least = 2e-11 * scale_of(d);
     if(!(tol > least)) tol = least;
     if(tol > 1e-9 * scale_of(d)) tol = 1e-9 * scale_of(d);
+    /* EX1: with + on no fit to the decimal: Calculate's line is worked exactly by the CAS instead (calc.c exact_calc) */
+    extern bool os_extras;
+    if(os_extras) return ev_real(d);
     /* a decimal point in the line gives a decimal (x = 1.5: 67.5). ev_value
        forgets that the line had one, so it is told apart here */
     if(!a[1].exact || strchr(f.s, '.')) {
@@ -674,9 +757,18 @@ static value_t tolerance(value_t const *a, int n)
     return a[0];
 }
 
+/* NOV4FIX2: FMin(f,0,350,,): the template's commas typed again */
+char const fn_commas_why[] = "The commas are already there:\n\xe6\x9e moves over them";
+static value_t commas(value_t const *a, int n)
+{
+    (void)a; (void)n;
+    return ev_fail(EV_SYNTAX, fn_commas_why);
+}
+
 void evx_extra(void)
 {
     ev_register("`d2(", 2, 2, d2);
+    ev_register("`cm(", 0, 0, commas);       /* NOV4FIX2 */
     ev_register("`sn(", 2, 4, solve_n);
     ev_register("`so(", 2, 4, solve);
     ev_register("`fmin(", 3, 4, fmin_x);

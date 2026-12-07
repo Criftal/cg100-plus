@@ -267,6 +267,135 @@ static void exact_root(void)
     }
 }
 
+
+/* NOV0FIX3 (+ on): the Solver's Working and its other roots. The Solver finds one root (Casio's lines stay as
+   they are); under them, when the CAS solves the equation, "Other roots: K=1/4", and a grey row "TOOLS: Working"
+   (NOV1FIX1: TOOLS on a solved result, which does nothing on the OS, lists Show Working; EXE stays Casio's). The Working: the equation, Lft-Rgt=0, the root found,
+   the check Lft=Rgt, the other roots. Worked out once per answer. */
+#include "working.h"
+extern char working_title[48];
+void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
+#define SV_WMAX 6
+static expr_t *sv_work[SV_WMAX], *sv_other;
+static int sv_nwork;
+static expr_t *row_text(char const *s)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    if(e) { cursor_t c = { e, 0 }; m2_insert_string(&c, s); }
+    return e;
+}
+static void work_extras(void)
+{
+    static double for_x = NAN;
+    static char for_text[400];
+    static int for_target = -1, for_extras = -1, for_conv = -1;
+    char all[400] = "";
+    if(eqn) m2_to_ascii(eqn, all, sizeof all);
+    if(!strcmp(all, for_text) && for_target == target && for_extras == os_extras && for_conv == converged
+       && (res_x == for_x || (isnan(res_x) && isnan(for_x)))) return;
+    memcpy(for_text, all, sizeof all);
+    for_target = target; for_x = res_x; for_extras = os_extras; for_conv = converged;
+    for(int i = 0; i < sv_nwork; i++) m2_free(sv_work[i]);
+    sv_nwork = 0;
+    if(sv_other) { m2_free(sv_other); sv_other = NULL; }
+    if(!os_extras || !eqn || !converged || !isfinite(res_x)) return;
+    char name[4], num[64], t[160];
+    var_name(vars[target], name);
+    int v = vars[target];
+    cx a = 0;
+    if(cas_init(0, 0, 0)) {
+        cas_reset();
+        a = cas_parse(all);
+        if(!a || cas_error || v >= S_PI || c_type(a) != C_REL || c_kind(a) != R_EQ) a = 0;
+        for(int s = 0; s < S_PI && a; s++) if(s != v && !c_free_of(a, s)) a = 0;     /* other letters: no algebra */
+    }
+    /* Lft-Rgt=0: 80K-320K²=0 */
+    if(a) {
+        cx d = cas_expand(c_sub(c_arg(a, 0), c_arg(a, 1)));
+        expr_t *e = row_text("Lft-Rgt=0: "), *de = m2_new(NULL, 0, false);
+        if(e && de && d && !cas_error) {
+            bool p0 = cas_show_posfirst;
+            cas_show_posfirst = true;           /* 80K-320K², as written */
+            cas_show(d, de);
+            cas_show_posfirst = p0;
+            cursor_t c = { e, 0 };
+            c.pos = e->n;
+            m2_insert_expr(&c, de);
+            m2_insert_string(&c, "=0");
+            sv_work[sv_nwork++] = e;
+            e = NULL;
+        }
+        m2_free(e);
+        m2_free(de);
+        cas_error = 0;
+    }
+    /* the root found, and the check */
+    number_text(res_x, num, sizeof num);
+    snprintf(t, sizeof t, "Root found: %s=%s", name, num);
+    if((sv_work[sv_nwork] = row_text(t))) sv_nwork++;
+    char l[64], r[64];
+    number_text(res_lft, l, sizeof l);
+    number_text(res_rgt, r, sizeof r);
+    snprintf(t, sizeof t, "Check: Lft=%s, Rgt=%s%s", l, r, !strcmp(l, r) ? ", so Lft=Rgt" : "");
+    if((sv_work[sv_nwork] = row_text(t))) sv_nwork++;
+    /* every other real root, exact */
+    if(a && (ev_angle == ANGLE_RAD || !cas_has_trig(a, v))) {
+        cx sol = cas_solve(a, v);
+        if(sol && !cas_error && c_type(sol) == C_LIST) {
+            expr_t *e = row_text("Other roots: ");
+            int n = 0;
+            for(int j = 0; j < c_n(sol) && e; j++) {
+                cx s = c_arg(sol, j);
+                if(c_type(s) == C_REL) s = c_arg(s, 1);
+                double d = cas_eval(s, NULL);
+                if(!isfinite(d) || fabs(d - res_x) <= 1e-7 * (1 + fabs(res_x))) continue;
+                expr_t *se = m2_new(NULL, 0, false);
+                if(!se) break;
+                cas_show(s, se);
+                cursor_t c = { e, 0 };
+                c.pos = e->n;
+                if(n++) m2_insert_string(&c, ", ");
+                m2_insert_string(&c, name);
+                m2_insert_char(&c, '=');
+                m2_insert_expr(&c, se);
+                m2_free(se);
+            }
+            if(n && e && !cas_error) {
+                sv_other = m2_copy(e, NULL, 0);
+                if(sv_nwork < SV_WMAX) sv_work[sv_nwork++] = e;
+                else m2_free(e);
+            }
+            else m2_free(e);
+        }
+        cas_error = 0;
+    }
+}
+/* under Rgt (bottom y): the other roots and the grey row, as far as they fit; the grey row on the title row when not */
+static void draw_extras(int y)
+{
+    work_extras();
+    if(!sv_nwork) return;
+    int B = at_bottom(193);
+    if(sv_other) {
+        expr_t *s = m2_copy(sv_other, NULL, 0);
+        if(s) {
+            m2_set_small(s);
+            wvline_t L[4];
+            int n = wv_wrap(s, L, 0, 4, 360);
+            for(int k = 0; k < n; k++) {
+                int h = wv_line_h(&L[k]);
+                if(y + h > B) break;
+                wv_draw_at(&L[k], 0, y, OS_BLACK, 48, B);
+                y += h;
+            }
+            m2_free(s);
+        }
+    }
+    int w = os_text_width(OSF_MENU, "TOOLS: Working");
+    int hy = y + 19 <= B ? y : 24;
+    os_text(FR_X + at_right(377) - w, FR_Y + hy, OSF_MENU, 0x7bef, "TOOLS: Working");
+}
+
 void solver_draw_result(void)
 {
     eq_blank();
@@ -307,6 +436,7 @@ void solver_draw_result(void)
     number_text(res_rgt, num, sizeof num);
     x = eq_put(0, y + 48, OSF_MATH, OS_BLACK, "Rgt=");
     eq_put(x, y + 48, OSF_MATH, OS_BLACK, num);
+    draw_extras(y + 72);                        /* NOV0FIX3 */
     /* not converged: the Continue button (the manual's picture of it; its
        place was not captured, so it sits where Execute does) */
     if(!converged) dimage(FR_X + at_right(282), FR_Y + at_bottom(168), &img_eq_continue);
@@ -569,7 +699,8 @@ static void solve_for_menu(void)
     popup_whole_frame = true;
     int r = popup_list("Solve for", it, nvars, target, solver_draw_setup);
     popup_whole_frame = false;
-    if(r >= 0) target = r;
+    /* INP1: a pick moves on to the next line, as on the OS (EXE EXE from Solve for reaches the value) */
+    if(r >= 0) { target = r; if(line < line_count() - 1) line++; }
 }
 
 /* Tools: Recall, Delete (as captured, on an empty line). Recall needs the
@@ -589,6 +720,16 @@ int solver_key(int k)
     if(on_result) {
         if(k == K_BACK || k == K_PREVTAB) on_result = false;
         else if((k == K_OK || k == K_EXE) && !converged) { on_result = false; execute(); }
+        else if(k == K_TOOLS && os_extras && sv_nwork) {    /* NOV0FIX3, NOV1FIX1: the grey row names this route */
+            static popitem_t const it[1] = { { "Show Working", NULL, 0 } };
+            popup_whole_frame = true;
+            int r = popup_list("Tools", it, 1, 0, solver_draw_result);
+            popup_whole_frame = false;
+            if(r == 0) {
+                snprintf(working_title, sizeof working_title, "Working: Solver");
+                working_view(eqn, sv_work, sv_nwork);
+            }
+        }
         return SV_STAY;
     }
     if(k == K_BACK || k == K_PREVTAB) return SV_TO_TYPE;

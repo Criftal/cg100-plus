@@ -820,6 +820,7 @@ static void table_screen(bool tabs)
     }
     char big[40] = "";
     int lastx = 0;
+    bool un_hint = false;                   /* NOV0FIX1: U×N typed for uₙ gave an ERROR cell */
     for(int c = 0; c < ncols; c++) {
         int x0 = shift + 48 + 84 * c + (split ? 0 : FR_DR * c / 3), x1 = x0 + 71;
         int s_i = c ? tleft + c - 1 : 0;
@@ -845,6 +846,11 @@ static void table_screen(bool tabs)
                 v = rc_term(ri, seq[s_i], sum[s_i]);
                 if(v.err) strcpy(t, "ERROR");
                 else vars_element_text(v.v, t, sizeof t);
+                if(v.err && os_extras && !un_hint) {
+                    char a[200];
+                    m2_to_ascii(rc_seq[seq[s_i]].f, a, sizeof a);
+                    un_hint = strchr(a, 'U') && strchr(a, 'N');
+                }
             }
             else {
                 v.v = rc_n0 + ri;
@@ -879,6 +885,8 @@ static void table_screen(bool tabs)
         int cellsn = 0, len = 1;
         for(unsigned char const *q = (unsigned char const *)big; *q; q += len) { math_cell(q, &len); cellsn++; }
         os_text(FR_X + at_right(381) - 18 * cellsn, FR_Y + at_bottom(168), OSF_MATH, OS_BLACK, big);
+        /* NOV0FIX1: "u n" typed as ALPHA U ALPHA N is U×N: where uₙ is (one Casio-style line, + on only) */
+        if(un_hint) os_text(FR_X + 6, FR_Y + at_bottom(168), OSF_MENU, OS_BLACK, "u" SUB_N ": CATALOG > Recursion");
     }
     if(tabs) rc_tabs(1);
 }

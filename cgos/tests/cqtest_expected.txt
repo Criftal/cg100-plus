@@ -83,8 +83,8 @@ All Real Numbers | Critical values: [] | Holds: x
 {\x90>4} | = [x>4] | Critical values: [0,4] | Fails: 0<x<4 | Holds: x>4
 {(\xe6O)\xb9(6)<\x90<(5\xe6O)\xb9(6)} | = [((1/6)*pi)<x<((5/6)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1/2)+sin(x))==0 | So sin(\x90) = (1)\xb9(2) | sin(\x90) = (1)\xb9(2): principal value \x90 = (\xe6O)\xb9(6) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6), (5\xe6O)\xb9(6) | One turn: 0<=x<=(2*pi) | Critical values: [0,((1/6)*pi),((5/6)*pi),(2*pi)] | Fails: 0<x<((1/6)*pi) | Holds: ((1/6)*pi)<x<((5/6)*pi) | Fails: ((5/6)*pi)<x<(2*pi)
 {\x87(2)\xb9(3)\x10\x90\x104} | = [(-2/3)<=x<=4] | Critical values: [(-2/3),4] | Fails: x<(-2/3) | Holds: (-2/3)<x<4 | Fails: x>4
-{\x872<\x90<8} | = [(-2)<x<8] | Critical values: [(-2),8] | Fails: x<(-2) | Holds: (-2)<x<8 | Fails: x>8
-{\x90<\x872,\x90>1} | = [x<(-2),x>1] | Critical values: [(-2),1] | Holds: x<(-2) | Fails: (-2)<x<1 | Holds: x>1
+{\x872<\x90<8} | = [(-2)<x<8] | Critical values: [(-2),8] | (\x90-3) = 5: \x90 = \x872 or \x90 = 8 | Fails: x<(-2) | Holds: (-2)<x<8 | Fails: x>8
+{\x90<\x872,\x90>1} | = [x<(-2),x>1] | Critical values: [(-2),1] | (2\x90+1) = 3: \x90 = \x872 or \x90 = 1 | Holds: x<(-2) | Fails: (-2)<x<1 | Holds: x>1
 {\x90\x10\x873,\x90\x123} | = [x<=(-3),x>=3] | Critical values: [(-3),3] | Holds: x<(-3) | Fails: (-3)<x<3 | Holds: x>3
 {\x90<\x871,2<\x90<4} | = [x<(-1),2<x<4] | Critical values: [(-1),2,4] | Holds: x<(-1) | Fails: (-1)<x<2 | Holds: 2<x<4 | Fails: x>4
 {\x90<1,\x90\x123} | = [x<1,x>=3] | Critical values: [1,3] | Holds: x<1 | Fails: 1<x<3 | Holds: x>3
@@ -158,16 +158,16 @@ sin(\x90) | = sin(x)
 (1)\xb9(\x90ln(10)) | = ((x**(-1))*((log(2)+log(5))**(-1))) | Standard result
 \x90\xe5\xc2e^(\x90)+2\x90e^(\x90) | = ((2*x*(E**x))+((x**2)*(E**x))) | Product rule: u= (x**2) | v= (E**x) | du/dx= (2*x) | dv/dx= (E**x) | u dv/dx + v du/dx
 (\x90)\xb9(\x86(\x90\xe5\xc2+1)) | = (x*((1+(x**2))**(-1/2))) | Chain rule: u= (1+(x**2)) | du/dx= (2*x) | dy/dx = dy/du \xa9 du/dx
-(1)\xb9(cos(\x90)\xe5\xc2) | = (cos(x)**(-2)) | Standard result
-(sin(\x90))\xb9(cos(\x90)\xe5\xc2) | = (sin(x)*(cos(x)**(-2))) | Chain rule: u= cos(x) | du/dx= ((-1)*sin(x)) | dy/dx = dy/du \xa9 du/dx
-\x87(1)\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))) | Quotient rule: u= cos(x) | v= sin(x) | du/dx= ((-1)*sin(x)) | dv/dx= cos(x) | (v du/dx - u dv/dx)/v\xe5\xc2
-\x87(cos(\x90))\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))*cos(x)) | Chain rule: u= sin(x) | du/dx= cos(x) | dy/dx = dy/du \xa9 du/dx
+(1)\xb9(cos(\x90)\xe5\xc2) | = (cos(x)**(-2)) | tan(x)=(sin(x))\xb9(cos(x)) | Quotient rule: u=sin(x), v=cos(x) | du/dx=cos(x), dv/dx=-sin(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(cos(x)\xa9cos(x)-sin(x)\xa9(-sin(x)))\xb9(cos\xe5\xc2(x)) | =(sin\xe5\xc2(x)+cos\xe5\xc2(x))\xb9(cos\xe5\xc2(x))=(1)\xb9(cos\xe5\xc2(x)) | =sec\xe5\xc2(x)
+(sin(\x90))\xb9(cos(\x90)\xe5\xc2) | = (sin(x)*(cos(x)**(-2))) | sec(x)=(1)\xb9(cos(x)) | Quotient rule: u=1, v=cos(x) | du/dx=0, dv/dx=-sin(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(cos(x)\xa90-1\xa9(-sin(x)))\xb9(cos\xe5\xc2(x))=(sin(x))\xb9(cos\xe5\xc2(x)) | =(1)\xb9(cos(x))\xa9(sin(x))\xb9(cos(x)) | =sec(x)tan(x)
+\x87(1)\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))) | cot(x)=(cos(x))\xb9(sin(x)) | Quotient rule: u=cos(x), v=sin(x) | du/dx=-sin(x), dv/dx=cos(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(sin(x)\xa9(-sin(x))-cos(x)\xa9cos(x))\xb9(sin\xe5\xc2(x)) | =(-(sin\xe5\xc2(x)+cos\xe5\xc2(x)))\xb9(sin\xe5\xc2(x))=(-1)\xb9(sin\xe5\xc2(x)) | =-cosec\xe5\xc2(x)
+\x87(cos(\x90))\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))*cos(x)) | cosec(x)=(1)\xb9(sin(x)) | Quotient rule: u=1, v=sin(x) | du/dx=0, dv/dx=cos(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(sin(x)\xa90-1\xa9cos(x))\xb9(sin\xe5\xc2(x))=(-cos(x))\xb9(sin\xe5\xc2(x)) | =-(1)\xb9(sin(x))\xa9(cos(x))\xb9(sin(x)) | =-cosec(x)cot(x)
 2^(\x90)ln(2) | = ((2**x)*log(2)) | Standard result
 \x90^(\x90)(ln(\x90)+1) | = ((x**x)*(1+log(x))) | Standard result
 (1)\xb9(\x86(\x87\x90\xe5\xc2+1)) | = ((1+((-1)*(x**2)))**(-1/2)) | Standard result
 (2)\xb9(4\x90\xe5\xc2+1) | = (2*((1+(4*(x**2)))**(-1))) | Chain rule: u= (2*x) | du/dx= 2
 \x87(1)\xb9(\x86(\x87\x90\xe5\xc2+1)) | = ((-1)*((1+((-1)*(x**2)))**(-1/2))) | Standard result
-3sin(\x90)\xe5\xc2cos(\x90) | = (3*(sin(x)**2)*cos(x)) | Chain rule: u= sin(x) | du/dx= cos(x) | dy/dx = dy/du \xa9 du/dx
+3sin(\x90)\xe5\xc2cos(\x90) | = (3*(sin(x)**2)*cos(x)) | Chain rule: u= sin(x) | du/dx= cos(x) | dy/dx = dy/du \xa9 du/dx | y=(sin(\x90))\xe5\xc3 | dy/du=3u\xe5\xc2 | dy/dx=3(sin(\x90))\xe5\xc2cos(\x90)
 (\x87\x90\xe5\xc2+1)\xb9((\x90\xe5\xc2+1)\xe5\xc2) | = (((1+(x**2))**(-2))*(1+((-1)*(x**2)))) | Quotient rule: u= x | v= (1+(x**2)) | du/dx= 1 | dv/dx= (2*x) | (v du/dx - u dv/dx)/v\xe5\xc2
 (e^(\x90)(\x90-1))\xb9(\x90\xe5\xc2) | = ((x**(-2))*(E**x)*((-1)+x)) | Quotient rule: u= (E**x) | v= x | du/dx= (E**x) | dv/dx= 1 | (v du/dx - u dv/dx)/v\xe5\xc2
 (cos(\x90))\xb9(sin(\x90)) | = ((sin(x)**(-1))*cos(x)) | Chain rule: u= sin(x) | du/dx= cos(x) | dy/dx = dy/du \xa9 du/dx
@@ -197,7 +197,7 @@ tan(\x90)+C | = tan(x) | Standard integral | = tan(\x90)+c
 \x90e^(\x90)-e^(\x90)+C | = (((-1)*(E**x))+(x*(E**x))) | By parts: u= x | dv/dx= (E**x) | v= (E**x) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= (E**x) | = \x90e^(\x90)-e^(\x90)+c
 \x87\x90cos(\x90)+sin(\x90)+C | = (sin(x)+((-1)*x*cos(x))) | By parts: u= x | dv/dx= sin(x) | v= ((-1)*cos(x)) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= ((-1)*cos(x)) | = \x87\x90cos(\x90)+sin(\x90)+c
 \x90ln(\x90)-\x90+C | = (((-1)*x)+(x*log(x))) | Standard integral | = \x90ln(\x90)-\x90+c
-(\x90\xe5\xc3ln(\x90))\xb9(3)-(\x90\xe5\xc3)\xb9(9)+C | = (((-1/9)*(x**3))+((1/3)*(x**3)*log(x))) | By parts: u= log(x) | dv/dx= (x**2) | v= ((1/3)*(x**3)) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= ((1/3)*(x**2)) | = (\x90\xe5\xc3ln(\x90))\xb9(3)-(\x90\xe5\xc3)\xb9(9)+c
+(\x90\xe5\xc3ln(\x90))\xb9(3)-(\x90\xe5\xc3)\xb9(9)+C | = (((-1/9)*(x**3))+((1/3)*(x**3)*log(x))) | By parts: u= log(x) | dv/dx= (x**2) | du/dx= (x**(-1)) | v= ((1/3)*(x**3)) | uv - \xe6\xbbv(du/dx)dx=(\x90\xe5\xc3)\xb9(3)ln(\x90)-\xe6\xbb((\x90\xe5\xc2)\xb9(3))dx | = (\x90\xe5\xc3ln(\x90))\xb9(3)-(\x90\xe5\xc3)\xb9(9)+c
 tan\xe5\xca(\x90)+C | = atan(x) | Standard integral | = tan\xe5\xca(\x90)+c
 (ln(((\x90-1)\xb9(\x90+1))))\xb9(2)+C | = ((1/2)*log(Abs((((-1)+x)*((1+x)**(-1)))))) | Standard integral | = (ln(((\x90-1)\xb9(\x90+1))))\xb9(2)+c
 sin\xe5\xca(\x90)+C | = asin(x) | Standard integral | = sin\xe5\xca(\x90)+c
@@ -228,8 +228,8 @@ ln((tan(\x90)+(1)\xb9(cos(\x90))))+C | = log(Abs((tan(x)+(cos(x)**(-1))))) | Sta
 \x90tan(\x90)+ln((cos(\x90)))+C | = (log(Abs(cos(x)))+(x*tan(x))) | By parts: u= x | dv/dx= (cos(x)**(-2)) | v= tan(x) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= tan(x) | = \x90tan(\x90)+ln((cos(\x90)))+c
 \x90-ln(e^(\x90)+1)+C | = (x+((-1)*log((1+(E**x))))) | Substitution: U= (E**x) | dU/dx= (E**x) | Integral in U: ((U**(-1))*((1+U)**(-1))) | Integrated: (log(Abs(U))+((-1)*log(Abs((1+U))))) | = \x90-ln(e^(\x90)+1)+c
 (\x86(\x90\xe5\xc2-1))\xb9(\x90)+C | = ((x**(-1))*(((-1)+(x**2))**(1/2))) | Standard result (from x = a sec u or a sin u) | = (\x86(\x90\xe5\xc2-1))\xb9(\x90)+c
-\x90tan\xe5\xca(\x90)-(ln((\x90\xe5\xc2+1)))\xb9(2)+C | = (((-1/2)*log(Abs((1+(x**2)))))+(x*atan(x))) | By parts: u= atan(x) | dv/dx= 1 | v= x | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= (x*((1+(x**2))**(-1))) | = \x90tan\xe5\xca(\x90)-(ln((\x90\xe5\xc2+1)))\xb9(2)+c
-\x90sin\xe5\xca(\x90)+\x86(\x87\x90\xe5\xc2+1)+C | = (((1+((-1)*(x**2)))**(1/2))+(x*asin(x))) | By parts: u= asin(x) | dv/dx= 1 | v= x | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= (x*((1+((-1)*(x**2)))**(-1/2))) | = \x90sin\xe5\xca(\x90)+\x86(\x87\x90\xe5\xc2+1)+c
+\x90tan\xe5\xca(\x90)-(ln((\x90\xe5\xc2+1)))\xb9(2)+C | = (((-1/2)*log(Abs((1+(x**2)))))+(x*atan(x))) | By parts: u= atan(x) | dv/dx= 1 | du/dx= ((1+(x**2))**(-1)) | v= x | uv - \xe6\xbbv(du/dx)dx=\x90tan\xe5\xca(\x90)-\xe6\xbb((\x90)\xb9(\x90\xe5\xc2+1))dx | = \x90tan\xe5\xca(\x90)-(ln((\x90\xe5\xc2+1)))\xb9(2)+c
+\x90sin\xe5\xca(\x90)+\x86(\x87\x90\xe5\xc2+1)+C | = (((1+((-1)*(x**2)))**(1/2))+(x*asin(x))) | By parts: u= asin(x) | dv/dx= 1 | du/dx= ((1+((-1)*(x**2)))**(-1/2)) | v= x | uv - \xe6\xbbv(du/dx)dx=\x90sin\xe5\xca(\x90)-\xe6\xbb((\x90)\xb9(\x86(\x87\x90\xe5\xc2+1)))dx | = \x90sin\xe5\xca(\x90)+\x86(\x87\x90\xe5\xc2+1)+c
 (\x90sin(2\x90))\xb9(2)+(cos(2\x90))\xb9(4)+C | = (((1/4)*cos((2*x)))+((1/2)*x*sin((2*x)))) | By parts: u= x | dv/dx= cos((2*x)) | v= ((1/2)*sin((2*x))) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= ((1/2)*sin((2*x))) | = (\x90sin(2\x90))\xb9(2)+(cos(2\x90))\xb9(4)+c
 (sin(\x90)-cos(\x90))\xb9(2e^(\x90))+C | = ((1/2)*(E**((-1)*x))*(sin(x)+((-1)*cos(x)))) | By parts twice (the integral comes back) | = (sin(\x90)-cos(\x90))\xb9(2e^(\x90))+c
 (tan\xe5\xca((\x90)\xb9(2)+(1)\xb9(2)))\xb9(2)+C | = ((1/2)*atan(((1/2)+((1/2)*x)))) | Standard integral | = (tan\xe5\xca((\x90)\xb9(2)+(1)\xb9(2)))\xb9(2)+c
@@ -248,25 +248,25 @@ ln((e^(\x90)+1))+C | = log(Abs((1+(E**x)))) | Substitution: U= (E**x) | dU/dx= (
 (sin\xe5\xca((2\x90)\xb9(3)))\xb9(2)+C | = ((1/2)*asin(((2/3)*x))) | Standard integral | = (sin\xe5\xca((2\x90)\xb9(3)))\xb9(2)+c
 (ln(\x90)\xe5\xc2)\xb9(2)+C | = ((1/2)*(log(x)**2)) | Substitution: U= log(x) | dU/dx= (x**(-1)) | Integral in U: U | Integrated: ((1/2)*(U**2)) | = (ln(\x90)\xe5\xc2)\xb9(2)+c
 (e^(\x90\xe5\xc2))\xb9(2)+C | = ((1/2)*(E**(x**2))) | Substitution: U= (E**(x**2)) | dU/dx= (2*x*(E**(x**2))) | Integral in U: (1/2) | Integrated: ((1/2)*U) | = (e^(\x90\xe5\xc2))\xb9(2)+c
-9 | = 9 | Standard integral | F(x)= ((1/3)*(x**3)) | F(b)-F(a)= 9
-2 | = 2 | Standard integral | F(x)= ((-1)*cos(x)) | F(b)-F(a)= 2
-(ln(2))\xb9(2) | = ((1/2)*log(2)) | Standard integral | F(x)= ((-1)*log(Abs(cos(x)))) | F(b)-F(a)= ((1/2)*log(2))
-1 | = 1 | Standard integral | F(x)= log(Abs(x)) | F(b)-F(a)= 1
-1 | = 1 | By parts: u= x | dv/dx= (E**x) | v= (E**x) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= (E**x) | F(x)= (((-1)*(E**x))+(x*(E**x))) | F(b)-F(a)= 1
+9 | = 9 | Standard integral | F(x)= ((1/3)*(x**3)) | F(3)-F(0)=9-0 | F(b)-F(a)= 9
+2 | = 2 | Standard integral | F(x)= ((-1)*cos(x)) | F(\xe6O)=\x87cos(\xe6O) | F(0)=\x87cos(0) | F(b)-F(a)= 2
+(ln(2))\xb9(2) | = ((1/2)*log(2)) | Standard integral | F(x)= ((-1)*log(Abs(cos(x)))) | F((\xe6O)\xb9(4))=\x87ln(((\x86(2))\xb9(2))) | F(0)=\x87ln(1) | F(b)-F(a)= ((1/2)*log(2))
+1 | = 1 | Standard integral | F(x)= log(Abs(x)) | F(e)=ln(e) | F(1)=ln(1) | F(b)-F(a)= 1
+1 | = 1 | By parts: u= x | dv/dx= (E**x) | v= (E**x) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= (E**x) | F(x)= (((-1)*(E**x))+(x*(E**x))) | F(1)-F(0)=(e-e)-(0-1) | F(b)-F(a)= 1
 (5)\xb9(2) | = (5/2) | Split where the inside of |..| is 0: x= 0 | For (-1)<x<0 | the function is ((-1)*x) | F(x)= ((-1/2)*(x**2)) | Integral of this part= (1/2) | For 0<x<2 | the function is x | F(x)= ((1/2)*(x**2)) | Integral of this part= 2 | Total= (5/2)
 2 | = 2 | Split where the inside of |..| is 0: x= 1 | For 0<x<1 | the function is (1+((-1)*(x**2))) | F(x)= (x+((-1/3)*(x**3))) | Integral of this part= (2/3) | For 1<x<2 | the function is ((-1)+(x**2)) | F(x)= (((-1)*x)+((1/3)*(x**3))) | Integral of this part= (4/3) | Total= 2
-(\xe6O)\xb9(4) | = ((1/4)*pi) | Standard integral | F(x)= atan(x) | F(b)-F(a)= ((1/4)*pi)
-(\xe6O)\xb9(4) | = ((1/4)*pi) | Standard result (from x = a sin u) | F(x)= (((1/2)*asin(x))+((1/2)*x*((1+((-1)*(x**2)))**(1/2)))) | F(b)-F(a)= ((1/4)*pi)
-1 | = 1 | Standard integral | F(x)= (((-1)*x)+(x*log(x))) | F(b)-F(a)= 1
-(\xe6O)\xb9(4) | = ((1/4)*pi) | Identity: ((1/2)+((1/2)*cos((2*x)))) | F(x)= (((1/2)*x)+((1/4)*sin((2*x)))) | F(b)-F(a)= ((1/4)*pi)
-2 | = 2 | Standard integral | F(x)= (2*(x**(1/2))) | F(b)-F(a)= 2
-(3)\xb9(2) | = (3/2) | Standard integral | F(x)= ((1/2)*(E**(2*x))) | F(b)-F(a)= (3/2)
-(ln(2))\xb9(2) | = ((1/2)*log(2)) | Substitution: U= (1+(x**2)) | dU/dx= (2*x) | Integral in U: ((1/2)*(U**(-1))) | Integrated: ((1/2)*log(Abs(U))) | F(x)= ((1/2)*log(Abs((1+(x**2))))) | F(b)-F(a)= ((1/2)*log(2))
-(ln((3)\xb9(2)))\xb9(2) | = (((-1/2)*log(2))+((1/2)*log(3))) | Standard integral | F(x)= ((1/2)*log(Abs((((-1)+x)*((1+x)**(-1)))))) | F(b)-F(a)= (((-1/2)*log(2))+((1/2)*log(3)))
-\x86(3) | = (3**(1/2)) | Standard integral | F(x)= tan(x) | F(b)-F(a)= (3**(1/2))
-\xe6O | = pi | By parts: u= x | dv/dx= sin(x) | v= ((-1)*cos(x)) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= ((-1)*cos(x)) | F(x)= (sin(x)+((-1)*x*cos(x))) | F(b)-F(a)= pi
-(\xe6O)\xb9(6) | = ((1/6)*pi) | Standard integral | F(x)= asin(((1/2)*x)) | F(b)-F(a)= ((1/6)*pi)
-(1)\xb9(4) | = (1/4) | Standard integral | F(x)= cosh(x) | F(b)-F(a)= (1/4)
+(\xe6O)\xb9(4) | = ((1/4)*pi) | Standard integral | F(x)= atan(x) | F(1)-F(0)=(\xe6O)\xb9(4)-0 | F(b)-F(a)= ((1/4)*pi)
+(\xe6O)\xb9(4) | = ((1/4)*pi) | Standard result (from x = a sin u) | F(x)= (((1/2)*asin(x))+((1/2)*x*((1+((-1)*(x**2)))**(1/2)))) | F(1)-F(0)=(0+(((\xe6O)\xb9(2)))\xb9(2))-(0+0) | F(b)-F(a)= ((1/4)*pi)
+1 | = 1 | Standard integral | F(x)= (((-1)*x)+(x*log(x))) | F(e)=eln(e)-e | F(1)=\x871+ln(1) | F(b)-F(a)= 1
+(\xe6O)\xb9(4) | = ((1/4)*pi) | Identity: ((1/2)+((1/2)*cos((2*x)))) | F(x)= (((1/2)*x)+((1/4)*sin((2*x)))) | F((\xe6O)\xb9(2))=(\xe6O)\xb9(4)+(sin(\xe6O))\xb9(4) | F(0)=0+(sin(0))\xb9(4) | F(b)-F(a)= ((1/4)*pi)
+2 | = 2 | Standard integral | F(x)= (2*(x**(1/2))) | F(4)-F(1)=2\xa9\x86(4)-2 | F(b)-F(a)= 2
+(3)\xb9(2) | = (3/2) | Standard integral | F(x)= ((1/2)*(E**(2*x))) | F(ln(2))-F(0)=(e^(2ln(2)))\xb9(2)-(1)\xb9(2) | F(b)-F(a)= (3/2)
+(ln(2))\xb9(2) | = ((1/2)*log(2)) | Substitution: U= (1+(x**2)) | dU/dx= (2*x) | Integral in U: ((1/2)*(U**(-1))) | Integrated: ((1/2)*log(Abs(U))) | F(x)= ((1/2)*log(Abs((1+(x**2))))) | F(1)=(ln(2))\xb9(2) | F(0)=(ln(1))\xb9(2) | F(b)-F(a)= ((1/2)*log(2))
+(ln((3)\xb9(2)))\xb9(2) | = (((-1/2)*log(2))+((1/2)*log(3))) | Standard integral | F(x)= ((1/2)*log(Abs((((-1)+x)*((1+x)**(-1)))))) | F(3)=(ln((1)\xb9(2)))\xb9(2) | F(2)=(ln((1)\xb9(3)))\xb9(2) | F(b)-F(a)= (((-1/2)*log(2))+((1/2)*log(3)))
+\x86(3) | = (3**(1/2)) | Standard integral | F(x)= tan(x) | F((\xe6O)\xb9(3))=tan((\xe6O)\xb9(3)) | F(0)=tan(0) | F(b)-F(a)= (3**(1/2))
+\xe6O | = pi | By parts: u= x | dv/dx= sin(x) | v= ((-1)*cos(x)) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= ((-1)*cos(x)) | F(x)= (sin(x)+((-1)*x*cos(x))) | F(\xe6O)=sin(\xe6O)-\xe6Ocos(\xe6O) | F(0)=0+sin(0) | F(b)-F(a)= pi
+(\xe6O)\xb9(6) | = ((1/6)*pi) | Standard integral | F(x)= asin(((1/2)*x)) | F(1)-F(0)=(\xe6O)\xb9(6)-0 | F(b)-F(a)= ((1/6)*pi)
+(1)\xb9(4) | = (1/4) | Standard integral | F(x)= cosh(x) | F(ln(2))-F(0)=cosh(ln(2))-1 | F(b)-F(a)= (1/4)
 1 | = 1 | Standard integral | F(x)= ((-1)*(x**(-1))) | As x\xe6\x9e\x7fS, F(x)\xe6\x9e 0 | F(b)-F(a)= 1
 1 | = 1 | Standard integral | F(x)= ((-1)*(E**((-1)*x))) | As x\xe6\x9e\x7fS, F(x)\xe6\x9e 0 | F(b)-F(a)= 1
 Diverges | Standard integral | F(x)= log(Abs(x)) | F(x) has no finite limit as x\xe6\x9e\x7fS
@@ -296,13 +296,13 @@ min (0, 0)  max (2, (4)\xb9(e\xe5\xc2)) | = [[0,0],[2,(4*(E**(-2)))]] | dy/dx = 
 max ((\xe6O)\xb9(2), 1)  min ((3\xe6O)\xb9(2), \x871) | = [[((1/2)*pi),1],[((3/2)*pi),(-1)]] | dy/dx = cos(x) | Every root in 0<=x<=(2*pi) | In one function: cos(x)==0 | So cos(\x90) = 0 | cos(\x90) = 0: principal value \x90 = (\xe6O)\xb9(2) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(2), (3\xe6O)\xb9(2) | dy/dx = 0: x = (\xe6O)\xb9(2) or x = (3\xe6O)\xb9(2) | d\xe5\xc2y/dx\xe5\xc2 = ((-1)*sin(x)) | x = (\xe6O)\xb9(2): y = 1, d\xe5\xc2y/dx\xe5\xc2 = \x871 < 0: maximum | x = (3\xe6O)\xb9(2): y = \x871, d\xe5\xc2y/dx\xe5\xc2 = 1 > 0: minimum | Increasing (dy/dx > 0): 0\x10\x90<(\xe6O)\xb9(2) or (3\xe6O)\xb9(2)<\x90\x102\xe6O | Decreasing (dy/dx < 0): (\xe6O)\xb9(2)<\x90<(3\xe6O)\xb9(2)
 max (1, 5)  min (3, 1) | = [[1,5],[3,1]] | dy/dx = (9+((-12)*x)+(3*(x**2))) | dy/dx = 0: x = 1 or x = 3 | d\xe5\xc2y/dx\xe5\xc2 = ((-12)+(6*x)) | x = 1: y = 5, d\xe5\xc2y/dx\xe5\xc2 = \x876 < 0: maximum | x = 3: y = 1, d\xe5\xc2y/dx\xe5\xc2 = 6 > 0: minimum | Increasing (dy/dx > 0): \x90<1 or \x90>3 | Decreasing (dy/dx < 0): 1<\x90<3
 min (\x871, \x87(1)\xb9(2))  max (1, (1)\xb9(2)) | = [[(-1),(-1/2)],[1,(1/2)]] | dy/dx = ((1+((-1)*(x**2)))*((1+(2*(x**2))+(x**4))**(-1))) | dy/dx = 0: x = \x871 or x = 1 | d\xe5\xc2y/dx\xe5\xc2 = (((1+(3*(x**2))+(3*(x**4))+(x**6))**(-1))*(((-6)*x)+(2*(x**3)))) | x = \x871: y = \x87(1)\xb9(2), d\xe5\xc2y/dx\xe5\xc2 = (1)\xb9(2) > 0: minimum | x = 1: y = (1)\xb9(2), d\xe5\xc2y/dx\xe5\xc2 = \x87(1)\xb9(2) < 0: maximum | Increasing (dy/dx > 0): \x871<\x90<1 | Decreasing (dy/dx < 0): \x90<\x871 or \x90>1
-Factor | Factor: ((-1)+x) | Put x= 1 | f(1)= 0 | f=0, so by the factor theorem this is a factor: ((-1)+x)
-Factor | Factor: (3+x) | Put x= (-3) | f(-3)= 0 | f=0, so by the factor theorem this is a factor: (3+x)
-Factor | Put x= 1 | f(1)= 0 | f=0, so by the factor theorem this is a factor: ((-1)+x)
-Not a Factor | Factor: ((-3)+x) | Put x= 3 | f(3)= 12 | Not 0, so not a factor. The remainder is 12
-Factor | Factor: ((-1)+(2*x)) | Put x= (1/2) | f(1/2)= 0 | f=0, so by the factor theorem this is a factor: ((-1)+(2*x))
-Not a Factor | Factor: (1+(2*x)) | Put x= (-1/2) | f(-1/2)= (25/2) | Not 0, so not a factor. The remainder is (25/2)
-Factor | Factor: ((-1)+(3*x)) | Put x= (1/3) | f(1/3)= 0 | f=0, so by the factor theorem this is a factor: ((-1)+(3*x))
+Factor | Factor: ((-1)+x) | Put x= 1 | f(1)= (1)\xe5\xc3-7(1)+6=0 | =1-7+6=0 | f(1)= 0 | f=0, so by the factor theorem this is a factor: ((-1)+x)
+Factor | Factor: (3+x) | Put x= (-3) | f(-3)= (\x873)\xe5\xc3-7(\x873)+6=0 | =-27+21+6=0 | f(-3)= 0 | f=0, so by the factor theorem this is a factor: (3+x)
+Factor | Put x= 1 | f(1)= (1)\xe5\xc3-7(1)+6=0 | =1-7+6=0 | f(1)= 0 | f=0, so by the factor theorem this is a factor: ((-1)+x)
+Not a Factor | Factor: ((-3)+x) | Put x= 3 | f(3)= (3)\xe5\xc3-7(3)+6=12 | =27-21+6=12 | f(3)= 12 | Not 0, so not a factor. The remainder is 12
+Factor | Factor: ((-1)+(2*x)) | Put x= (1/2) | f(1/2)= 2((1)\xb9(2))\xe5\xc3+((1)\xb9(2))\xe5\xc2-13((1)\xb9(2))+6=0 | =(1)\xb9(4)+(1)\xb9(4)-(13)\xb9(2)+6=0 | f(1/2)= 0 | f=0, so by the factor theorem this is a factor: ((-1)+(2*x))
+Not a Factor | Factor: (1+(2*x)) | Put x= (-1/2) | f(-1/2)= 2(\x87(1)\xb9(2))\xe5\xc3+(\x87(1)\xb9(2))\xe5\xc2-13(\x87(1)\xb9(2))+6=(25)\xb9(2) | =-(1)\xb9(4)+(1)\xb9(4)+(13)\xb9(2)+6=(25)\xb9(2) | f(-1/2)= (25/2) | Not 0, so not a factor. The remainder is (25/2)
+Factor | Factor: ((-1)+(3*x)) | Put x= (1/3) | f(1/3)= 6((1)\xb9(3))\xe5\xc3+((1)\xb9(3))\xe5\xc2-4((1)\xb9(3))+1=0 | =(2)\xb9(9)+(1)\xb9(9)-(4)\xb9(3)+1=0 | f(1/3)= 0 | f=0, so by the factor theorem this is a factor: ((-1)+(3*x))
 {30,150} | = [30,150] | Every root in 0<=x<=360 | In one function: ((-1/2)+sin(x))==0 | So sin(\x90) = (1)\xb9(2) | sin(\x90) = (1)\xb9(2): principal value \x90 = 30\x9c | The others: 180\x9c minus it; add or take away 360\x9c | In the range: \x90 = 30, 150
 {30,150,210,330} | = [30,150,210,330] | Every root in 0<=x<=360 | In one function: ((-1/2)+cos((2*x)))==0 | So cos(2\x90) = (1)\xb9(2) | cos(2\x90) = (1)\xb9(2): principal value 2\x90 = 60\x9c | The others: 360\x9c minus it; add or take away 360\x9c | In the range: \x90 = 30, 150, 210, 330
 {45,225} | = [45,225] | Every root in 0<=x<=360 | In one function: ((-1)+tan(x))==0 | So tan(\x90) = 1 | tan(\x90) = 1: principal value \x90 = 45\x9c | The others: add or take away 180\x9c | In the range: \x90 = 45, 225
@@ -351,8 +351,8 @@ e^(\x90)-ln((e^(\x90)+1))+C | = (((-1)*log(Abs((1+(E**x)))))+(E**x)) | Substitut
 4 | = 4 | Split where the inside of |..| is 0: x= pi | For 0<x<pi | the function is sin(x) | F(x)= ((-1)*cos(x)) | Integral of this part= 2 | For pi<x<(2*pi) | the function is ((-1)*sin(x)) | F(x)= cos(x) | Integral of this part= 2 | Total= 4
 \x87(7)\xb9(3) | = (-7/3) | Split where the inside of |..| is 0: x= 0 | For (-2)<x<0 | the function is ((-1)*(x**2)) | F(x)= ((-1/3)*(x**3)) | Integral of this part= (-8/3) | For 0<x<1 | the function is (x**2) | F(x)= ((1/3)*(x**3)) | Integral of this part= (1/3) | Total= (-7/3)
 (46)\xb9(3) | = (46/3) | Split where the inside of |..| is 0: x= [(-2),2] | For (-3)<x<(-2) | the function is ((-4)+(x**2)) | F(x)= (((-4)*x)+((1/3)*(x**3))) | Integral of this part= (7/3) | For (-2)<x<2 | the function is (4+((-1)*(x**2))) | F(x)= ((4*x)+((-1/3)*(x**3))) | Integral of this part= (32/3) | For 2<x<3 | the function is ((-4)+(x**2)) | F(x)= (((-4)*x)+((1/3)*(x**3))) | Integral of this part= (7/3) | Total= (46/3)
-\xe6O | = pi | Standard result (from x = a sin u) | F(x)= ((2*asin(((1/2)*x)))+((1/2)*x*((4+((-1)*(x**2)))**(1/2)))) | F(b)-F(a)= pi
-(15+16ln(2))\xb9(32) | = ((15/32)+((1/2)*log(2))) | Identity: ((1/2)+((1/2)*cosh((2*x)))) | F(x)= (((1/2)*x)+((1/4)*sinh((2*x)))) | F(b)-F(a)= ((15/32)+((1/2)*log(2)))
+\xe6O | = pi | Standard result (from x = a sin u) | F(x)= ((2*asin(((1/2)*x)))+((1/2)*x*((4+((-1)*(x**2)))**(1/2)))) | F(2)-F(0)=(0+2((\xe6O)\xb9(2)))-(0+0) | F(b)-F(a)= pi
+(15+16ln(2))\xb9(32) | = ((15/32)+((1/2)*log(2))) | Identity: ((1/2)+((1/2)*cosh((2*x)))) | F(x)= (((1/2)*x)+((1/4)*sinh((2*x)))) | F(ln(2))-F(0)=((ln(2))\xb9(2)+(sinh(2ln(2)))\xb9(4))-(0+0) | F(b)-F(a)= ((15/32)+((1/2)*log(2)))
 1 | = 1 | Standard integral | F(x)= ((-1)*(x**(-1))) | As x\xe6\x9e\x7fS, F(x)\xe6\x9e 0 | F(b)-F(a)= 1
 (1)\xb9(8) | = (1/8) | Standard integral | F(x)= ((-1/2)*(x**(-2))) | As x\xe6\x9e\x7fS, F(x)\xe6\x9e 0 | F(b)-F(a)= (1/8)
 (1)\xb9(2) | = (1/2) | Standard integral | F(x)= ((-1/2)*(E**((-2)*x))) | As x\xe6\x9e\x7fS, F(x)\xe6\x9e 0 | F(b)-F(a)= (1/2)

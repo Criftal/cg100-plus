@@ -1,10 +1,10 @@
 q12a range setup: From, To empty cdf14485cceb2d00
 q12a range descriptions 516ef50db5d814a6
-q12a range result: all real x a0fb739403ed15a7
-q12a range result, down 9fbc836faa40eefe
+q12a range result: all real x ef4a9f8bdae48bf8
+q12a range result, down 14d20fdb5b56b16c
 q12a range working 78f220676b864a87
-q09 range from 0 to 1 result 6a035a06c0d7113e
-q09 range from 0 to 1 result, down 7ab6d984abaf00db
+q09 range from 0 to 1 result 970cc5b9ee958769
+q09 range from 0 to 1 result, down a83bc7ca4693f776
 q09 range from 1 to 0: the true reason 72153e3493b080f1
 q09 minimum value + on: past the asymptote f308a13fcb9e3c60
 q09 minimum value + off: Casio 902437fd5a454d89
@@ -14,31 +14,31 @@ x^2-2 minimum + on: unchanged dc409ad6f8e4d778
 function tools on y=: Inverse, Composite 97adba9477dcae3b
 q12b inverse setup fa42abcbd810f13e
 q12b inverse descriptions 407df4725accaf40
-q12b inverse result 99256c47c923a2af
+q12b inverse result 6d6a22d1d897355c
 q12b inverse working 68d091459e1c1967
-q12b inverse tools: Draw 5ff5f9ed6fd509f9
+q12b inverse tools: Draw 9725a58a85eeed29
 q12b inverse draw: graph 25371138cfd29957
 q12b inverse draw: the new row dcdaf6cd24e25c6a
-q12c inverse of sqrt x 2d8b18306ff11460
+q12c inverse of sqrt x c10cdb24610e887d
 q12c inverse of sqrt x draw 3a8d0e5ca22d5c29
 q12d composite setup: g = y2, f = y1 52f143e5ce806ac7
 q12d composite descriptions d99c5ceb035bf5e9
-q12d composite result d9649036a7ed876b
-q12d composite result, down 97fe0160f4f628a6
+q12d composite result 2c68c4095865b696
+q12d composite result, down ef86e1fb9251a4c2
 q12d composite draw 1fd53e98529d7197
-typed inverse Q12b 58926fb394205af4
+typed inverse Q12b ae83a650048bdb08
 typed inverse Q12b working 9365303899f9e468
-typed fnrange all real x Q12a 01e5425aa38d0b19
-typed compose Q12d ab65302831a85a13
+typed fnrange all real x Q12a 9c4a2ed17e3efe50
+typed compose Q12d f02a982f77f1d6f1
 search COMPOS 1fa61beb4cb5406d
 search COMPOSITE c2936bf112deb288
-search GF c6c447756aeac06e
+search GF 107ae82cc95195bc
 search FG 10180159d9ddc5f0
-search INVERSE 15f6a23a8162c0d2
-search RANGE b35f778eeb83e8b0
+search INVERSE 43ae7d8e0b108eea
+search RANGE d601273cc7a8c086
 search DOMAIN 3424bc159cdd8e6a
 search ONETOONE 5372720facb51884
-search ONE 3a381bc98731490b
+search ONE 4c453824fb2babe2
 search MANY 13361dc25e94a0ae
 + off: no Inverse, Composite in TOOLS 58c52081c6215e71
 + off: Graph Solve has no Range b332059a8b3e4f42

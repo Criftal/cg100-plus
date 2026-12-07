@@ -4,16 +4,33 @@
 #include <string.h>
 
 /* Six 16-bit words; word i holds row 2i+1 (high byte) and row 2i (low byte);
-   bit c of a row is column c. Reading has no side effect. */
+   bit c of a row is column c. Reading has no side effect.
+   KEYS_HOST: a host build for tests (cgos/tests/inp1keys.c gives the matrix). */
+#ifdef KEYS_HOST
+extern uint16_t keys_host_sc[6];
+#define KEYSC keys_host_sc
+#else
 #define KEYSC ((volatile uint16_t *)0xa44b0000)
+#endif
 
-#define REPEAT_FIRST_MS 350
-#define REPEAT_NEXT_MS  60
-
+/* INP1: auto-repeat as Casio's OS does it (cg.h: KEY_REPEAT_FIRST_MS / NEXT_MS).
+   Only the cursor keys and DEL repeat; a digit, EXE, OK or a menu key held down
+   gives one press. A scan that comes more than KEY_STALL_MS after the one
+   before means the program was busy (a solve, a plot, a file write): a key
+   held through it starts its repeat delay again from now instead of firing at
+   once, and a key pressed and let go while it was busy is never seen, so
+   nothing is replayed after a stall. */
 static uint8_t g_now[12], g_prev[12];
 static int g_rep_code = -1;
 static uint32_t g_rep_at;
-static bool g_rep_fire;
+static bool g_rep_fire, g_rep_started;
+static uint32_t g_last_scan;
+static bool g_scanned;
+
+bool key_repeats(int code)
+{
+    return code == K_UP || code == K_DOWN || code == K_LEFT || code == K_RIGHT || code == K_DEL;
+}
 
 /* remote.c: keys held from the laptop, and the poll that updates them */
 extern uint8_t cg_remote_rows[12];
@@ -44,17 +61,25 @@ void keys_update(void)
 
     int pressed = key_any_pressed();
     uint32_t now = cg_ms();
+    bool stalled = g_scanned && (int32_t)(now - g_last_scan) > KEY_STALL_MS;
+    g_last_scan = now;
+    g_scanned = true;
     g_rep_fire = false;
     if(pressed >= 0) {
-        g_rep_code = pressed;
-        g_rep_at = now + REPEAT_FIRST_MS;
+        g_rep_code = key_repeats(pressed) ? pressed : -1;
+        g_rep_at = now + KEY_REPEAT_FIRST_MS;
+        g_rep_started = false;
     }
     else if(g_rep_code >= 0) {
         if(!in(g_now, g_rep_code))
             g_rep_code = -1;
+        else if(stalled)
+            /* busy: no catch-up; the wait starts again (shorter once repeating) */
+            g_rep_at = now + (g_rep_started ? KEY_REPEAT_NEXT_MS : KEY_REPEAT_FIRST_MS);
         else if((int32_t)(now - g_rep_at) >= 0) {
             g_rep_fire = true;
-            g_rep_at = now + REPEAT_NEXT_MS;
+            g_rep_started = true;
+            g_rep_at = now + KEY_REPEAT_NEXT_MS;
         }
     }
 }
@@ -114,7 +139,7 @@ int key_wait_timeout(int ms)
             return g_rep_code;
         if((int)(cg_ms() - t0) >= ms)
             return -1;
-        cg_sleep_ms(8);
+        cg_idle();          /* BAT1: asleep until the clock's next tick */
     }
 }
 
@@ -127,7 +152,7 @@ int key_wait(void)
             return code;
         if(g_rep_fire)
             return g_rep_code;
-        cg_sleep_ms(8);
+        cg_idle();
     }
 }
 

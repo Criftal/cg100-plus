@@ -101,11 +101,13 @@ CAS = [  # (name, command, angle, vanilla, must contain, must not contain)
     ('pcart x linear', 'pcart(T+1,T^(2))', 'rad', False, ['Put it into y: Y==(1+((-2)*X)+(X**2))'], []),
     ('pcart trig', 'pcart(1+2cos(T),3sin(T))', 'rad', False, ['Use sin'], ['ERROR']),
     ('pcart fails: says what it tried', 'pcart(e^(T)+T,T^(3)+T)', 'rad', False, ['Tried t from x or y, powers of t and sin'], []),
-    ('integrate asin Deg: radian note', 'integrate(1/sqrt(4-x^(2)))', 'deg', False, ['note: ' + NOTE], []),
+    # NOV1FIX3: no "Calculus: x in radians" under integrate and its screens (nov1: an unasked line)
+    ('integrate asin Deg: no radian note', 'integrate(1/sqrt(4-x^(2)))', 'deg', False, ['asin'], [NOTE]),
     ('integrate asin Rad: no note', 'integrate(1/sqrt(4-x^(2)))', 'rad', False, [], [NOTE]),
     ('integrate x^2 Deg: no note', 'integrate(x^(2))', 'deg', False, [], [NOTE]),
-    ('intparts Deg: radian note', 'intparts(xsin(4x),x,0,pi/2)', 'deg', False, ['note: ' + NOTE], []),
-    ('dsolve Deg (OCR Y420 Jun22 Q12): radian note', 'dsolve((1+xY)/(4-x^(2)),0,1)', 'deg', False, ['note: ' + NOTE, 'asin'], ['ERROR']),
+    ('intparts Deg: no radian note', 'intparts(xsin(4x),x,0,pi/2)', 'deg', False, ['dv/dx= sin((4*x))'], [NOTE]),
+    # NOV3FIX2: no "Calculus: x in radians" under a typed command (nov1, nov2, nov3 asked); the numeric templates keep it
+    ('dsolve Deg (OCR Y420 Jun22 Q12): no radian note (NOV3FIX2)', 'dsolve((1+xY)/(4-x^(2)),0,1)', 'deg', False, ['asin'], [NOTE, 'ERROR']),
     ('dsolve Rad: no note', 'dsolve((1+xY)/(4-x^(2)),0,1)', 'rad', False, ['asin'], [NOTE]),
 ]
 for name, cmd, ang, van, want, bad in CAS:
@@ -151,7 +153,7 @@ SCREENS = [  # (name, keys, app, angle, vanilla, words drawn, words not drawn)
     ('param dydx at T=-2', PAR + 'TOOLS 0 DOWN DOWN MINUS 2 EXE NEXTTAB', 'gt', 'deg', False, ['At T=', 'dy/dx='], ['ERROR']),
     ('param dydx at T=-2 point', PAR + 'TOOLS 0 DOWN DOWN MINUS 2 EXE NEXTTAB DOWN DOWN DOWN', 'gt', 'deg', False, ['Point'], ['ERROR']),
     ('param dydx no T', PAR + 'TOOLS 0 NEXTTAB', 'gt', 'deg', False, ['dy/dx='], ['At T=']),
-    ('de first order deg (OCR Y420 Jun22 Q12)', DE1 + 'NEXTTAB ' + D12, 'equation', 'deg', False, [NOTE], ['ERROR']),
+    ('de first order deg (OCR Y420 Jun22 Q12)', DE1 + 'NEXTTAB DOWN DOWN ', 'equation', 'deg', False, [], [NOTE, 'ERROR']),     # NOV3FIX2: no radians line     # NOV0FIX3: the Working follows the note now
     ('de first order rad', DE1 + 'NEXTTAB ' + D12, 'equation', 'rad', False, [], [NOTE, 'ERROR']),
     ('trace dy/dx deg', 'SETTINGS 5 BACK SIN XTT RPAR EXE NEXTTAB OK TOOLS 3', 'gt', 'deg', False, ['x in radians'], ['=0.0174']),
     ('trace dy/dx deg vanilla', 'SETTINGS 5 BACK SIN XTT RPAR EXE NEXTTAB OK TOOLS 3', 'gt', 'deg', True, ['=0.0174'], ['x in radians']),

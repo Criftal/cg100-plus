@@ -89,6 +89,7 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
 
 void popup_dim(void)
 {
+    m2_blink_drop();            /* INP2: nothing blinks behind a popup */
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */
     for(int y = 24; y < FR_H; y++) {
@@ -532,6 +533,43 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
     return sel;
 }
 
+
+/* BAT1: Casio's compact choice popup (System > Power Properties): the panel
+   fits the rows, the title is left-aligned, the current choice is checked and
+   the bar starts on the first row; rows apart are dotted. 1, 2, 3 pick at once.
+   Returns the row picked, or -1 (BACK, AC). */
+#define CH_Y      61
+#define CH_TITLE  10
+#define CH_ITEM0  37
+#define CH_DX     18        /* the check column, as popup_list's */
+int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void))
+{
+    int sel = 0;
+    bool first = true;
+    key_wait_release();
+    while(1) {
+        popup_under(behind, &first);
+        popup_frame(CH_Y, CH_ITEM0 + 6 + PITCH * n);
+        os_text(OS_X + 43, OS_Y + CH_Y + CH_TITLE, OSF_MENU, OS_BLACK, title);
+        for(int k = 0; k < n; k++) {
+            int y = CH_Y + CH_ITEM0 + PITCH * k;
+            popup_row(y, k == sel, k < n - 1, k == checked);
+            badge(BADGE_X + CH_DX, y - 2, k, k == sel);
+            os_text(OS_X + TEXT_X + CH_DX, OS_Y + y, OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
+        }
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
+        if(k == K_1 && n >= 1) { sel = 0; break; }
+        if(k == K_2 && n >= 2) { sel = 1; break; }
+        if(k == K_3 && n >= 3) { sel = 2; break; }
+        if(k == K_BACK || k == K_AC || k == K_LEFT) { sel = -1; break; }
+    }
+    key_wait_release();
+    return sel;
+}
 
 /* Number entry (X:, Y:, x Minimum:...): the error popup's panel without the
    icon, the label at (48, 86) in the menu font, the expression in the maths

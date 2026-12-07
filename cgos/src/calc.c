@@ -21,6 +21,7 @@
 
    Evaluation and the exact display rules: eval.c. */
 #include "os.h"
+#include "printed.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
@@ -83,7 +84,12 @@ typedef struct {
     bool area_alt;      /* FORMAT was pressed an odd number of times: area_dec is shown */
 } entry_t;
 #define NOTE_H 19                               /* UX3: the note's row */
-#define note_h(h) (((h)->note[0] ? NOTE_H : 0) + ((h)->area[0] ? NOTE_H : 0))
+/* NOV0FIX3: the newest answer with Working gets one grey row naming the route. NOV1FIX1: "TOOLS: Working"
+   (TOOLS opens on Show Working; EXE on the empty line stays Casio's repeat, INP2 measured) */
+#define WORK_HINT "TOOLS: Working"
+#define WORK_HINT_FG 0x7bef
+#define work_hint(h) (os_extras && (h) == &hist[nhist - 1] && (h)->nwork > 0)
+#define note_h(h) (((h)->note[0] ? NOTE_H : 0) + ((h)->area[0] ? NOTE_H : 0) + (work_hint(h) ? NOTE_H : 0))
 
 static entry_t hist[MAXHIST];
 static int nhist = 0;
@@ -655,8 +661,7 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork)
             drect(x + 1, FR_Y + t0 + 1, x + 1, FR_Y + t0 + len - 2, OS_BLACK);
         }
         dupdate();
-        int k;
-        while((k = key_wait_timeout(500)) < 0) {}
+        int k = key_wait();             /* BAT1: was a 500 ms timer that only waited again */
         if(k == K_UP) top--;
         else if(k == K_DOWN) top++;
         else if(k == K_PGDOWN) top += shown > 1 ? shown - 1 : 1;
@@ -910,6 +915,11 @@ static void draw_screen(void)
                         hist[i].note_blue ? 0x001f : OS_BLACK, hist[i].note);
             y += NOTE_H;
         }
+        if(work_hint(&hist[i])) {               /* NOV0FIX3 */
+            if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
+                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, WORK_HINT), FR_Y + y, OSF_MENU, WORK_HINT_FG, WORK_HINT);
+            y += NOTE_H;
+        }
     }
     m2_measure(line, &w, &up, &down);
     if(sel == 2 * nhist && sel >= 0 && !m2_empty(line)) {        /* the input line, highlighted */
@@ -993,13 +1003,14 @@ static void rule_above(int i, int y, bool s)
         for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + y - 4) + OS_X + x] = OS_BLACK;
 }
 
-static int calc_popup(char const *title, popitem_t const *items, int n)
+static int calc_popup_at(char const *title, popitem_t const *items, int n, int sel)
 {
     popup_art = rule_above;
-    int r = popup_list(title, items, n, 0, draw_behind);
+    int r = popup_list(title, items, n, sel, draw_behind);
     popup_art = NULL;
     return r;
 }
+static int calc_popup(char const *title, popitem_t const *items, int n) { return calc_popup_at(title, items, n, 0); }
 
 /* "Delete Line?" / "Delete All?": popup_ask's dialog (title at y 49), which
    also has the dotted rule above OK while Cancel is lit (measured). True on OK. */
@@ -1233,6 +1244,105 @@ static bool exp10_too_long(expr_t const *e)
             if(digits > 2) return true;
         }
     return false;
+}
+
+/* EX1 (+ on): Casio's numeric calculus anywhere on a line (the ∫ template, d/dx, d²/dx² at a point) with no
+   other letters: each call worked exactly by the CAS (between the limits; the derivative at the point), in
+   radians as the evaluator works them (UX7), then the line put together and simplified. Shown only when its
+   value agrees with the evaluator's number, so e^2-1 and 2ln2 come out exactly, and a fraction only when the
+   CAS finds the value rational (never a fit to the decimal: e^3 is not 87352/4349). FORMAT gives the decimal. */
+static bool exact_calc(char const *ascii, expr_t *res, double want, double *val)
+{
+    if(!os_extras || strstr(ascii, "Ans") || strstr(ascii, "->") || !isfinite(want)) return false;
+    if(!strstr(ascii, "integ(") && !strstr(ascii, "deriv(") && !strstr(ascii, "(`d2(")) return false;
+    if(!cas_init(0, 0, 0)) return false;
+    cas_reset();
+    int unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
+    char line[300], plain[300];
+    int o = 0, q = 0, ng = 0;
+    cx got[6];
+    bool ok = true;
+    for(char const *p = ascii; *p && ok; ) {
+        unsigned char b = (unsigned char)*p;
+        bool start = p == ascii || !((p[-1] >= 'a' && p[-1] <= 'z') || (p[-1] >= 'A' && p[-1] <= 'Z') || p[-1] == '`');
+        int kind = start && !strncmp(p, "integ(", 6) ? 1 : start && !strncmp(p, "deriv(", 6) ? 2 : !strncmp(p, "(`d2(", 5) ? 3 : 0;
+        if(!kind) {
+            int n = (b == 0x7F || b == 0xE5 || b == 0xE6 || b == 0xE7 || b == 0xF7) && p[1] ? 2 : 1;
+            if(o + n >= (int)sizeof line - 4 || q + n >= (int)sizeof plain - 4) return false;
+            memcpy(line + o, p, n); memcpy(plain + q, p, n);
+            o += n; q += n; p += n;
+            continue;
+        }
+        if(ng >= 6) return false;
+        char const *s = p + (kind == 3 ? 5 : 6);
+        cx f = 0, a = 0, hi = 0;
+        if(kind == 3) {
+            char *end;
+            long slot = strtol(s, &end, 10);
+            char const *ft = end != s && *end == ',' ? fn_slot_text((int)slot) : NULL;
+            if(!ft) return false;
+            f = cas_parse(ft);
+            s = end + 1;
+        }
+        else {
+            f = cas_parse_arg(&s);
+            if(*s++ != ',') return false;
+        }
+        a = cas_parse_arg(&s);
+        if(kind == 1) { if(*s++ != ',') return false; hi = cas_parse_arg(&s); }
+        if(*s++ != ')' || (kind == 3 && *s++ != ')')) return false;
+        if(!f || !a || (kind == 1 && !hi) || cas_error) return false;
+        for(int k = 0; k < S_PI; k++) if(k != S_X && !c_free_of(f, k)) return false;     /* x only */
+        if(cas_has_letter(a) || (hi && cas_has_letter(hi)) || !c_free_of(a, S_X) || (hi && !c_free_of(hi, S_X))) return false;
+        cas_angle_unit = 0;                         /* the calculus in radians (UX7), the limits as numbers */
+        cx r = 0;
+        if(kind == 1) {
+            int st = 0;
+            r = cas_defint(f, S_X, a, hi, &st);
+            if(st) r = 0;
+        }
+        else {
+            cx d = cas_diff(f, S_X);
+            if(d && !cas_error && kind == 3) d = cas_diff(d, S_X);
+            if(d && !cas_error) r = cas_simplify(cas_subst(d, S_X, a));
+        }
+        if(r && !cas_error) r = cas_simplify(r);
+        double v0 = r && !cas_error ? cas_eval(r, NULL) : NAN;
+        cas_angle_unit = 1;
+        double v1 = r && !cas_error ? cas_eval(r, NULL) : NAN;
+        cas_angle_unit = unit;
+        /* a number with no letter, no decimal, and no sin/cos/tan left (read in degrees it would change) */
+        if(!r || cas_error || c_has_float(r) || cas_has_letter(r) || !c_free_of(r, S_X) || !isfinite(v0)
+           || !(fabs(v0 - v1) <= 1e-12 * (1 + fabs(v0)))) return false;
+        got[ng] = r;
+        if(o + 4 >= (int)sizeof line || q + 4 >= (int)sizeof plain) return false;
+        o += sprintf(line + o, "(%c)", 'A' + ng);
+        q += sprintf(plain + q, "(1)");
+        ng++;
+        p = s;
+    }
+    line[o] = plain[q] = 0;
+    cx w = cas_parse(plain);                        /* the rest of the line: numbers only */
+    if(!ok || !w || cas_error || cas_has_letter(w)) { cas_angle_unit = unit; return false; }
+    cx a = cas_parse(line);
+    if(!a || cas_error) return false;
+    for(int i = 0; i < ng; i++) a = cas_subst(a, i, got[i]);
+    cx r = a && !cas_error ? cas_simplify(a) : 0;
+    if(!r || cas_error || c_has_float(r) || cas_has_letter(r) || !c_free_of(r, S_X)) return false;
+    double v = cas_eval(r, NULL);
+    if(!isfinite(v) || fabs(v - want) > 1e-6 * (1 + fabs(want))) return false;
+    expr_t *t = m2_new(NULL, 0, false);
+    if(!t) return false;
+    cas_show(r, t);
+    int wd, u, d;
+    m2_measure(t, &wd, &u, &d);
+    bool fits = !cas_error && t->n <= 60 && wd <= RIGHT;
+    m2_free(t);
+    if(!fits) return false;
+    m2_clear(res);
+    cas_show(r, res);
+    *val = v;
+    return true;
 }
 
 /* Settings > Exact ln and e (CG100+): a line with ln, log or e whose answer
@@ -1489,6 +1599,95 @@ static void deriv_tangent(entry_t *h, char const *ascii)
     cas_work_nrows = 0;
 }
 
+/* NOV4FIX2: FMin / FMax with + on (Casio's {x, value} stays the answer): TOOLS > Show Working has the
+   reading ("π inside sin: radians"), where the least / greatest value is, and the value worked out there as a
+   mark scheme writes it: "H = 3.87sin(3π/2) + 11.7 = -3.87 + 11.7 = 7.83". H when "H=" was typed first. */
+static bool trig_kind(cx a) { return c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN); }
+static cx find_trig(cx a, int s)
+{
+    if(trig_kind(a) && !c_free_of(c_arg(a, 0), s)) return a;
+    if(c_type(a) == C_FN || c_type(a) == C_ADD || c_type(a) == C_MUL || c_type(a) == C_POW)
+        for(int i = 0; i < c_n(a); i++) { cx t = find_trig(c_arg(a, i), s); if(t) return t; }
+    return 0;
+}
+static void fmin_working(entry_t *h, char const *ascii)
+{
+    extern char const *fn_slot_text(int i);
+    extern int fn_var_used;
+    extern bool fn_pi_rad;
+    extern char fn_value_name;
+    bool mn = !strncmp(ascii, "(`fmin(", 7);
+    if(!mn && strncmp(ascii, "(`fmax(", 7)) return;
+    if(h->val.kind != EVK_LIST || !h->val.obj || mat_of(h->val)->rows * mat_of(h->val)->cols != 2) return;
+    char const *ft = fn_slot_text(atoi(ascii + 7));
+    if(!ft || fn_var_used < 0 || fn_var_used > 26) return;
+    double xv = mat_of(h->val)->v[0].d, yv = mat_of(h->val)->v[1].d;
+    char nm[2] = { fn_var_used == 26 ? 'x' : (char)('A' + fn_var_used), 0 }, t[96], xs[32], ys[32];
+    char const *vn = fn_value_name ? (char[]){ fn_value_name, 0 } : "value";
+    if(!cas_init(0, 0, 0)) return;
+    cas_reset();
+    cas_work_reset();
+    cx f = cas_parse(ft);
+    if(!f || cas_error) return;
+    int s = fn_var_used == 26 ? S_X : cas_main_symbol(f);
+    if(s < 0) return;
+    int unit = cas_angle_unit;
+    cas_angle_unit = fn_pi_rad || ev_angle == ANGLE_RAD ? 0 : ev_angle == ANGLE_DEG ? 1 : 2;
+    cx tr = find_trig(f, s);
+    if(fn_pi_rad && tr) {
+        snprintf(t, sizeof t, "\xe6\x4f inside %s: radians", c_kind(tr) == F_SIN ? "sin" : c_kind(tr) == F_COS ? "cos" : "tan");
+        cas_work(t, 0);
+    }
+    ev_num_text(xv, 10, '-', xs, sizeof xs);
+    ev_num_text(yv, 10, '-', ys, sizeof ys);
+    snprintf(t, sizeof t, "%s at %s = %s", mn ? "Minimum" : "Maximum", nm, xs);
+    cas_work(t, 0);
+    /* A trig(u) + D: the bracket worked out, the trig value, the sum */
+    bool done = false;
+    if(tr) {
+        cx xc = cas_parse(xs), A = 0, D = c_int(0);
+        int nt = c_type(f) == C_ADD ? c_n(f) : 1;
+        bool fits = xc && !cas_error;
+        for(int i = 0; i < nt && fits; i++) {
+            cx term = c_type(f) == C_ADD ? c_arg(f, i) : f;
+            if(c_free_of(term, s)) { D = c_add(D, term); continue; }
+            if(A) { fits = false; break; }
+            if(term == tr) A = c_int(1);
+            else if(c_type(term) == C_MUL && c_n(term) == 2 && c_arg(term, 1) == tr && c_free_of(c_arg(term, 0), s)) A = c_arg(term, 0);
+            else if(c_type(term) == C_MUL && c_n(term) == 2 && c_arg(term, 0) == tr && c_free_of(c_arg(term, 1), s)) A = c_arg(term, 1);
+            else fits = false;
+        }
+        if(fits && A) {
+            cx u = cas_simplify(cas_subst(c_arg(tr, 0), s, xc)), tv = cas_simplify(c_fn(c_kind(tr), u)), at = cas_simplify(c_mul(A, tv));
+            D = cas_simplify(D);
+            if(strchr(ft, '.') && !cas_error) {       /* 3.87 typed: decimals, as typed */
+                A = cas_to_decimal(A); at = cas_to_decimal(at); D = cas_to_decimal(D);
+            }
+            if(!cas_error && u && tv && at && D && isfinite(cas_eval(tv, NULL))) {
+                char const *fnn = c_kind(tr) == F_SIN ? "sin" : c_kind(tr) == F_COS ? "cos" : "tan";
+                bool d0 = cas_eval(D, NULL) == 0, dneg = cas_eval(D, NULL) < 0;
+                cx Dp = dneg ? cas_simplify(c_neg(D)) : D;
+                char tt[96];
+                if(d0) snprintf(tt, sizeof tt, "%s = \x06" "0%s(\x06" "1) = \x06" "2 = %s", vn, fnn, ys);
+                else snprintf(tt, sizeof tt, "%s = \x06" "0%s(\x06" "1) %c \x06" "3 = \x06" "2 %c \x06" "3 = %s", vn, fnn, dneg ? '-' : '+', dneg ? '-' : '+', ys);
+                cas_work_text("", tt, (cx[]){ cas_eval(A, NULL) == 1 ? 0 : A, u, at, Dp }, 4);
+                done = !cas_error;
+            }
+        }
+    }
+    if(!done) {
+        cas_error = 0;
+        snprintf(t, sizeof t, "%s at %s = %s: %s", vn, nm, xs, ys);
+        cas_work(t, 0);
+    }
+    cas_angle_unit = unit;
+    cas_render_work();
+    h->work = cas_work_rows;
+    h->nwork = cas_work_nrows;
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+}
+
 static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *matwin)
 {
     char ascii[256];
@@ -1497,6 +1696,17 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     bracket_exp10(e_line);
     if(e_line->n != n0 && active) { cur.e = e_line; cur.pos = e_line->n; }
     m2_to_ascii(e_line, ascii, sizeof ascii);
+    cas_area_wanted = os_extras && catalog_area_pick;       /* NOV1FIX3: the area lines only when the "area" search led here */
+    if(os_extras && cas_is_command(ascii)) {
+        /* NOV1FIX3: a CG+ command's arguments in printed notation, as in CG+ fields: a function's bracket left
+           open closes at the argument's comma, before + / - or the next function (printed.c). Casio's own
+           expressions keep Casio's brackets. The line is drawn as read. */
+        char was[sizeof ascii];
+        memcpy(was, ascii, sizeof was);
+        pn_close(e_line);
+        m2_to_ascii(e_line, ascii, sizeof ascii);
+        if(strcmp(was, ascii) && active) { cur.e = e_line; cur.pos = e_line->n; }
+    }
     expr_t *res = m2_new(NULL, 0, false);
     int e = EV_SYNTAX;
     ev_reason = NULL;
@@ -1510,6 +1720,10 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         symbolic = cas_line(eq, res, &e);
     }
     if(!long_exp && !symbolic) e = ev_line(ascii, res);
+    {   /* NOV4FIX2: FMin(f,0,350,,) says why (+ on) */
+        extern char const fn_commas_why[];
+        if(!symbolic && e == EV_SYNTAX && ev_reason == fn_commas_why) cas_reason_show = true;
+    }
     bool by_ev = !long_exp && !symbolic;        /* HIST1: the error, if any, is ev_line's own */
     value_t matval;                         /* a matrix, list or "Done" answer */
     bool matres = !long_exp && !symbolic && !e && mat_take_result(&matval);
@@ -1562,7 +1776,14 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         for(int k = 0; k < res->n; k++)
             if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
         h->exact = NULL;
-        if(dec && !symbolic && !matres && set_exactlog && exact_log(ascii, res, ev_ans.d)) {
+        double xv;
+        if(!symbolic && !matres && !h->val.kind && exact_calc(ascii, res, ev_ans.d, &xv)) {
+            /* EX1: ∫, d/dx, d²/dx² worked exactly by the CAS; FORMAT: the decimal of the exact value */
+            h->exact = m2_copy(res, NULL, 0);
+            h->val.d = ev_ans.d = xv;
+            dec = false;
+        }
+        else if(dec && !symbolic && !matres && set_exactlog && exact_log(ascii, res, ev_ans.d)) {
             h->exact = m2_copy(res, NULL, 0);
             dec = false;
         }
@@ -1585,6 +1806,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         h->nwork = symbolic ? cas_work_nrows : 0;
         if(!symbolic && !matres && e == EV_OK && os_extras) integ_area(h, ascii);  /* PFIX3: the ∫ template's area note */
         if(!symbolic && !matres && e == EV_OK && os_extras && !h->area[0]) deriv_tangent(h, ascii);  /* PFIX4: the d/dx template's tangent; WK1: d2/dx2's Working */
+        if(!symbolic && matres && e == EV_OK && os_extras) fmin_working(h, ascii);     /* NOV4FIX2 */
         cas_work_rows = NULL;
         cas_work_nrows = 0;
     }
@@ -1904,19 +2126,14 @@ static void hist_load(void)
     }
 }
 
-/* Wait for a key; meanwhile the cursor blinks (0.5 s on, 0.5 s off) */
+/* Wait for a key. INP2: the cursor blinks in the shared key wait (math2d.h,
+   m2_blink), as in every other input line; with a tab or a history line lit
+   no cursor is drawn, so nothing blinks. (BAT1's box copy is that blink now.) */
 static int wait_key(void)
 {
-    bool on = true;
-    while(1) {
-        int k = key_wait_timeout(500);
-        if(k >= 0) { no_cursor = false; return k; }
-        if(tab || sel >= 0) continue;
-        on = !on;
-        no_cursor = !on;
-        draw();
-        no_cursor = false;
-    }
+    int k = key_wait();
+    no_cursor = false;
+    return k;
 }
 
 os_next_t calc_run(void)
@@ -2016,7 +2233,9 @@ os_next_t calc_run(void)
             popitem_t it[11];
             int n = 0;
             for(int i = 0; i < 11 && os_extras; i++) if(i != 9 || ev_complex == 1) it[n++] = items[i];
-            int c = os_extras ? calc_popup("Tools", it, n) : calc_popup("Tools", items, 4);
+            /* NOV1FIX1: the answer the grey row "TOOLS: Working" is under: the list opens on Show Working */
+            int at = os_extras && nhist > 0 && hist[menu_entry()].nwork > 0 ? 4 : 0;
+            int c = os_extras ? calc_popup_at("Tools", it, n, at) : calc_popup("Tools", items, 4);
             if(c == n - 1 && os_extras) { help_run(); continue; }
             if(c == 9 && os_extras) {
                 expr_t *p = NULL;
@@ -2133,6 +2352,7 @@ os_next_t calc_run(void)
             }
             if(h->exact) {                         /* Exact ln and e: exact <-> decimal */
                 h->decimal = !h->decimal;
+                h->area_alt = h->decimal;           /* EX1: the area line's decimals with the answer's (PFIX3) */
                 if(h->decimal) ev_show(h->val, 2, h->res);
                 else { m2_free(h->res); h->res = m2_copy(h->exact, NULL, 0); }
                 continue;
@@ -2227,6 +2447,15 @@ os_next_t calc_run(void)
         if(k == K_BACK && !m2_empty(line)) reset_line();        /* HIST1 (measured): BACK empties the input line too */
         if((k == K_EXE || k == K_OK) && !m2_empty(line))
             execute();
+        else if((k == K_EXE || k == K_OK) && nhist > 0 && hist[nhist - 1].expr) {
+            /* INP2 (measured): EXE or OK on an empty line runs the last calculation again */
+            m2_free(line);
+            line = m2_copy(hist[nhist - 1].expr, NULL, 0);
+            cur.e = line;
+            cur.pos = line->n;
+            execute();
+            if(line != cur.e || !m2_empty(line)) { cur.e = line; cur.pos = line->n; }
+        }
     }
 }
 
@@ -2307,5 +2536,8 @@ bool field_type(cursor_t *c, int k, void (*behind)(void))
         }
         return true;
     }
+    /* NOV0FIX1: in a CG+ form's field, SIN then x² (or ^) is sin²( as printed (printed.c) */
+    if(os_extras && field_printed && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_SQUARE || k == K_POW) && pn_power_key(c, k == K_SQUARE))
+        return true;
     return keypad_type(c, k);
 }

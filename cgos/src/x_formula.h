@@ -19,7 +19,7 @@
 #define XF_SOLS 4           /* solution sets kept */
 
 /* the range a field's roots are looked for in (a typed value must be in it) */
-enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE, XF_PROB, XF_UNIT, XF_ANG180, XF_RAD, XF_DIR };  /* XF_DIR: a direction, 0..180 degrees, ends included */  /* XF_ANG180: 0..180 degrees; XF_RAD: 0..2pi */  /* XF_UNIT: 0 <= e <= 1 */  /* XF_ANGLE: 0..90, degrees; XF_PROB: 0 < p < 1,
+enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE, XF_PROB, XF_UNIT, XF_ANG180, XF_RAD, XF_DIR, XF_IN };  /* NOV2FIX1: XF_IN: an input row only (the screens pass it to the solvers as a known 0) */  /* XF_DIR: a direction, 0..180 degrees, ends included */  /* XF_ANG180: 0..180 degrees; XF_RAD: 0..2pi */  /* XF_UNIT: 0 <= e <= 1 */  /* XF_ANGLE: 0..90, degrees; XF_PROB: 0 < p < 1,
                                                        solved as z = InvNorm(p) (the equations use z) */
 
 /* what a field holds in a new form */

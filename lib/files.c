@@ -241,10 +241,18 @@ static void os_call(job_t *job)
     if(usb) cg_remote_start();
 }
 
+/* RIG1: while the TR's rig replays keys (remote.c "sandbox"), nothing is
+   written: writes and deletes say they worked and touch nothing, so the
+   student's files stay as they were. The rig ends it with a restart, which
+   reads everything back from storage. */
+bool cg_files_sandbox;
+
 static int run(int op, char const *name, uint8_t *p1buf, int size)
 {
     if(!valid_name(name))
         return ERR_NAME;
+    if(cg_files_sandbox && (op == OP_WRITE || op == OP_WRITE_PART || op == OP_DELETE))
+        return 0;
     if(!g_job && !(g_job = p1_alloc(sizeof *g_job)))
         return ERR_MEMORY;
 
