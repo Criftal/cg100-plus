@@ -38,11 +38,13 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    into its two lines and then into the Independent events row gives 153/1280 not= 7/80 (not independent) and 101/240,
    as the mark scheme, and the same numbers come from counting 240 households built from the mark scheme's Venn regions;
    the line's "all of A" is the table's C (153) and, on the Venn, C's four regions added (not the 239 of every C column).
-13. Jun23 Q13 (20% bronze, 80% silver, two coins with replacement; (a) same type, (b) both bronze given at least one):
+13. Jun23 Q13 (20% bronze, 80% silver, two coins, the first placed back; (a) same type, (b) both bronze given at least one):
    ATLEAST, SAME, TYPE list the row first, LEAST keeps leastn() first and lists it second, ONE and ON don't list it (they
-   stay Paper 1/2's "one-to-one" route to inverse(), so the label says "1"); EXE, also from HOME;
-   its lines with the question's numbers and the Independent events row give 0.04 + 0.64 = 0.68 and 1 - 0.64 = 0.36, the
-   Conditional row then 0.04/0.36 = 1/9, as the mark scheme, and both lines agree with counting picks.
+   stay Paper 1/2's "one-to-one" route to inverse(), so the label says "1"); REPLACE, REPLACED, REPLACEMEN, PUTBACK list it
+   first, BACK lists it; P, PUT, NO, BOTH, PLACES don't; EXE, also from HOME. Its label and lines with the question's
+   numbers ("places it back": the put-back line, P(both A) = P(A) x P(A)) give 0.04 + 0.64 = 0.68 and 1 - 0.64 = 0.36, the
+   Conditional row then 0.04/0.36 = 1/9, as the mark scheme, also typed in Calculate from HOME; the Independent events row
+   (BOTH) agrees; the label and lines agree with counting picks, and the put-back line fails for picks not put back.
 14. Jun24 Q13 ((A u C) n B: which Venn diagram) and Q18(a)(ii), (iii) (a table of probabilities; P[(G n H)'], P(H | G')):
    VENN, UNION, COMPLEMENT, SYMBOLS list the symbols row first, PROBABILIT second (the counts row still first), EVENT
    second (Independent events first); INTERSECTI, NOT, NOTATION, SET (vmeet(), fnrange(): Paper 1/2) and REGION
@@ -237,9 +239,10 @@ POPN, POPN2, POPN3 = 'Population (census: all of it)', 'Whole group the sample i
 # question's 120 teachers, not the 114 the table's cells add to
 PCNT, DTABLE = 'Probability from counts (table)', 'dtable()  Discrete Table E, Var'
 PCNT2, PCNT3 = 'P(A) = all of A %s total (everyone)' % DIV, 'P(A and B) = number in both %s total' % DIV
-# Jun23 Q13, written from the mark scheme: at least one = 1 - none (1 - 0.8 x 0.8); same type = both bronze + both silver
-ALO, LEASTN, INVERSE = 'At least 1, same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
-ALO2, ALO3 = 'P(at least one A) = 1 - P(no A)', 'Same type: P(both A) + P(both B)'
+# Jun23 Q13, written from the mark scheme: at least one = 1 - none (1 - 0.8 x 0.8); same type = both bronze + both silver;
+# the coin put back, so both bronze = 0.2 x 0.2 (three facts, two lines: the at-least rule is in the label)
+ALO, LEASTN, INVERSE = 'At least 1 = 1 - P(none); same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
+ALO2, ALO3 = 'Same type: P(both A) + P(both B)', 'Put back: P(both A) = P(A) %s P(A)' % TIMES
 # Jun24 Q13, Q18(a): the symbols in words. Cap and cup are Casio's own codes (fx-9860G/fx-CG table: E6 C4, E6 C3)
 CAP, CUP, FNRANGE, BINOMT = '\xe6\xc4', '\xe6\xc3', 'fnrange()  Range on Interval', 'binomtest()  Binomial Test'
 VSYM = '%s %s \' |  Venn symbols' % (CAP, CUP)
@@ -315,6 +318,12 @@ LIST = [
     # Jun23 Q13: the question's phrases (typed whole or as one word); LEAST keeps leastn() (a different task) first; ONE, ON as before
     ('ATLEAST', ALO, 'first'), ('SAME', ALO, 'first'), ('TYPE', ALO, 'first'), ('SAMETYPE', ALO, 'first'),
     ('LEAST', LEASTN, 'first'), ('LEAST', ALO, 'second'), ('ONE', LEASTN, 'first'), ('ONE', INVERSE, 'second'), ('ON', 'rationalise()  Rationalise', 'first'),     # crif1: ON on our main
+    # REPLACE (critique-jun23-B's word; REPLACED, "with replacement") first, BACK (the question's "places it back", only inside
+    # "putback": added at the end) listed. The label's words are no "no", "both" or "put": P (its score-0 commands first), PUT,
+    # NO, BOTH (Independent events first: checked above) and PLACES (Casio's decimal places row) don't have it on their page
+    ('REPLACE', ALO, 'first'), ('REPLACED', ALO, 'first'), ('REPLACEMENT', ALO, 'first'), ('PUTBACK', ALO, 'first'),
+    ('BACK', ALO, 'listed'), ('P', ALO, 'not listed'), ('PUT', ALO, 'not listed'),
+    ('NO', ALO, 'not listed'), ('BOTH', ALO, 'not listed'), ('PLACES', ALO, 'not listed'),
     # Jun24 Q13, Q18(a): the questions' other words; PROBABILIT keeps the counts row first, EVENT Independent events first;
     # Paper 1/2's words and REGION keep their command first (the row is never listed for them: checked below)
     ('VENN', VSYM, 'first'), ('UNION', VSYM, 'first'), ('COMPLEMENT', VSYM, 'first'), ('SYMBOL', VSYM, 'first'),
@@ -426,6 +435,7 @@ POP = [
     ('POPULATION', [POPN, POPN2, POPN3]), ('CENSUS', [POPN, POPN2, POPN3]), ('FRAME', [POPN, POPN2, POPN3]),   # Jun22 Q15(a)
     ('PROBABILIT', [PCNT, PCNT2, PCNT3]), ('CHOSEN', [PCNT, PCNT2, PCNT3]), ('TOTAL', [PCNT, PCNT2, PCNT3]),   # Jun22 Q16
     ('ATLEAST', [ALO, ALO2, ALO3]), ('SAMETYPE', [ALO, ALO2, ALO3]), ('SAME', [ALO, ALO2, ALO3]),            # Jun23 Q13
+    ('REPLACE', [ALO, ALO2, ALO3]),
     ('VENN', [VSYM, VSYM2, VSYM3]), ('UNION', [VSYM, VSYM2, VSYM3]), ('SYMBOLS', [VSYM, VSYM2, VSYM3]),       # Jun24 Q13, Q18
     ('COMPLEMENT', [VSYM, VSYM2, VSYM3]),
     ('FREQUENCY', [FREQT, FREQT2, FREQT3]),                                                             # Jun24 Q12
@@ -1022,20 +1032,29 @@ check('ONE, ON: the row is not listed (the "one-to-one" route to inverse() as be
       '-> %r %r' % (lists['ONE'], lists['ON']))
 check('+ off: ATLEAST EXE draws no row or line', not any(n in t for t in off8 for n in (ALO, ALO2, ALO3, 'Search')),
       '-> %r' % off8)
-q13 = 'There are two types of coins in a money box: 20% are bronze coins, 80% are silver coins'
+q13 = ('There are two types of coins in a money box: 20% are bronze coins, 80% are silver coins. Craig takes out a coin at'
+       ' random and places it back in the money box. Craig then takes out a second coin at random.')
 pb, ps = (Fraction(int(v), 100) for v in re.findall(r'(\d+)% are', q13))
-# what the student writes: "both" from the Independent events row (#28), its P(A), P(B) = one coin's chance each
-got = pops[[w for w, _ in POP].index('BOTH')]
-rule = next((l.removesuffix(SOON).split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
-both = lambda p: eval(rule.replace('P(A)', repr(p)).replace('P(B)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction}) if rule else None
+# (a), what the student writes, from the screen after SAME EXE alone: "places it back" is the put-back line's case, so
+# both bronze is P(A) x P(A) with A = bronze (one coin's chance), both silver the same with A = silver
+got = pops[[w for w, _ in POP].index('SAME')]
+put = next((l for l in got if l.startswith('Put back: P(both A) = ')), '')
+rule = put.split(' = ', 1)[1] if put else ''
+both = lambda p: eval(rule.replace('P(A)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction}) if rule else None
 bb, ss = both(pb), both(ps)
-check('Jun23 Q13(a) M1: P(both bronze) = 0.2 %s 0.2 = 0.04, P(both silver) = 0.8 %s 0.8 = 0.64 (the Independent events row)'
-      % (TIMES, TIMES), (pb, ps) == (Fraction(1, 5), Fraction(4, 5)) and (bb, ss) == (Fraction('0.04'), Fraction('0.64')),
-      '-> %r' % ((bb, ss),))
-# the row's lines as the screen says them after ATLEAST EXE; A = bronze, B = silver (the question's two types)
+check('Jun23 Q13(a) M1: "places it back", so the row\'s "%s" gives P(both bronze) = 0.2 %s 0.2 = 0.04, P(both silver) = 0.8'
+      ' %s 0.8 = 0.64' % (put, TIMES, TIMES), 'places it back' in q13 and rule == 'P(A) %s P(A)' % TIMES
+      and (pb, ps) == (Fraction(1, 5), Fraction(4, 5)) and (bb, ss) == (Fraction('0.04'), Fraction('0.64')), '-> %r' % ((bb, ss),))
+# the Independent events row (BOTH, #28) says the same for two picks put back (independent): 0.2 x 0.2, 0.8 x 0.8
+got = pops[[w for w, _ in POP].index('BOTH')]
+irule = next((l.removesuffix(SOON).split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+ib = lambda p: eval(irule.replace('P(A)', repr(p)).replace('P(B)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction}) if irule else None
+check('Jun23 Q13: BOTH\'s Independent events row agrees with the put-back line (0.04, 0.64)', (ib(pb), ib(ps)) == (bb, ss) != (None, None),
+      '-> %r' % ((ib(pb), ib(ps)),))
+# the row's other lines as the screen says them after ATLEAST EXE; A = bronze, B = silver (the question's two types)
 got = pops[[w for w, _ in POP].index('ATLEAST')]
 same = next((l.split(': ', 1)[1] for l in got if l.startswith('Same type: ')), '')
-alo = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(at least one A) = ')), '')
+alo = next((l.split(' = ', 1)[1].split(';')[0] for l in got if l.startswith('At least 1 = ')), '')
 val = lambda e, d: eval(functools.reduce(lambda e, kv: e.replace(*kv), ((k, repr(v)) for k, v in d.items()), e)
                         .replace(DIV, '/'), {'Fraction': Fraction}) if e and None not in d.values() else None
 pa = val(same, {'P(both A)': bb, 'P(both B)': ss})
@@ -1046,10 +1065,10 @@ P2 = lambda f: Fraction(sum(map(f, picks)), len(picks))
 check('Jun23 Q13(a) A1: same type = P(both A) + P(both B) = 0.04 + 0.64 = 0.68 = 17/25, as counting 100 picks',
       same == 'P(both A) + P(both B)' and pa == Fraction(17, 25) == P2(lambda p: p[0] == p[1]) and float(pa) == 0.68,
       '-> %r = %r' % (same, pa))
-# (b): "no bronze" of two coins is both silver (two types); counting says the same
-pn = val(alo, {'P(no A)': ss})
-check('Jun23 Q13(b) M1: P(at least one bronze) = 1 - P(no bronze) = 1 - 0.64 = 0.36, as counting 100 picks',
-      alo == '1 - P(no A)' and P2(lambda p: 'B' not in p) == ss and pn == Fraction(9, 25) == P2(lambda p: 'B' in p),
+# (b): the label's "1 - P(none)"; no bronze of two coins is both silver (two types), the put-back line's 0.64; counting agrees
+pn = val(alo, {'P(none)': ss})
+check('Jun23 Q13(b) M1: P(at least one bronze) = 1 - P(none) = 1 - P(both silver) = 1 - 0.64 = 0.36, as counting 100 picks',
+      alo == '1 - P(none)' and P2(lambda p: 'B' not in p) == ss and pn == Fraction(9, 25) == P2(lambda p: 'B' in p),
       '-> %r = %r' % (alo, pn))
 # then the Conditional row (#14): A = both bronze, B = at least one bronze; both bronze is inside at least one bronze, so
 # P(A and B) is P(both bronze) (counting: the pairs in both are the both-bronze pairs)
@@ -1060,13 +1079,27 @@ both_in = P2(lambda p: p == ('B', 'B') and 'B' in p) == bb
 check('Jun23 Q13(b) A1: P(both bronze given at least one) = 0.04 %s 0.36 = 1/9 = 0.111, as counting (4 of 36 picks)' % DIV,
       both_in and pg == Fraction(1, 9) == Fraction(sum(p == ('B', 'B') for p in picks), sum('B' in p for p in picks))
       and round(float(pg), 2) == 0.11, '-> %r = %r' % (cond, pg))
-# both lines in general, by counting: at least one in A = all - none in A, for every event A of a 6-outcome space and two
-# or three picks; same type = the "both" cases added, for random two-type boxes, put back or not
+# what the novice types in Calculate from HOME: the lines with the question's numbers put in (one coin's chance as a decimal)
+dec = {pb: '0.2', ps: '0.8'}
+pick2 = lambda p: rule.replace('P(A)', dec[p]).replace(' ', '') if rule else ''
+expr_a = same.replace('P(both A)', pick2(pb)).replace('P(both B)', pick2(ps)).replace(' ', '') if same else ''
+expr_b = alo.replace('P(none)', pick2(ps)).replace(' ', '') if alo else ''
+expr_c = cond.replace('P(A and B)', pick2(pb)).replace('P(B)', '(' + expr_b + ')').replace(' ', '') if cond and expr_b else ''
+CK = {'.': 'DOT', '+': 'PLUS', '-': 'MINUS', TIMES: 'MUL', DIV: 'DIV', '(': 'LPAR', ')': 'RPAR'}
+calc = lambda e: [t for x, y, t in run('HOME OK ' + ' '.join(CK.get(ch, ch) for ch in e) + ' EXE', maths=True)
+                  if re.fullmatch(r'\d*\.\d+', t)] if e else []
+for name, e, want in (('(a) same type', expr_a, Fraction(17, 25)), ('(b) at least one bronze', expr_b, Fraction(9, 25)),
+                      ('(b) both bronze given at least one', expr_c, Fraction(1, 9))):
+    got = calc(e)
+    check('Jun23 Q13%s: %s typed in Calculate from HOME = %s (%s)' % (name, e, got[-1] if got else '?', want),
+          bool(got) and abs(float(got[-1]) - float(want)) < 1e-9, '-> %r' % got)
+# the lines in general, by counting: at least one in A = 1 - none in A, for every event A of a 6-outcome space and two or
+# three picks; same type = the "both" cases added, for random two-type boxes, put back or not
 seqs = {k: list(product(range(6), repeat=k)) for k in (2, 3)}
 ok_alo = bool(alo) and all(Fraction(sum(any(i in A for i in q) for q in seqs[k]), 6 ** k) ==
-                           val(alo, {'P(no A)': Fraction(sum(all(i not in A for i in q) for q in seqs[k]), 6 ** k)})
+                           val(alo, {'P(none)': Fraction(sum(all(i not in A for i in q) for q in seqs[k]), 6 ** k)})
                            for k in (2, 3) for A in subsets)
-rnd, ok_same = random.Random(13), bool(same)
+rnd, ok_same, ok_put, bad_kept = random.Random(13), bool(same), bool(rule), 0
 for _ in range(60):
     na, nb = rnd.randint(1, 9), rnd.randint(1, 9)
     box = 'A' * na + 'B' * nb
@@ -1074,8 +1107,14 @@ for _ in range(60):
         pr = [(i, j) for i in range(len(box)) for j in range(len(box)) if back or i != j]
         cnt = lambda f: Fraction(sum(f(box[i], box[j]) for i, j in pr), len(pr))
         ok_same &= val(same, {'P(both A)': cnt(lambda x, y: x == y == 'A'), 'P(both B)': cnt(lambda x, y: x == y == 'B')}) == cnt(lambda x, y: x == y)
-check('counting: P(at least one A) = 1 - P(no A) for every A on 6 outcomes, 2 and 3 picks; same type = P(both A) + P(both B)'
+        # "Put back: P(both A) = P(A) x P(A)": holds for every box put back, and for none kept out (why the line says it)
+        holds = all(both(Fraction(box.count(t), len(box))) == cnt(lambda x, y: x == y == t) for t in 'AB') if rule else False
+        if back: ok_put &= holds
+        else: bad_kept += not holds
+check('counting: P(at least 1) = 1 - P(none) for every A on 6 outcomes, 2 and 3 picks; same type = P(both A) + P(both B)'
       ' on 60 random two-type boxes, put back or not', ok_alo and ok_same)
+check('counting: the put-back line P(both A) = P(A) %s P(A) holds on all 60 boxes put back, and on none of them when the'
+      ' first coin is kept out (%d of 60 differ)' % (TIMES, bad_kept), ok_put and bad_kept == 60)
 # 14. Jun24 Q13: "The shaded region on one of the Venn diagrams below represents (A u C) n B. Identify this Venn diagram."
 # Mark scheme B1: the bottom left box (the modified paper's third diagram). Q18: "the table of probabilities below": G and H
 # 0.21, G and H' 0.18, G' and H 0.07, G' and H' 0.54. (a)(ii) "Find P[(G n H)']": M1 1 - P(G n H) or 0.07 + 0.18 + 0.54,

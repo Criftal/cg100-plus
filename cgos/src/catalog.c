@@ -1035,12 +1035,15 @@ static cat_screen_t const screens[] = {
        so a table or Venn of probabilities still takes 1 from the "1 = P(A) + P(A')" row */
     { "Probability from counts (table)", "chosen random total", SC_TOPIC, 0, 0,
       "P(A) = all of A \xb9 total (everyone)", "P(A and B) = number in both \xb9 total" },
-    /* Jun23 Q13: two coins, put back. "At least one" is 1 - none, "same type" is the two "both" cases added: with
-       the Independent events row, 1 - 0.8 x 0.8 = 0.36 and 0.2 x 0.2 + 0.8 x 0.8 = 0.68. Keys: the phrases typed
-       without spaces (search takes letters only). "1", and no "one" in the keys: ONE stays the "one-to-one" route
-       to inverse() (Paper 1/2) */
-    { "At least 1, same type", "atleast sametype", SC_TOPIC, 0, 0,
-      "P(at least one A) = 1 - P(no A)", "Same type: P(both A) + P(both B)" },
+    /* Jun23 Q13: two coins, put back. "At least one" is 1 - none, "same type" is the two "both" cases added, and the
+       coin put back is why both A is P(A) x P(A) (the mark scheme's 0.2 x 0.2): 0.04 + 0.64 = 0.68, 1 - 0.64 = 0.36.
+       Three facts, two lines: the at-least rule goes in the label, which still starts "At least 1" (A, AT, LEAST keep
+       it where it was); "Put back" stays on the product, which is wrong for picks not put back. Keys: the phrases
+       typed without spaces (search takes letters only). "1", and no "one", "no" or "both" as words: ONE stays the
+       "one-to-one" route to inverse() (Paper 1/2), NO and BOTH keep their pages. REPLACE was the critique's word;
+       BACK (the question's) finds it only inside "putback", so PLACES keeps Casio's decimal places row */
+    { "At least 1 = 1 - P(none); same type", "atleast sametype replace replacement putback", SC_TOPIC, 0, 0,
+      "Same type: P(both A) + P(both B)", "Put back: P(both A) = P(A) \xa9 P(A)" },
     /* Jun24 Q13, Q18(a): (A u C) n B, P[(G n H)'], P(H | G') give no word to search. Casio's own cap and cup (E6 C4,
        E6 C3), as the paper prints them; in words they lead to the counts and Conditional rows (0.79, 7/61). No
        intersection, not, set, notation (vmeet(), fnrange(): Paper 1/2) or region (binomtest()) in the keys, and no
