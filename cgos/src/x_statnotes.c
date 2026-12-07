@@ -58,6 +58,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(B_FAIL2,   "P(___) may change, e.g. over time") \
     X(B_MEAN,    "Mean np=%1" TM "%2=%3") \
     X(B_VAR,     "Variance np(1-p)=%1" TM "%2" TM "%3=%4") \
+    X(B_BACK,    "+So 1-p=variance" DV "mean, p=1-variance" DV "mean") \
     X(B_SD,      "Standard deviation " RT "(np(1-p))=" RT "%1=%2") \
     X(B_POIS,    "n large, p small, so Po(%1) approximates it") \
     X(B_NORM,    "np>5 and n(1-p)>5, so N(%1, %2) approximates it (continuity correction)") \
@@ -344,6 +345,9 @@ void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range
         /* "show that" questions give the value: the numbers put in are the mark (n, p as lines 1 and 4) */
         setn(1, n, 10); setn(2, pr, 10); setn(3, m, 6); say(B_MEAN);
         setn(3, 1 - pr, 10); setn(4, v, 6); say(B_VAR);
+        /* questions give the mean and variance and ask for p: variance / mean is 1-p, not p (Nov21 Q11 prints 0.64,
+           144/225, as a wrong choice). In letters: there n and p are the unknowns, so the form has no numbers for it */
+        say(B_BACK);
         /* questions ask for the standard deviation: the variance line's number, square-rooted */
         if(v >= 0) { setn(1, v, 6); setn(2, sqrt(v), 6); say(B_SD); }
         if(n >= 50 && pr <= 0.1) { setn(1, m, 6); say(B_POIS); }
