@@ -1027,9 +1027,13 @@ static cat_screen_t const screens[] = {
     { "Independent events", "botheach", SC_TOPIC, 0, 0,
       "P(A and B) = P(A) \xa9 P(B), and so on", "If not equal: not independent" },
     /* Jun22 Q18(d): x_statnotes' Compare words (C_AVG, C_VAR) without the two data lists they need. "Bigger"
-       says which group goes where; no "range" on the line: the mark scheme refuses a comparison that has it */
-    { "Compare two groups", "comparison varied variation spread consistent average", SC_TOPIC, 0, 0,
-      "Bigger mean: higher on average", "Bigger SD: more varied (spread)" },
+       says which group goes where; no "range" on the line: the mark scheme refuses a comparison that has it.
+       Nov20 Q12(a): a box plot has no mean or SD, and that mark scheme takes the median and IQR (or range) only: Med is
+       the Box plot row's word, and Q3-Q1 gives the IQR from the plot. "spread" is that question's word (Jun22, Jun24
+       and Jun25 take it too); "or median" is too wide. "central tendency" only inside a key word: TENDENCY (No Match
+       before) finds the row, CENTRAL lists it after circle() and circle3() */
+    { "Compare two groups", "comparison comparecentraltendency varied variation spread consistent average", SC_TOPIC, 0, 0,
+      "Bigger mean/Med: higher on average", "Bigger SD/IQR (Q3-Q1): more spread" },
     /* Jun22 Q12: a box plot's shape, x_statnotes' skew rule (C_SKP, C_SKN, C_SKS) without the data. The label
        names all five lines: told only Q1, Med, Q3, a novice can take them as the first three numbers */
     { "Box plot: min, Q1, Med, Q3, max", "skewed skewness symmetrical whisker shape boxplot", SC_TOPIC, 0, 0,
