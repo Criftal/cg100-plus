@@ -1273,7 +1273,19 @@ static char const *binom_run(void)
     else if(b.hi_c <= n) snprintf(t, sizeof t, "CR: X\x12%d", b.hi_c);
     else snprintf(t, sizeof t, "CR: none");
     add_text(t);
-    add("Sig", b.actual);                           /* the actual significance level */
+    /* V4 (AQA Nov20 Q18(b)(i)): the CR's own boundary probability, then the first one past the level, in
+       H1's tail(s), as the mark schemes write them ("P(X<=11)=0.0295 < 0.05, P(X<=12)=0.0568 > 0.05"; each
+       its own A1) and binomtest()'s Working orders them. Was "Sig", the actual level, which no screen
+       explained. An empty region in a tail keeps only the first one past it (P(X<=0), P(X>=n)): why it is
+       empty. "P(X>=1999)=" and 10 characters is 21 cells */
+    if(b.tail != 1) {
+        if(b.lo_c >= 0) { snprintf(t, sizeof t, "P(X\x10%d)", b.lo_c); add(t, b.lo_sig); }
+        if(b.lo_c < n) { snprintf(t, sizeof t, "P(X\x10%d)", b.lo_c + 1); add(t, b.lo_next); }
+    }
+    if(b.tail != -1) {          /* hi_c is n + 1 for no region */
+        if(b.hi_c <= n) { snprintf(t, sizeof t, "P(X\x12%d)", b.hi_c); add(t, b.hi_sig); }
+        if(b.hi_c > 0) { snprintf(t, sizeof t, "P(X\x12%d)", b.hi_c - 1); add(t, b.hi_next); }
+    }
     /* G10: the comparison for the M1 ("0.169 > 0.10"), as the Z tests' "p=...<0.05": the P(X...)
        value above against the level, half of it for p not equal. Its label stays on that row:
        "P(X>=18)=" in front makes 22+ cells, past the 21 left of the scroll bar */

@@ -177,7 +177,8 @@ has('binomial result: the CR', 'dist', BTR, 'CR: X\\x1223')
 lacks('vanilla: no Hypothesis Test in Distribution', 'dist', BT + ' TOOLS', 'Hypothesis Test')
 # Q17 played from HOME by the zero-knowledge student (critique jun23-B, R1): H1 comes from the question's words, not from
 # the data or the Tail row (X<= here). Values from python3 math.comb: P(X>=21)=0.090472, P(X>=23)=0.0089605,
-# P(X<=11)=0.0059940, so two-tailed at 2.5%: CR X<=11 or X>=23, actual level 0.014955.
+# P(X<=11)=0.0059940, P(X<=12)=0.017470, so two-tailed at 2.5%: CR X<=11 or X>=23 (actual level 0.014955).
+# V4 (AQA Nov20 Q18(b)(i)): the region's boundary probabilities in place of Sig, so the decision is on the next page.
 NOV = 'HOME RIGHT RIGHT OK OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN OK'   # Binomial n 25 p 0.7 > Hypothesis Test
 NOVR = ' DOWN DOWN 2 1 EXE DOWN 0 DOT 0 2 5 EXE NEXTTAB'                               # x 21, Level 0.025, Execute
 has('Q17 from HOME: binomial H1 starts at p not equal, not p< from the Tail', 'os', NOV, 'H1 | : | p\\x110.7')
@@ -188,12 +189,13 @@ Q17 = NOV + ' OK 3' + NOVR                                                      
 has('Q17 from HOME: binomial increased, H1 p>0.7', 'os', Q17, 'p | > | 0.7')
 has('Q17 from HOME: binomial increased, P(X>=21)', 'os', Q17, 'P(X\\x1221) | = | 0.09047191')
 has('Q17 from HOME: binomial increased, CR X>=23', 'os', Q17, 'CR: X\\x1223')
-has('Q17 from HOME: binomial increased, do not reject H0', 'os', Q17, 'Do not reject H0')
+has('Q17 from HOME: binomial increased, do not reject H0', 'os', Q17 + ' PGDOWN', 'Do not reject H0')
 TWO = NOV + NOVR                                                                        # H1 left alone: changed, two-tailed
 has('Q17 from HOME: binomial left at the default, H1 p not equal', 'os', TWO, 'p | \\x11 | 0.7')
 has('Q17 from HOME: binomial left at the default, CR in both tails', 'os', TWO, 'CR: X\\x1011 or X\\x1223')
-has('Q17 from HOME: binomial left at the default, actual level', 'os', TWO, 'Sig | = | 0.01495451')
-has('Q17 from HOME: binomial left at the default, do not reject H0', 'os', TWO, 'Do not reject H0')
+has('Q17 from HOME: binomial left at the default, both tails\' boundary probabilities', 'os', TWO,
+    'P(X\\x1011) | = | 5.9939\\x0f\\x8703 | P(X\\x1012) | = | 0.01746974 | P(X\\x1223) | = | 8.9605\\x0f\\x8703')
+has('Q17 from HOME: binomial left at the default, do not reject H0', 'os', TWO + ' PGDOWN', 'Do not reject H0')
 # the typed route (search "binomtest" -> binomtest(), by its own name: with #14, SIGNIFICAN lists the
 # Hypothesis Test screen first): H1 asked for in words, and never guessed from x
 BTT = 'HOME OK SHIFT CATALOG FRAC COS 8 9 7 DIV SQUARE MUL DIV EXE 2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA 0 DOT 0 2 5 COMMA'
