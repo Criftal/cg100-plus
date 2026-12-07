@@ -362,7 +362,13 @@ static char const *line_label(int kind)
     }
 }
 
-static char const *const tail_text[4] = { "(X\x10)", "(\x10X\x10)", "(X\x12)", "(X=)" };
+/* CG100+ (G2): Binomial's list goes on with the strict tails in words, as
+   questions say them ("more than 12" is X>12, X>=13), on Casio's pictures of
+   (X<=) and (X>=) */
+static char const *const tail_text[6] = { "(X\x10)", "(\x10X\x10)", "(X\x12)", "(X=)",
+    "(X<) fewer than", "(X>) more than" };
+static int tail_pic(int t) { return t == TAIL_LT ? TAIL_LE : t == TAIL_GT ? TAIL_GE : t; }
+static int ntails(int d) { return info[d].ntails + (os_extras && d == D_BINOMIAL ? 2 : 0); }
 
 /* edit: the line being typed on and its cursor (NULL: none) */
 static void draw_setup(cursor_t const *edit, expr_t const *e)
@@ -388,7 +394,7 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
         put_text(k == R_TAIL ? 0 : 18, y, OSF_MATH, fg, line_label(k));
         put_text(162, y, OSF_MATH, fg, ":");
         if(k == R_TAIL) {
-            part(180, y, &img_dist_tail, inv ? 36 : 0, 24 * st[dsel].tail, 36, 24);
+            part(180, y, &img_dist_tail, inv ? 36 : 0, 24 * tail_pic(st[dsel].tail), 36, 24);
             put_text(216, y, OSF_MATH, fg, tail_text[st[dsel].tail]);
         }
         else if(k == R_DATA) put_text(180, y, OSF_MATH, fg, st[dsel].list ? "List" : "Variable");
@@ -486,19 +492,20 @@ static int edit_line(int kind, int first)
 /* A Tail row's picture and text (popup coordinates: centred) */
 static void tail_rows(int i, int y, bool sel)
 {
-    part(at_mid_x(83), at_mid_y(y - 2), &img_dist_poptail, sel ? 40 : 0, 22 * i, 40, 22);
+    part(at_mid_x(83), at_mid_y(y - 2), &img_dist_poptail, sel ? 40 : 0, 22 * tail_pic(i), 40, 22);
     put_text(at_mid_x(127), at_mid_y(y), OSF_MENU, sel ? OS_WHITE : OS_BLACK, tail_text[i]);
 }
 
 /* The OS's small dialog with its title at the left: the Tail list's pictures,
    or labels (Data:, DisplayZ:, List:). Measured: 4 items from row 72, 2 and 3
    from row 98; the panel starts 37 rows above the first; it opens on the
-   first row. checked: the row with the tick, -1 none (then not indented).
+   first row. (6: Binomial's Tail list with the extras, the panel just under
+   the status bar.) checked: the row with the tick, -1 none (then not indented).
    Returns the row picked, or -1. */
 static int small_popup(char const *title, char const *const *labels, int n, int checked, int sel,
                        void (*behind)(void))
 {
-    int y0 = n == 4 ? 72 : 98, py = y0 - 37, ph = 25 * (n - 1) + 68;
+    int y0 = n > 4 ? 61 : n == 4 ? 72 : 98, py = y0 - 37, ph = 25 * (n - 1) + 68;
     bool under1 = true;
     key_wait_release();
     while(1) {
@@ -523,7 +530,9 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
         if(k == K_1) { sel = 0; break; }
         if(k == K_2) { sel = 1; break; }
         if(k == K_3 && n >= 3) { sel = 2; break; }
-        if(k == K_4 && n == 4) { sel = 3; break; }
+        if(k == K_4 && n >= 4) { sel = 3; break; }
+        if(k == K_5 && n >= 5) { sel = 4; break; }
+        if(k == K_6 && n >= 6) { sel = 5; break; }
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
     }
@@ -533,7 +542,7 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
 
 static int tail_popup(void (*behind)(void))
 {
-    return small_popup("Tail:", NULL, info[dsel].ntails, st[dsel].tail, 0, behind);
+    return small_popup("Tail:", NULL, ntails(dsel), st[dsel].tail, 0, behind);
 }
 
 static void colour_popup(void)
@@ -820,6 +829,8 @@ static bool chosen(double k)
     case TAIL_LE: return k <= s->x;
     case TAIL_GE: return k >= s->x;
     case TAIL_EQ: return k == s->x;
+    case TAIL_LT: return k < s->x;
+    case TAIL_GT: return k > s->x;
     default:      return k >= s->lo && k <= s->hi;
     }
 }
@@ -1028,12 +1039,20 @@ static void header(double a, double b, double p, int on)
         x += 72;
     }
     else {
-        snprintf(t, sizeof t, "P(%c%c", z, tail == TAIL_LE ? '\x10' : tail == TAIL_GE ? '\x12' : '=');
+        static char const sym[6] = { '\x10', 0, '\x12', '=', '<', '>' };
+        snprintf(t, sizeof t, "P(%c%c", z, sym[tail]);
         x = put_text(0, 25, OSF_MENU, OS_BLACK, t);
         field(x, 72, a, 6, on == 0);
         x += 72;
     }
     x = put_text(x, 25, OSF_MENU, OS_BLACK, ")=");
+    if(tail >= TAIL_LT) {
+        /* CG100+ (G2): the whole-number step, the method line: P(X>12)=P(X>=13)= */
+        char m[40], v[24];
+        ev_num_text(tail == TAIL_GT ? a + 1 : a - 1, 10, NEG, v, sizeof v);
+        snprintf(m, sizeof m, "P(%c%c%s)=", z, tail == TAIL_GT ? '\x12' : '\x10', v);
+        x = put_text(x, 25, OSF_MENU, OS_BLACK, m);
+    }
     field(x, 156, p, 12, on == nfields() - 1);
 
     dist_t D = params();
@@ -1422,8 +1441,8 @@ static void edit_result(int first)
 {
     setup_t *s = &st[dsel];
     bool on_p = focus == nfields() - 1;
-    /* the inverse: not for X=, and for a range only Normal's central one */
-    if(on_p && (s->tail == TAIL_EQ || (s->tail == TAIL_RANGE && dsel != D_NORMAL))) return;
+    /* the inverse: not for X= (nor CG100+'s X<, X>), and for a range only Normal's central one */
+    if(on_p && (s->tail == TAIL_EQ || s->tail >= TAIL_LT || (s->tail == TAIL_RANGE && dsel != D_NORMAL))) return;
     expr_t *e = m2_new(NULL, 0, false);
     if(popup_value("Enter Value", e, behind_value, first) && !m2_empty(e)) {
         char ascii[160];
@@ -1648,14 +1667,14 @@ static void results_tools(void)
     if(!list && r == 0) edit_result(-1);
     if(r == 1) {
         /* here the tails are an ordinary list (measured: Tools > Tail) */
-        popitem_t it[4];
-        for(int i = 0; i < info[dsel].ntails; i++) {
+        popitem_t it[6];
+        for(int i = 0; i < ntails(dsel); i++) {
             it[i].label = ""; it[i].value = NULL;
             it[i].flags = POP_CHECK_ANY | (i == st[dsel].tail ? POP_CHECK : 0);
         }
         popup_art = tail_rows;
         int old = st[dsel].tail;
-        int t = menu("Tools > Tail", it, info[dsel].ntails, 0, list ? draw_results : behind_value);
+        int t = menu("Tools > Tail", it, ntails(dsel), 0, list ? draw_results : behind_value);
         popup_art = NULL;
         if(t < 0) return;
         st[dsel].tail = t;
@@ -1722,8 +1741,8 @@ static void key_setup(int k)
         }
         if(r >= 0 && r == ih) {
             setup_t const *s = &st[dsel];
-            int tail = s->tail == TAIL_GE ? 2 : s->tail == TAIL_LE ? 1 : -1;
-            if(stat_binom_from(s->tail == TAIL_RANGE ? s->lo : s->x, s->p[0], s->p[1], tail)) go_home = true;
+            /* H1 is the question's ("changed", "increased"), not the Tail row's: it starts at p not equal */
+            if(stat_binom_from(s->tail == TAIL_RANGE ? s->lo : s->x, s->p[0], s->p[1], 0)) go_home = true;
             return;
         }
         if(r >= 0 && r == ic) {
@@ -1856,7 +1875,7 @@ static void dist_unpack(void)
         for(int i = 0; i < 3; i++) s->p[i] = vr_d(&r);
         s->dz = vr_u8(&r) != 0; s->list = vr_u8(&r) != 0;
         s->li = vr_u8(&r); s->llo = vr_u8(&r); s->lhi = vr_u8(&r);
-        ok = ok && s->tail < info[d].ntails && s->colour < 16 && s->li < VARS_LISTS && s->llo < VARS_LISTS
+        ok = ok && s->tail < ntails(d) && s->colour < 16 && s->li < VARS_LISTS && s->llo < VARS_LISTS
                 && s->lhi < VARS_LISTS;
     }
     int ds = vr_u8(&r), sc = vr_u8(&r), lt = vr_u8(&r), rw = vr_u8(&r), rt = vr_u8(&r);

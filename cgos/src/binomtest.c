@@ -4,6 +4,8 @@
    the mass function built by its ratio (no factorials), in doubles. */
 #include "binomtest.h"
 #include <math.h>
+#include <stdio.h>
+#include <string.h>
 
 static double pmf_all(int n, double p, double *out)    /* out[0..n]; returns their sum */
 {
@@ -58,4 +60,37 @@ int binom_test(int x, int n, double p0, double alpha, int tail, binom_result_t *
     if(tail == -1) r->hi_c = n + 1;
     if(tail == 1) r->lo_c = -1;
     return 1;
+}
+
+void test_conclusion(char *out, int size, bool reject, int what, char rel, double level)
+{
+    static char const *const verb[3] = { "changed", "decreased", "increased" };
+    int v = rel == '<' ? 1 : rel == '>' ? 2 : 0;
+    char pc[16];
+    snprintf(pc, sizeof pc, "%.6g", level * 100);
+    int k = snprintf(out, size, "%s evidence at the %s%% level to suggest ", reject ? "Sufficient" : "Insufficient", pc);
+    if(k < 0 || k >= size) return;
+    if(what == TC_CORR)         /* AQA's pmcc test: no "has", the correlation is the claim */
+        snprintf(out + k, size - k, "a %scorrelation between ___ and ___", v == 1 ? "negative " : v == 2 ? "positive " : "");
+    else snprintf(out + k, size - k, "that the %s ___ has %s", what == TC_PROP ? "proportion of" : "mean", verb[v]);
+}
+
+int test_lines(char const *t, int w, char (*out)[TC_W], int max)
+{
+    int n = 0;
+    if(w >= TC_W) w = TC_W - 1;
+    while(n < max) {
+        while(*t == ' ') t++;
+        if(!*t) break;
+        int cut = (int)strlen(t);
+        if(cut > w) {
+            cut = w;
+            while(cut > 0 && t[cut] != ' ') cut--;
+            if(!cut) cut = w;           /* one word longer than a line: cut it */
+        }
+        memcpy(out[n], t, cut);
+        out[n++][cut] = 0;
+        t += cut;
+    }
+    return n;
 }

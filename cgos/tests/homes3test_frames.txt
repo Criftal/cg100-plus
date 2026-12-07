@@ -64,20 +64,20 @@ linked rates general e2a962a46ad4be12
 linked rates at H=3 80710e56098a035f
 select: Discrete (Table) lit 84ea918354cb17c0
 select: Continuous pdf lit 4cf7940554d92663
-discrete setup f47acd17185b0699
-discrete tools 34349c665d331949
-discrete descriptions f44861b5bd16197c
-discrete fill from lists, none c7f1e6a0d1587fb3
-discrete typing 6d8a8334a497d3e4
-discrete filled 1c7b47d05f12cbfd
+discrete setup d3ac77d91dd6b50f
+discrete tools 9df25bdbc061a8be
+discrete descriptions 5b66432306a989cd
+discrete fill from lists, none 7a4bb6a5e49f11e5
+discrete typing d3d725689fd139a8
+discrete filled 915bc3e1439739af
 discrete result aab56ea1993dadff
 discrete result, down 085b7e0f46de5572
 discrete result, FORMAT d320987699fd2bbd
 discrete working 4cba3b22007789b8
 discrete with K c79d0adb31d06690
 discrete with K, down aa097f1ea4471e7d
-discrete missing P 44437de5161faea5
-discrete empty d189e227f2239a1f
+discrete missing P 26de1a812829a4fd
+discrete empty cf7a42c62b549f33
 continuous setup dd94ab7605789d4c
 continuous descriptions e30527c7c08017f7
 continuous result 0cc47becfd717d47

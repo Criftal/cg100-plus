@@ -903,8 +903,10 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
 }
 
 /* PFIX4: setup screens and hints found by topic words (not Catalog items): EXE opens the form (Formula
-   Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is */
-enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA };     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
+   Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is.
+   G3a: SC_TOPIC says where (or gives the fact) like SC_SAY, but is listed with the screens that open, ahead of
+   typed commands found only by a keyword (PLAN rule 2: SIGNIFICAN finds Hypothesis Test before binomtest()) */
+enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA, SC_TOPIC };     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
 typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; } cat_screen_t;
 static cat_screen_t const screens[] = {
     /* NOV2FIX3: coordinate geometry (Equation > Lines and Points), first for the question's words */
@@ -918,7 +920,7 @@ static cat_screen_t const screens[] = {
       "second third fourth fifth sixth seventh eighth ninth tenth", SC_FORM, XF_PURE, 0, 0, 0 },
     { "Geometric Series  Formula Solver", "geom geometric series sequence progression gp ratio sum to infinity nth term terms "
       "second third fourth fifth sixth seventh eighth ninth tenth", SC_FORM, XF_PURE + 1, 0, 0, 0 },
-    { "Binomial  Expansions", "binomial expansion expand coefficient term binterm ascending powers", SC_CALC, 1, 0, 0, 0 },     /* NOV1FIX2: binterm's job */
+    { "Binomial  Expansions", "binomial expansion expand coefficient term binterm ascending powers independent", SC_CALC, 1, 0, 0, 0 },     /* NOV1FIX2: binterm's job; crif1: "term independent of x" (PR #28 kept binterm() under it) */
     { "Small Angles  Expansions", "small angle angles approx approximation approximate smallangle", SC_CALC, 1, 3, 0, 0 },
     /* NOV3FIX1: the Trig Solve screen, not trigsolve() (AQA 7357/1 Jun21 Q8b: "solve ... in the interval") */
     { "Trig Solve  Equation", "solve trig trigonometric trigonometry interval sin cos tan theta trigsolve",
@@ -944,14 +946,157 @@ static cat_screen_t const screens[] = {
     { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },
     { "sec()  1\xb9" "cos x", "sec secant", SC_TYPE, 0, 0, "sec(", 0 },
     { "cosec()  1\xb9sin x", "cosec csc cosecant", SC_TYPE, 0, 0, "cosec(", 0 },
+    /* G3a: AQA Paper 3's words (no moment, product, coefficient, independent: Paper 1/2 and mechanics use them).
+       Jun19 Q16(c) "with reference to the 10% significance level": what the level means is on a test result's TOOLS >
+       Assumptions (x_statnotes' T_LEVEL), which LEVEL and SIGNIFICAN never named. "level: TOOLS > Assumptions" is
+       too wide; the Results tab's TOOLS is the test's only menu with Assumptions. No error, chance, type keys */
+    { "Hypothesis Test", "significance level evidence investigate", SC_TOPIC, 0, 0,
+      "Statistics, Setup tab: top row >", "Hypothesis Test; level: Assumptions" },
+    /* Jun25 Q17(b) "find the variance" of a data list: its Comment line gives sigma^2 and s^2. "variances" finds
+       VARIANCE too, above dtable() and cpdf() (help keys); VAR..VARIA already list the row by its label.
+       Jun25 Q18(a): quartiles a, b of a Normal model and no data, so the Comment is out of reach: the line says
+       what the IQR is (b - a = 1.62). "Results" moves up a line to make room */
+    { "Mean, SD, quartiles  1-Variable", "standard deviation variances median interquartile iqr outliers", SC_TOPIC, 0, 0,
+      "Statistics: data in List 1, Results:", "TOOLS > Comment;  IQR = Q3 - Q1" },
+    /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one.
+       Jun24 Q14(b): sigma, divide by n, as both mark schemes do (400 only; Jun22's 0.265 is root(2.81/40), /39 allowed).
+       No "unbiased" key: that is Sxx/(n-1), and no room is left to say so */
+    { "Mean, SD from sums", "estimates summarised summary sums sxx standard deviation", SC_TOPIC, 0, 0,
+      "\xc2 = \xe5\x51x \xb9 n,  \xe6\x51 = \x86(Sxx \xb9 n)", "Sxx = \xe5\x51(x-\xc2)\xe5\xc2 or \xe5\x51x\xe5\xc2 - (\xe5\x51x)\xe5\xc2 \xb9 n" },
+    /* Jun22 Q11: N(14, 0.35) gives the variance second, so the SD is root 0.35, not 0.35. No room left for
+       "Distribution > Normal": the label names the app */
+    { "Normal  Distribution", "normally distributed distribution standard deviation", SC_TOPIC, 0, 0,
+      "N(\xe6\x4b, \xe6\x51\xe5\xc2): \xe6\x4b = mean, \xe6\x51\xe5\xc2 = variance,", "\xe6\x51 = standard deviation = \x86(2nd)" },
+    /* Jun19 Q17(c): "no more than 3 in a batch of 13" never names the binomial. Its count words find the row, and
+       line 1 says when it applies (x and n as the form and Conditions name them). The words are only inside a key
+       word, glued to "binomial" (its prefixes already find the label): as words of their own they would push Paper
+       1/2 commands off N, NO, AT, BA. No atleast (#46's row), independent, number, probability, sample. No room for
+       "no more than a: X<=a" or a "How many of n" line beside the location and the Conditions route */
+    { "Binomial  Distribution", "assumption binomialnomorethanatmost binomialbatches distribution", SC_TOPIC, 0, 0,
+      "x out of n: Distribution > Binomial", "Assumptions: TOOLS > Conditions" },
+    { "Sampling methods", "sample quota stratified systematic opportunity cluster", SC_TOPIC, 0, 0,
+      "Statistics, List Editor: TOOLS >", "Sampling (the last row)" },
+    /* facts with no screen that shows them without data (Jun23 Q10, Q11). Jun25 Q13: which scatter diagram has
+       r = 0.47 needs the sign (rising) and the size (not near 1: scattered), so both ends of the spread are named.
+       "scatter" only inside a word: SCATTER finds the row, SC and SCA keep vangle() first. No diagram, product,
+       moment, coefficient, positive, negative: they lead to Paper 1/2 routes. Jun19 Q10 picks moderate or strong for
+       crosses in a line: "strong" beside the picture it names (the 2-Variable Comment's word for |r| >= 0.7). "Near"
+       stays: without it only r = 1 or -1 would read as strong. No room for moderate's 0.4 */
+    { "Correlation r (pmcc)", "pmccscatter", SC_TOPIC, 0, 0,
+      "r is -1 to 1 only; r>0: rise, r<0: fall", "Near 1, -1: strong (line); 0: scattered" },
+    /* Jun19 Q14(b): 14 with back trouble and 38 with stress among 50 teachers can't be exclusive. That turns on what
+       0 means: nobody in both (the counts row's "number in both"), so 14 + 38 = 52 people, more than the 50 */
+    { "Mutually exclusive", "", SC_TOPIC, 0, 0,
+      "P(A and B) = 0: none in both", "P(A or B) = P(A) + P(B)" },
+    { "Conditional: P(A given B)", "", SC_TOPIC, 0, 0,
+      "P(A given B) = P(A and B)\xb9P(B)", "A, knowing that B has happened" },
+    /* Jun22 Q16(c), Q18(b)(iii). "Independent" in the label, not the keys: INDEPENDE lists this row first and
+       binterm() (Paper 1's "term independent of x") next. No "Both:" on the rule: BOTH also finds this row for
+       "A or B or both", where multiplying is wrong.
+       Jun19 Q13(c)(i): "at least 5 times on each of the 5 days" is the day's 0.745 multiplied five times (0.229), so
+       the rule goes on past two events and EACH finds it. "each" only inside a key word, after "both" (B..BOTH find
+       the row as before): as a word of its own, EA would list the row first and push linmodel() off page 1. No
+       "every" (Jun22 Q15's every 100th: sampling), "consecutive" (Paper 1/2's integers, terms) or "day" */
+    { "Independent events", "botheach", SC_TOPIC, 0, 0,
+      "P(A and B) = P(A) \xa9 P(B), and so on", "If not equal: not independent" },
+    /* Jun22 Q18(d): x_statnotes' Compare words (C_AVG, C_VAR) without the two data lists they need. "Bigger"
+       says which group goes where; no "range" on the line: the mark scheme refuses a comparison that has it */
+    { "Compare two groups", "comparison varied variation spread consistent average", SC_TOPIC, 0, 0,
+      "Bigger mean: higher on average", "Bigger SD: more varied (spread)" },
+    /* Jun22 Q12: a box plot's shape, x_statnotes' skew rule (C_SKP, C_SKN, C_SKS) without the data. The label
+       names all five lines: told only Q1, Med, Q3, a novice can take them as the first three numbers */
+    { "Box plot: min, Q1, Med, Q3, max", "skewed skewness symmetrical whisker shape boxplot", SC_TOPIC, 0, 0,
+      "Q3-Med > Med-Q1: positive skew", "<: negative skew, =: symmetrical" },
+    /* Jun22 Q15(a): "identify the population". It names the list the sample is taken from, so the answer has the
+       question's list in it: the mark scheme needs "adults on the electoral register", not "adults in the town" */
+    { "Population (census: all of it)", "frame", SC_TOPIC, 0, 0,
+      "Whole group the sample is from:", "all ___ on the list (sampling frame)" },
+    /* Jun22 Q16(b)(i), (c): a table of counts gives no P(C) until it is divided by the total; with the Independent
+       events row this makes 153/240 x 45/240 against 21/240. "both" names the table's "C and T" column.
+       Jun25 Q19(b): on a Venn diagram P(X) is every number inside circle X (0.27 + 0.11 = 0.38): "all of A". Not
+       "whole circle": Jun22's "cat only" is one region (101, not 153); not "added up": on Jun22's table C is 153.
+       Jun19 Q14: a teacher can have several issues or none, so the table adds to 114, not the 120 teachers (Jun22's to
+       386, not 240): the total counts everyone once. "number in" goes to make room (line 2 has none); "total" stays,
+       so a table or Venn of probabilities still takes 1 from the "1 = P(A) + P(A')" row */
+    { "Probability from counts (table)", "chosen random total", SC_TOPIC, 0, 0,
+      "P(A) = all of A \xb9 total (everyone)", "P(A and B) = number in both \xb9 total" },
+    /* Jun23 Q13: two coins, put back. "At least one" is 1 - none, "same type" is the two "both" cases added: with
+       the Independent events row, 1 - 0.8 x 0.8 = 0.36 and 0.2 x 0.2 + 0.8 x 0.8 = 0.68. Keys: the phrases typed
+       without spaces (search takes letters only). "1", and no "one" in the keys: ONE stays the "one-to-one" route
+       to inverse() (Paper 1/2) */
+    { "At least 1, same type", "atleast sametype", SC_TOPIC, 0, 0,
+      "P(at least one A) = 1 - P(no A)", "Same type: P(both A) + P(both B)" },
+    /* Jun24 Q13, Q18(a): (A u C) n B, P[(G n H)'], P(H | G') give no word to search. Casio's own cap and cup (E6 C4,
+       E6 C3), as the paper prints them; in words they lead to the counts and Conditional rows (0.79, 7/61). No
+       intersection, not, set, notation (vmeet(), fnrange(): Paper 1/2) or region (binomtest()) in the keys, and no
+       shaded, diagram (Paper 1/2's area questions). "events" only inside a word: EVENT finds it after Independent
+       events, and EVEN (Paper 1's odd/even proofs) keeps nproof() above it */
+    { "\xe6\xc4 \xe6\xc3 ' |  Venn symbols", "union complement probabilityevents", SC_TOPIC, 0, 0,
+      "A\xe6\xc4" "B: A and B (both);  A\xe6\xc3" "B: A or B", "A': not A;  P(A|B): P(A given B)" },
+    /* Jun24 Q12: a frequency table typed as data gives IQR 4 (a printed wrong choice), not 3. Casio's Setup row and
+       choice by name; the 1-Variable row above it says "data in List 1". The label starts with a digit: "Frequency"
+       first would top F (factor(), fnrange(): Paper 1). "interquartile" only inside a word: INTERQUART, QUARTILE list
+       it after 1-Variable, and IN..INTER (integrate(), binterm(), fnrange() on the way) keep their page */
+    { "1-Variable: frequencies in List 2", "frequency iqrinterquartile iqr", SC_TOPIC, 0, 0,
+      "Setup tab: 1Var Freq > List > 2,", "then Results tab: TOOLS > Comment" },
+    /* Jun24 Q18: a table of probabilities read with the counts row needs its total, 1, and (a)(ii)'s 1 - 0.21 needs
+       P(A') = 1 - P(A). No room on the counts or Venn rows. The label starts with a digit and "table" is only inside
+       a word: PROBABILIT, TABLE list it third, and P, PR, PRO, TA (partfrac(), Show That, statpts(): Paper 1) keep
+       their page. Jun25 Q19: a Venn diagram of probabilities adds to 1 too (a Venn of counts adds to the total, so
+       "Probabilities" leads the line) */
+    { "1 = P(A) + P(A')", "probabilitytable", SC_TOPIC, 0, 0,
+      "Probabilities (table, Venn) add to 1,", "so P(A') = P(not A) = 1 - P(A)" },
+    /* Jun25 Q16: a histogram with no scale (340 people; how many from 3 to 5 km, 340 x 19 / 34 = 190; why only an
+       estimate; the skew; why density). SC_SAY, not SC_TOPIC: listed after the commands, so H (showthat(), factorthm()),
+       DEN, FR, G, N, TO, W keep their page; nothing else matches HISTOGRAM, WIDTH, GROUPED, so the rows still come first.
+       No area, estimate, interval, range (Paper 1/2 routes, the sums row), and no "class": CLA would list it above
+       Maclaurin Expansions. With no scale, "area" gives the novice nothing to measure: the grid squares inside the bars
+       are the mark scheme's own unit (34 in all, 19 from 3 to 5 km); "squares" alone could mean the whole grid column */
+    { "Histogram: frequency density", "widths skewed skewness", SC_SAY, 0, 0,
+      "Used as the class widths differ", "Long tail on the left: negative skew" },
+    { "Histogram: number from a to b", "grouped", SC_SAY, 0, 0,
+      "= total \xa9 bar squares a to b \xb9 all", "An estimate: exact values unknown" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
 bool catalog_fields;                        /* UX8: a search from a setup field: commands only, no screens */
 bool catalog_go_home;                       /* PFIX4: a screen opened from search was left with HOME */
 bool catalog_area_pick;                     /* NOV1FIX3: the last pick came from an "area" search */
+/* crif1: the topic rows (SC_TOPIC, Criftal's AQA Paper 3 rows, G3a) were written for the public tree's plain
+   matcher: a label's words as typed (no stems: GROUPED is not "groups"), keys of words run together
+   ("probabilityevents", "probabilitytable") found inside them */
+static int plain_in(char const *s, char const *q)
+{
+    int ql = (int)strlen(q), best = 0;
+    for(int i = 0; s[i] && best < 3; i++) {
+        int k = 0;
+        while(k < ql && s[i + k] && (s[i + k] | (s[i + k] >= 'A' && s[i + k] <= 'Z' ? 32 : 0)) == q[k]) k++;
+        if(k < ql) continue;
+        int v = i == 0 ? 3 : !word_char(s[i - 1]) ? 2 : 1;
+        if(v > best) best = v;
+    }
+    return best;
+}
+static int topic_score(int s, char const *q)
+{
+    char const *l = screens[s].label, *keys = screens[s].keys;
+    int ql = (int)strlen(q), w = plain_in(l, q), v = find_in(keys, (int)strlen(keys), q, true);
+    if(ql <= 2 && w < 3 && !find_in(l, (int)strlen(l), q, true)) w = 0;     /* two letters (TA, PR): the label's start or a whole word (SD) */
+    if(w == 1 && ql < 4) w = 0;
+    if(v >= 2 || w == 3) return 0;     /* a key word: ahead of a typed command named by it (MEDIAN: 1-Variable, then Median()) */
+    bool in = false;                   /* run together: 4 letters at its start are a key word (PROB; PRO keeps its page), inside it low (EVENT) */
+    for(char const *k = keys; *k && ql >= 3; ) {
+        while(*k == ' ') k++;
+        int n = (int)strcspn(k, " ");
+        if(ql >= 4 && n >= ql && !strncmp(k, q, ql)) return 0;
+        for(int j = 1; j + ql <= n; j++) if(!strncmp(k + j, q, ql)) in = true;
+        k += n;
+    }
+    return w >= 2 ? 1 : w || in ? 5 : 255;
+}
 static int screen_score1(int s, char const *q)
 {
+    if(screens[s].kind == SC_TOPIC) return topic_score(s, q);
     /* NOV3FIX3: the name only, never the category after it ("Formula Solver", "Equation") */
     char const *l = screens[s].label, *cat = strstr(l, "  ");
     int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true), w = find_in(l, cat ? (int)(cat - l) : (int)strlen(l), q, false);

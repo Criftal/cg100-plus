@@ -32,12 +32,12 @@ rform 3	rform(expression, then, if you like: variable, form) | Too many values: 
 verify 0	verify(left side, right side) | left side: an expression
 verify 1	verify(left side, right side) | right side: an expression
 verify 2	verify(left side, right side) | Too many values: it takes 2
-binomtest 0	binomtest(x, n, p, level, then, if you like: H1) | x: successes seen: like 21
-binomtest 1	binomtest(x, n, p, level, then, if you like: H1) | n: trials: like 25
-binomtest 2	binomtest(x, n, p, level, then, if you like: H1) | p: p if H0 is true: like 0.7
-binomtest 3	binomtest(x, n, p, level, then, if you like: H1) | level: like 0.05 for 5%
-binomtest 4	binomtest(x, n, p, level, then, if you like: H1) | H1: 1 p\x11 2 p< 3 p> (none: from x)
-binomtest 5	binomtest(x, n, p, level, then, if you like: H1) | Too many values: it takes 5
+binomtest 0	binomtest(x, n, p, level, H1) | x: successes seen: like 21
+binomtest 1	binomtest(x, n, p, level, H1) | n: trials: like 25
+binomtest 2	binomtest(x, n, p, level, H1) | p: p if H0 is true: like 0.7
+binomtest 3	binomtest(x, n, p, level, H1) | level: like 0.05 for 5%
+binomtest 4	binomtest(x, n, p, level, H1) | H1: 1 changed 2 decreased 3 increased
+binomtest 5	binomtest(x, n, p, level, H1) | Too many values: it takes 5
 inverse 0	inverse(function, then, if you like: variable) | function: like (2x+1)/(x-3)
 inverse 1	inverse(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
 inverse 2	inverse(function, then, if you like: variable) | Too many values: it takes 2

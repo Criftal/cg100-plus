@@ -58,6 +58,9 @@ The calculator is slow and the simulator is not, so speed is measured as cost, n
   there. costtest's cost = instructions + copied pixels. If perf is not allowed (kernel.perf_event_paranoid > 2) the
   instruction count is 0 and costtest is of no use.
 - `SIM_APP=home` runs the HOME screen (src/home.c is in the simulator build now).
+- homesearchtest.py (G3, extras only): CATALOG on HOME (SHIFT CATALOG too) opens Calculate's search over HOME; each
+  kind of pick from HOME (command, form, form answer, "say where" row, BACK) against the same pick from Calculate,
+  read with SIM_TEXTLOG / SIM_MATHLOG and frame against frame; with SIM_VANILLA=1 CATALOG does nothing on HOME.
 - `SIM_SLOW=1`: no kept pictures, every key draws everything. `SIM_HASHLOG=file`: a line per run with the keys and a
   number made from the last frame (slowcheck.sh).
 - Before changing a popup, a menu loop or the graph: run costtest (no SLOWER), costtest --check, costtest --fuzz 300 and
@@ -105,6 +108,9 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
     python3 cgos/tests/uxtest.py             UX1: the hint bar for every command and argument, arguments typed as (x,y) / [ ] / Vct A /
                                              side by side, Argument ERROR texts (uxtest_expected.txt), the SHIFT CATALOG search; frames in ux_frames/
     python3 cgos/tests/uxtest.py --update    write the frames and texts again (look at them first)
+    python3 cgos/tests/searchtest.py         G3a: Paper 3's words (correlation, mutually exclusive, normal, quartile, sampling,
+                                             significance ...) typed from HOME find their row first, its fact or route, and the
+                                             route's screen; words drawn (SIM_TEXTLOG), no frames
 
 ## UX2
 

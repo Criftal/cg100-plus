@@ -22,7 +22,9 @@
 #define DM_ITMAX  200000
 
 enum { D_BINOMIAL, D_NORMAL, D_POISSON, D_GEOMETRIC, D_HYPER, D_STUDENT, D_CHI2, D_F, D_COUNT };
-enum { TAIL_LE, TAIL_RANGE, TAIL_GE, TAIL_EQ };
+/* (TAIL_LT, TAIL_GT: CG100+'s strict tails of a discrete distribution, Binomial's
+   "fewer than" and "more than") */
+enum { TAIL_LE, TAIL_RANGE, TAIL_GE, TAIL_EQ, TAIL_LT, TAIL_GT };
 
 /* Parameters: binomial n, p; normal mu, sigma; Poisson lambda; geometric p;
    hypergeometric n, M, N; t df; chi2 df; F n:df, d:df */
@@ -411,6 +413,9 @@ double dm_prob(dist_t const *D, int tail, double x1, double x2)
 {
     double l1, h1, l2, h2;
     if(tail == TAIL_EQ) return dm_pdf(D, x1);
+    /* whole numbers: X<10 is X<=9, X>12 is X>=13 */
+    if(tail == TAIL_LT) return dm_prob(D, TAIL_LE, ceil(x1) - 1, 0);
+    if(tail == TAIL_GT) return dm_prob(D, TAIL_GE, floor(x1) + 1, 0);
     if(tail == TAIL_LE) { dm_cdf(D, x1, &l1, &h1); return l1; }
     if(tail == TAIL_GE) {
         if(dm_discrete(D->d)) { dm_cdf(D, ceil(x1) - 1, &l1, &h1); return h1; }

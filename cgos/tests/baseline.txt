@@ -19,7 +19,7 @@ titletest 40 40
 toktest 547 547
 uxtest 515 515
 ux2test 134 134
-cqtest 397 397
+cqtest 398 398
 listtest 632 632
 cplxtest 2578 2578
 gt4test 109 109
@@ -27,8 +27,8 @@ worktest 87 87
 tpl1test 144 144
 gt5test 28 28
 statvartest 84 84
-notestest 52 52
-ux6test 948 948
+notestest 80 80
+ux6test 971 971
 homes2test 248 248
 homes3test 335 335
 homes4test 368 368
@@ -65,3 +65,9 @@ nov3fix3test 92 92
 nov4fix1test 47 47
 nov4fix2test 55 55
 nov4fix3test 36 36
+normgttest 25 25
+dtabletest 33 33
+leveltest 46 46
+tailtest 25 25
+searchtest 444 444
+homesearchtest 47 47

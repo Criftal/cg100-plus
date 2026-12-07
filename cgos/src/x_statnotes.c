@@ -30,8 +30,13 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
 #define SQ "\xe5\xc2"
 #define LE "\x10"
 #define GE "\x12"
+#define NE "\x11"
 #define H0 "H\xe5\xd0"
+#define H1 "H\xe5\xd1"
+#define RHO "\xe6\x50"
 #define TM "\xa9"
+#define DV "\xb9"
+#define RT "\x86"
 
 //--- The sentences ------------------------------------------------------------------
 
@@ -51,8 +56,9 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(B_CONST,   "P(___) stays %1 from trial to trial") \
     X(B_FAIL1,   "One ___ may affect the next") \
     X(B_FAIL2,   "P(___) may change, e.g. over time") \
-    X(B_MEAN,    "Mean np=%1") \
-    X(B_VAR,     "Variance np(1-p)=%1") \
+    X(B_MEAN,    "Mean np=%1" TM "%2=%3") \
+    X(B_VAR,     "Variance np(1-p)=%1" TM "%2" TM "%3=%4") \
+    X(B_SD,      "Standard deviation " RT "(np(1-p))=" RT "%1=%2") \
     X(B_POIS,    "n large, p small, so Po(%1) approximates it") \
     X(B_NORM,    "np>5 and n(1-p)>5, so N(%1, %2) approximates it (continuity correction)") \
     X(B_DM,      "np=%1, " XB "=%2: %3") \
@@ -71,10 +77,11 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     /* PG08 Normal */ \
     X(N_CONT,    "___ is continuous") \
     X(N_SYM,     "Symmetrical about " MU "=%1: mean = median") \
+    X(N_INFL,    "Points of inflection: %1 and %2, at " MU "-" SG " and " MU "+" SG " (the steepest points)") \
     X(N_2S,      "About 95% within 2" SG " of " MU ": %1 to %2") \
     X(N_3S,      "Nearly all within 3" SG " of " MU ": %1 to %2") \
     X(N_NEG,     MU "-3" SG "<0: P(X<0)=%1; not suitable if ___ cannot be negative") \
-    X(N_EQ,      "P(X=a)=0, so P(X<a)=P(X" LE "a)") \
+    X(N_EQ,      "P(X=a)=0 and P(X" NE "a)=1, so P(X<a)=P(X" LE "a)") \
     X(N_LO,      "Lower %1 is %2" SG " below " MU) \
     X(N_HI,      "Upper %1 is %2" SG " above " MU) \
     X(N_RANGE,   "P(%1<X<%2)=%3") \
@@ -122,10 +129,14 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(T_POP,     "Write 'population', not 'data'") \
     X(T_LEVEL,   "%1%: a %1% chance of rejecting " H0 " when it is true (in error)") \
     X(T_INTV,    "%1% of intervals made this way contain the true value") \
+    X(HD_OTHER,  "#If a different sample were used:") \
+    X(T_OTHER,   "Its " XB " (sample mean) would likely be different, so the result could be different: a claim of the same result is not valid") \
     /* PG17 comments */ \
     X(HD_CENT,   "#Centre, spread and shape:") \
     X(C_CENT,    "Mean %1, median %2") \
-    X(C_SPREAD,  "s=%1, IQR=%2") \
+    X(C_SPREAD,  "s=%1, IQR=Q3-Q1=%3-%4=%2") \
+    /* "find the variance": sigma^2 first, AQA divides by n (Jun24 Q14(b) MS); both are Results' sigmax and sx squared */ \
+    X(C_VARI,    "Variance: " SG SQ "=%1 (" DV "n), s" SQ "=%2 (" DV "(n-1))") \
     X(C_SKP,     "Q3-Med=%1 > Med-Q1=%2: positive skew") \
     X(C_SKN,     "Q3-Med=%1 < Med-Q1=%2: negative skew") \
     X(C_SKS,     "Q3-Med=%1, Med-Q1=%2: roughly symmetrical") \
@@ -195,33 +206,21 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(S_FL3,     "Results may not be independent (e.g. the same teaching)") \
     X(S_FL4,     "The sample size is too small") \
     X(S_OUTL,    "Outlier: check it; remove it if an error, keep it if real") \
-    /* PG13 which test */ \
-    X(W_NEEDT,   "A t test needs the population to be Normal") \
-    X(W_NPPS,    "The Normal probability plot is roughly straight") \
-    X(W_NPPN,    "The Normal probability plot is not roughly straight") \
-    X(W_KSH,     "The K-S p-value %1 is not low") \
-    X(W_KSL,     "The K-S p-value %1 is low") \
-    X(W_KSH0,    "K-S: " H0 " the Normal distribution fits the data") \
-    X(W_BOTHY,   "Both suggest the data may be from a Normal distribution") \
-    X(W_BOTHN,   "Both suggest the data do not come from a Normal distribution") \
-    X(W_ONEY,    "This suggests the data may be from a Normal distribution") \
-    X(W_ONEN,    "This suggests the data may not come from a Normal distribution") \
-    X(W_MIX,     "They disagree: a Wilcoxon test is safer") \
-    X(W_USET,    "So use a t test (sample small, population variance unknown)") \
-    X(W_USEW,    "So use a Wilcoxon signed rank test (population median)") \
-    X(W_WSYM,    "Wilcoxon needs a symmetrical population") \
-    X(W_IFL,     "If p were low (below 5%): Wilcoxon instead") \
-    X(W_IFH,     "If the plot were straight and p not low: t test") \
-    X(W_RAND,    "Either test needs a random sample") \
-    X(W_ELL,     "The scatter diagram is roughly elliptical") \
-    X(W_BIVY,    "So the population may be bivariate Normal: a pmcc test is valid") \
-    X(W_NELL,    "The scatter diagram does not appear to be elliptical%1") \
-    X(W_BIVN,    "No evidence of a bivariate Normal population: a pmcc test is not valid") \
-    X(W_NLIN,    "No linear relationship: the pmcc measures a linear one") \
-    X(W_SPEAR,   "Use Spearman's rank: it tests association") \
-    X(W_CTRL,    "x was chosen, not random: not random on random") \
-    X(W_CTRL2,   "So test for association (Spearman's), not correlation") \
-    X(W_RANDP,   "Needs a random sample of pairs")
+    /* PG13 which test: AQA 7357's three (O1-O3) */ \
+    X(W_BIN,     "On this form: Tools > Binomial Test") \
+    X(W_Z,       "On this form: 2nd row > Z Test > 1-Sample Z Test") \
+    X(W_ZVAR,    "Data: Variable; " SG " = standard deviation = " RT "variance") \
+    X(W_R,       "Compare the r given with the critical value given: nothing to calculate") \
+    /* the comparison as the mark scheme writes it (-0.45 < -0.2787), the sign per H1; no plus-minus glyph is drawn \
+       anywhere, so "either"; a comma between the comparisons, where the viewer wraps first */ \
+    X(W_RDEC,    "r < -(critical value) for " H1 ": " RHO "<0, r > critical value for " RHO ">0, either for " RHO NE "0, or p < level: reject " H0 ": " RHO "=0") \
+    /* the tail beside each H1, the words of AQA's table rows (a 5% under 1-tailed and under 2-tailed, Jun19 Q15); \
+       each after a comma, as the viewer wraps before a "-" sooner than at a space ("(2" / "-tailed)") */ \
+    X(W_RH1,     H1 ": " RHO "<0 if it says negative (1-tailed), " RHO ">0 positive (1-tailed), " RHO NE "0 any correlation (2-tailed)") \
+    /* binomtest.c test_conclusion(TC_CORR)'s words and stattests.c's Reject lines, so both routes \
+       say the same: keep them in step (copied, so this file needs nothing of binomtest.c) */ \
+    X(W_RYES,    "Reject " H0 ": Sufficient evidence at the __%% level to suggest a negative (positive) correlation between ___ and ___") \
+    X(W_RNO,     "Do not reject " H0 ": Insufficient evidence at the __%% level to suggest a negative (positive) correlation between ___ and ___")
 
 #define X_ID(id, s) id,
 enum { NOTES(X_ID) N_NOTES };
@@ -342,8 +341,11 @@ void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range
         say(B_FAIL1);
         say(B_FAIL2);
         say(HD_NUM);
-        setn(1, m, 6); say(B_MEAN);
-        setn(1, v, 6); say(B_VAR);
+        /* "show that" questions give the value: the numbers put in are the mark (n, p as lines 1 and 4) */
+        setn(1, n, 10); setn(2, pr, 10); setn(3, m, 6); say(B_MEAN);
+        setn(3, 1 - pr, 10); setn(4, v, 6); say(B_VAR);
+        /* questions ask for the standard deviation: the variance line's number, square-rooted */
+        if(v >= 0) { setn(1, v, 6); setn(2, sqrt(v), 6); say(B_SD); }
         if(n >= 50 && pr <= 0.1) { setn(1, m, 6); say(B_POIS); }
         if(m > 5 && n * (1 - pr) > 5) { setn(1, m, 6); setn(2, v, 6); say(B_NORM); }
         if(have_data()) {
@@ -385,6 +387,8 @@ void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range
         say(HD_CHECK);
         say(N_CONT);
         setn(1, m, 10); say(N_SYM);
+        /* questions ask to label mu+sigma on a drawn curve: the mark schemes place it at the point of inflection */
+        setn(1, m - s, 6); setn(2, m + s, 6); say(N_INFL);
         setn(1, m - 2 * s, 6); setn(2, m + 2 * s, 6); say(N_2S);
         setn(1, m - 3 * s, 6); setn(2, m + 3 * s, 6); say(N_3S);
         if(s > 0 && m - 3 * s < 0) { setn(1, phi(-m / s), 4); say(N_NEG); }
@@ -517,6 +521,8 @@ void sn_test_assumptions(sn_test_t const *t)
         setn(1, lv * 100, 6);
         say(iv ? T_INTV : T_LEVEL);
     }
+    /* "would another sample give the same result?" (AQA Jun23 Q14(c)): the E1s want the sample mean named */
+    if(k == SK_Z1 || k == SK_T1) { say(HD_OTHER); say(T_OTHER); }
     show("Assumptions", st_name(iv));
 }
 
@@ -554,7 +560,15 @@ static void describe(data_t *d, sm_one_t *o, sm_one_t *o2)
     snprintf(top, sizeof top, "n=%s, " XB "=%s, s=%s", slot[0], slot[1], slot[2]);
     say(HD_CENT);
     setn(1, o->mean, 6); setn(2, o->med, 6); say(C_CENT);
-    setn(1, o->ssd, 6); setn(2, iqr, 6); say(C_SPREAD);
+    /* the IQR's definition with this data's quartiles: a question giving its own quartiles needs it
+       (a negative Q1 in brackets, as a student writes it) */
+    char q1t[24];
+    ev_num_text(fabs(o->q1) < 1e-12 ? 0 : o->q1, 6, '\x87', q1t, sizeof q1t);
+    bool neg = q1t[0] == '\x87';
+    setn(1, o->ssd, 6); setn(2, iqr, 6); setn(3, o->q3, 6);
+    snprintf(slot[3], sizeof slot[3], "%s%s%s", neg ? "(" : "", q1t, neg ? ")" : "");
+    say(C_SPREAD);
+    setn(1, o->sd * o->sd, 6); setn(2, o->ssd * o->ssd, 6); say(C_VARI);
     double up = o->q3 - o->med, dn = o->med - o->q1;
     setn(1, up, 6); setn(2, dn, 6);
     say(close_to(up, dn) ? C_SKS : up > dn ? C_SKP : C_SKN);
@@ -719,6 +733,10 @@ void sn_comment(int ctype, int xl, int yl, int fl, void (*behind)(void))
 
 //--- PG11: List Editor > Tools > Sampling ---------------------------------------------
 
+/* the prompts say which number is the list and which the sample (same words on every screen) */
+#define ASK_LIST "N (how many on the list):"
+#define ASK_SAMPLE "n (sample size):"
+
 static bool ask_int(char const *label, double *v, double lo, double hi, void (*behind)(void))
 {
     if(!gt_ask_number(label, v, 0, behind)) return false;
@@ -759,7 +777,7 @@ static void number_rows(double const *v, int n)
 static void simple_random(void (*behind)(void))
 {
     double N, n;
-    if(!ask_int("N:", &N, 2, 1e6, behind) || !ask_int("n:", &n, 1, N, behind)) return;
+    if(!ask_int(ASK_LIST, &N, 2, 1e6, behind) || !ask_int(ASK_SAMPLE, &n, 1, N, behind)) return;
     char top[48];
     setn(1, N, 10); setn(2, n, 10);
     snprintf(top, sizeof top, "N=%s, n=%s", slot[0], slot[1]);
@@ -790,7 +808,7 @@ static void simple_random(void (*behind)(void))
 static void systematic(void (*behind)(void))
 {
     double N, n;
-    if(!ask_int("N:", &N, 2, 1e6, behind) || !ask_int("n:", &n, 1, N, behind)) return;
+    if(!ask_int(ASK_LIST, &N, 2, 1e6, behind) || !ask_int(ASK_SAMPLE, &n, 1, N, behind)) return;
     double k = N / n, kk = floor(k);
     char top[48];
     setn(1, N, 10); setn(2, n, 10);
@@ -831,7 +849,7 @@ static void stratified(int col, void (*behind)(void))
         return;
     }
     double n;
-    if(!ask_int("n:", &n, 1, N, behind)) return;
+    if(!ask_int(ASK_SAMPLE, &n, 1, N, behind)) return;
     /* n x Ni / N, rounded by the largest remainders so that they add to n */
     int take[12], left = (int)n;
     double ex[12];
@@ -922,50 +940,17 @@ void sn_sampling(int col, void (*behind)(void))
 
 //--- PG13: Hypothesis Test form > Tools > Which Test? ------------------------------------
 
+/* AQA A-level's tests only, picked by what the question is about: the proportion in a
+   binomial (O2), the mean of a Normal with sigma known (O3), correlation (O1: r and its
+   critical value or p are given, calculating r is excluded, so there is nothing to run) */
 void sn_which_test(void (*behind)(void))
 {
-    popitem_t const it[2] = { { "Normal Probability Plot", NULL, 0 }, { "Scatter Diagram", NULL, 0 } };
+    popitem_t const it[3] = { { "Proportion or probability", NULL, 0 }, { "Mean (Normal)", NULL, 0 },
+        { "Correlation (pmcc)", NULL, 0 } };
     reset();
-    int r = popup_list("Tools > Which Test?", it, 2, 0, behind);
-    if(r == 0) {
-        popitem_t const pl[2] = { { "Roughly Straight", NULL, 0 }, { "Not Straight", NULL, 0 } };
-        int s = popup_list("Plot", pl, 2, 0, behind);
-        if(s < 0) return;
-        double p = NAN;
-        if(!gt_ask_number("K-S p:", &p, 0, behind)) p = NAN;
-        bool straight = s == 0, known = isfinite(p), low = known && p < 0.05;
-        char top[48];
-        if(known) { setn(1, p, 4); snprintf(top, sizeof top, "%s, K-S p=%s", straight ? "Straight" : "Not straight", slot[0]); }
-        else snprintf(top, sizeof top, "%s", straight ? "Plot roughly straight" : "Plot not straight");
-        say(W_NEEDT);
-        say(straight ? W_NPPS : W_NPPN);
-        if(known) { setn(1, p, 4); say(low ? W_KSL : W_KSH); }
-        bool normal = straight && !low, mixed = known && straight == low;
-        if(mixed) say(W_MIX);
-        else if(known) say(normal ? W_BOTHY : W_BOTHN);
-        else say(normal ? W_ONEY : W_ONEN);
-        if(normal && !mixed) { say(W_USET); say(W_IFL); }
-        else { say(W_USEW); say(W_WSYM); say(W_IFH); }
-        say(W_KSH0);
-        say(W_RAND);
-        show("Which Test?", top);
-    }
-    if(r == 1) {
-        popitem_t const sc[5] = { { "Roughly Elliptical", NULL, 0 }, { "Curved", NULL, 0 },
-            { "Outlier", NULL, 0 }, { "Fan Shape", NULL, 0 }, { "x Chosen, Not Random", NULL, 0 } };
-        int s = popup_list("Scatter", sc, 5, 0, behind);
-        if(s < 0) return;
-        if(s == 0) { say(W_ELL); say(W_BIVY); }
-        else if(s == 4) { say(W_CTRL); say(W_CTRL2); }
-        else {
-            sets(1, s == 1 ? " (curved)" : s == 2 ? ", due to the outlier" : " (fan shape)");
-            say(W_NELL);
-            say(W_BIVN);
-            if(s == 1) say(W_NLIN);
-            say(W_SPEAR);
-        }
-        say(W_RANDP);
-        show("Which Test?", sc[s].label);
-    }
+    int r = popup_list("Tools > Which Test?", it, 3, 0, behind);
+    if(r == 0) { say(W_BIN); show("Which Test?", "Binomial Test"); }
+    if(r == 1) { say(W_Z); say(W_ZVAR); show("Which Test?", "1-Sample Z Test"); }
+    if(r == 2) { say(W_R); say(W_RDEC); say(W_RH1); say(W_RYES); say(W_RNO); show("Which Test?", "Correlation (pmcc)"); }
     reset();
 }
