@@ -34,5 +34,7 @@ void cg_tick_ms(int ms);
 void cg_idle(void);
 void cg_update_rect(int x0, int y0, int x1, int y1);
 int file_read(char const *name, void *buf, int max);
+int file_read_part(char const *name, int offset, void *buf, int size);
 int file_write(char const *name, void const *data, int size);
+int file_write_part(char const *name, int offset, void const *data, int size, int total);
 #endif
