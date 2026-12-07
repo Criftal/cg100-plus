@@ -130,6 +130,7 @@ enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP
        POP_PILL = 64 };        /* a button row: popup_art draws it, no bar */
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
+int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
 int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
 void popup_dim(void);

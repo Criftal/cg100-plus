@@ -142,6 +142,11 @@ static void stretched(int x, bool open)
 static int glyph(int x, int y, uint16_t code, bool small)
 {
     int adv = small ? SMALL_ADV : BIG_ADV;
+    if(code == 0x0F) {                  /* EZ1: the ᴇ mark is drawn as the small ×10 (×10 Key: Sci Notation) */
+        glyph1(x, y, 0xE6FB, small);
+        glyph1(x + adv, y, 0xB5, small);
+        return 2 * adv;
+    }
     if(is_token(code)) {
         unsigned char const *t = (unsigned char const *)tok_text(code);
         int x0 = x, len;
@@ -160,6 +165,7 @@ static int glyph(int x, int y, uint16_t code, bool small)
 static int code_width(uint16_t code, bool small)
 {
     int adv = small ? SMALL_ADV : BIG_ADV;
+    if(code == 0x0F) return 2 * adv;    /* EZ1: drawn as ×10 */
     if(!is_token(code))
         return adv;
     int n = 0, len;
@@ -767,8 +773,16 @@ static uint32_t const sigma_sign[28] = {0x0ffffff8,0x0ffffff8,0x07c00038,0x03e00
 /* a b/c: the whole part starts 3 px in */
 #define MIXED_X   3
 
-static void measure_item(item_t const *it, bool small, int *w, int *up, int *down)
+/* EZ1: an expression that is a power's exponent (a power inside it is set closer: measured) */
+static bool in_power(expr_t const *e)
 {
+    return e && e->small && e->parent && e->parent->it[e->parent_item].kind == IT_POW
+        && e->parent->it[e->parent_item].a == e;
+}
+
+static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, int *down)
+{
+    bool small = ce->small;
     int aw, au, ad, bw, bu, bd;
     switch(it->kind) {
     case IT_GRID: {
@@ -803,7 +817,8 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         break; }
     case IT_POW:
         m2_measure(it->a, &aw, &au, &ad);
-        *w = aw + 3; *up = au + 6; *down = small ? 17 : 21;
+        /* EZ1: a power in an exponent rises 5 rows and starts a column nearer (measured: x^2^3 in Graph&Table) */
+        *w = aw + (in_power(ce) ? 2 : 3); *up = au + (in_power(ce) ? 5 : 6); *down = small ? 17 : 21;
         break;
     case IT_LOGB:
         m2_measure(it->a, &aw, &au, &ad);
@@ -859,7 +874,7 @@ void m2_measure(expr_t const *e, int *w, int *up, int *down)
         W = e->small ? SMALL_ADV : BIG_ADV;
     for(int i = 0; i < e->n; i++) {
         int iw, iu, id;
-        measure_item(&e->it[i], e->small, &iw, &iu, &id);
+        measure_item(&e->it[i], e, &iw, &iu, &id);
         W += iw;
         if(iu > U) U = iu;
         if(id > D) D = id;
@@ -878,7 +893,7 @@ int m2_ink_up(expr_t const *e)
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];
         int w, u, d;
-        measure_item(it, e->small, &w, &u, &d);
+        measure_item(it, e, &w, &u, &d);
         if(it->kind == IT_FRAC || it->kind == IT_MIXED) {
             int nw, nu, nd;
             m2_measure(it->kind == IT_FRAC ? it->a : it->b, &nw, &nu, &nd);
@@ -978,7 +993,7 @@ static void draw_cursor(expr_t const *e, int pos, int x, int L)
     int up = 0, down = e->small ? 17 : 21, w;
     int at = (pos > 0) ? pos - 1 : pos;
     if(at < e->n)
-        measure_item(&e->it[at], e->small, &w, &up, &down);
+        measure_item(&e->it[at], e, &w, &up, &down);
     int cw = e->small ? 2 : 3;
     m2_cursor_x = x;
     if(m2_cursor_off) { m2_blink.w = 0; return; }
@@ -994,6 +1009,9 @@ static void draw_cursor(expr_t const *e, int pos, int x, int L)
         blink_drawn();
         return;
     }
+    /* EZ1: by a character of the small font (an exponent) the OS's cursor is a column further
+       left and two rows shorter (measured: 8^(2/3) typed, Calculate and Graph&Table) */
+    if(e->small && at < e->n && e->it[at].kind == IT_CHAR) { x--; down -= 2; }
     blink_box(x, L - up, x + cw - 1, L + down);
     blink_ins = false;
     uint16_t saved = ink;
@@ -1085,7 +1103,7 @@ static void bracket_span(expr_t const *e, int i, int *up, int *down)
         if(b == dir) depth++;
         if(b == -dir) depth--;
         int w, u, d;
-        measure_item(&e->it[k], e->small, &w, &u, &d);
+        measure_item(&e->it[k], e, &w, &u, &d);
         if(u > *up) *up = u;
         if(d > *down) *down = d;
     }
@@ -1107,7 +1125,7 @@ static void brace_span(expr_t const *e, int i, int *up, int *down)
         if(b == dir) depth++;
         if(b == -dir) depth--;
         int w, u, d;
-        measure_item(&e->it[k], e->small, &w, &u, &d);
+        measure_item(&e->it[k], e, &w, &u, &d);
         if(u > *up) *up = u;
         if(d > *down) *down = d;
     }
@@ -1190,7 +1208,7 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
             break;
         item_t const *it = &e->it[i];
         int w, up, down;
-        measure_item(it, e->small, &w, &up, &down);
+        measure_item(it, e, &w, &up, &down);
         switch(it->kind) {
         case IT_GRID:
             grid_draw(it, x, L, c);
@@ -1237,7 +1255,7 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
             m2_draw(it->b, x + dx + 15, L, c);
             break; }
         case IT_POW:
-            m2_draw(it->a, x + 1, L - 6, c);
+            m2_draw(it->a, x + !in_power(e), L - (in_power(e) ? 5 : 6), c);
             break;
         case IT_LOGB: {
             int aw, au, ad, bw, bu, bd;
@@ -1373,6 +1391,31 @@ static int put(char *out, int n, int size, char const *s)
 /* Fractions -> ((a)/(b)), mixed -> (a+(b)/(c)), roots -> sqrt(a) and
    root(a,b), powers -> ^(a), log_a(b) -> logb(a,b), tokens -> sin( ..., Ans;
    Casio codes -> ASCII names (pi, e, deg, x, theta, i, ->). */
+static bool e10_digit(item_t const *it)
+{
+    return it->kind == IT_CHAR && ((it->code >= '0' && it->code <= '9') || it->code == '.');
+}
+
+/* Where the ×10 number whose mark is at item i ends (the item after its exponent), or -1:
+   ᴇ with an optional sign and digits after it, or ×10 and its exponent box */
+static bool e10_box(expr_t const *e, int i);
+static int e10_end(expr_t const *e, int i)
+{
+    if(e10_box(e, i)) return i + 3;
+    if(i >= e->n || e->it[i].kind != IT_CHAR || e->it[i].code != 0x0F) return -1;
+    int k = i + 1;
+    if(k < e->n && e->it[k].kind == IT_CHAR && (e->it[k].code == 0x87 || e->it[k].code == '-' || e->it[k].code == '+')) k++;
+    while(k < e->n && e10_digit(&e->it[k])) k++;
+    return k;
+}
+
+/* item i starts a ×10□ (Sci Notation): the ×10 pair and its exponent box */
+static bool e10_box(expr_t const *e, int i)
+{
+    return i + 2 < e->n && e->it[i].kind == IT_CHAR && e->it[i].code == 0xE6F4 && e->it[i + 1].kind == IT_CHAR
+        && e->it[i + 1].code == 0xE6F5 && e->it[i + 2].kind == IT_POW;
+}
+
 static int ascii_expr(expr_t const *e, char *out, int n, int size)
 {
     static struct { uint16_t code; char const *ascii; } const map[] = {
@@ -1387,8 +1430,40 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
         /* typed from the Catalog */
         { 0xB5, "10" }, { 0xE5B1, "nPr" }, { 0x1C, "nCr" },
     };
+    int close_at = -1, grouped = -1;    /* EZ1: where an ᴇ number's exponent ends; a ×10 number bracketed */
+    bool close2 = false;
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];
+        if(i == close_at) { n = put(out, n, size, close2 ? "))" : ")"); close_at = -1; }
+        /* EZ1: an ᴇ number (×10 Key: Sci Notation) is one value: 1÷2ᴇ3 is 1÷(2×10^3), ᴇ2 alone 1×10^2;
+           2×10□3 the same, in every app (Calculate's history brackets it on EXE: no second bracket then) */
+        if(e10_digit(it) && (i == 0 || !e10_digit(&e->it[i - 1]))) {
+            int j = i;
+            while(j < e->n && e10_digit(&e->it[j])) j++;
+            int end = e10_end(e, j);
+            if(end >= 0) {
+                bool wrapped = i > 0 && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code == '('
+                    && end < e->n && e->it[end].kind == IT_CHAR && e->it[end].code == ')';
+                if(!wrapped) { n = put(out, n, size, "("); grouped = end; }
+            }
+        }
+        if(e10_box(e, i)) {
+            n = put(out, n, size, "*10^(");
+            n = ascii_expr(e->it[i + 2].a, out, n, size);
+            n = put(out, n, size, grouped == i + 3 ? "))" : ")");
+            if(grouped == i + 3) grouped = -1;
+            i += 2;
+            continue;
+        }
+        if(it->kind == IT_CHAR && it->code == 0x0F && close_at < 0) {
+            bool mant = i > 0 && e10_digit(&e->it[i - 1]);
+            int k = e10_end(e, i);
+            if(mant && grouped == k) { n = put(out, n, size, "*10^("); grouped = -1; close2 = true; }
+            else if(mant) { n = put(out, n, size, "*10^("); close2 = false; }
+            else { n = put(out, n, size, "(1*10^("); close2 = true; }
+            close_at = k;
+            continue;
+        }
         switch(it->kind) {
         case IT_GRID: {                    /* the linear form: [[a,b][c,d]] */
             int cols = it->code & 255, count = (it->code >> 8) * cols;
@@ -1492,6 +1567,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             break;
         }
     }
+    if(close_at >= 0) n = put(out, n, size, close2 ? "))" : ")");
     return n;
 }
 

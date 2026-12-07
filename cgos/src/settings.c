@@ -365,12 +365,14 @@ static void art(int i, int y, bool sel)
     }
 }
 
-/* popup_list with our art; the title drawn by art() on the cut panel */
-static int list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
+/* popup_list with our art; the title drawn by art() on the cut panel. top
+   (EZ1): the list's scroll, kept from one showing to the next (NULL: from the top) */
+static int list(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void))
 {
     void (*saved)(int, int, bool) = popup_art;
     popup_art = art;
-    int r = popup_list(title, items, n, sel, behind);
+    int t0 = 0;
+    int r = popup_list_top(title, items, n, sel, top ? top : &t0, behind);
     popup_art = saved;
     return r;
 }
@@ -404,7 +406,7 @@ static int choose(int it, void (*behind)(void))
     strcat(title, defs[it].label);
     art_items = NULL;
     art_sub = it;
-    int r = list(title, o, n, 0, behind);
+    int r = list(title, o, n, 0, NULL, behind);
     art_sub = -1;
     return r;
 }
@@ -444,7 +446,7 @@ static void display_menu(void (*behind)(void))
         o[kind].flags |= POP_CHECK;
         o[kind].value = name;
         art_items = NULL;
-        sel = list("Settings > Display", o, 4, sel, behind);
+        sel = list("Settings > Display", o, 4, sel, NULL, behind);
         if(sel < 0) return;
         if(sel == 3) { set_v[SI_ENG] = !set_v[SI_ENG]; continue; }
         int n = sel == 2 ? 2 : 10, base = sel == 0 ? SD_FIX : sel == 1 ? SD_SCI : SD_NORM1;
@@ -455,7 +457,7 @@ static void display_menu(void (*behind)(void))
             f[i].value = NULL;
             f[i].flags = POP_CHECK_ANY | (d == base + i ? POP_CHECK : 0);
         }
-        int c = list(titles[sel], f, n, 0, behind);
+        int c = list(titles[sel], f, n, 0, NULL, behind);
         if(c >= 0) set_v[SI_DISPLAY] = (uint8_t)(base + c);
     }
 }
@@ -476,7 +478,7 @@ void settings_run(uint8_t const *items, int n, void (*behind)(void))
     n = m;
     bool whole = popup_whole_frame;
     popup_whole_frame = true;     /* measured: every Settings popup has the whole frame */
-    int sel = 0;
+    int sel = 0, top = 0;         /* EZ1: the rows stay where they are while values change */
     while(1) {
         for(int i = 0; i < n; i++) {
             int it = items[i], v = set_v[it];
@@ -508,7 +510,7 @@ void settings_run(uint8_t const *items, int n, void (*behind)(void))
         }
         art_items = items;
         art_sub = -1;
-        sel = list("Settings", row, n, sel, behind);
+        sel = list("Settings", row, n, sel, &top, behind);
         art_items = NULL;
         if(sel < 0) break;
         int it = items[sel], t = defs[it].type;

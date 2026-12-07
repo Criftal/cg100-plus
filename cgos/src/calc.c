@@ -1106,7 +1106,8 @@ static void auto_ans(action_t const *a)
     if(no_auto_ans || nhist == 0 || edit >= 0 || !m2_empty(line) || cur.e != line || !ans_fresh) return;
     bool op = (a->kind == A_TEXT && (!strcmp(a->text, "+") || !strcmp(a->text, "-")
             || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV) || !strcmp(a->text, "\x7F\x54")))     /* WA1: the polar mark (cx1) */
-            || a->kind == A_POW2 || a->kind == IT_POW;
+            || a->kind == A_POW2 || a->kind == IT_POW
+            || (a->kind == A_EXP10 && set_x10() == 0);      /* EZ1: ×10^ (Power) types ×: Ans×10^ (measured) */
     if(!op) return;
     value_t const *last = &hist[nhist - 1].val;
     if(last->kind == EVK_MAT || last->kind == EVK_VCT) mat_insert_ans(&cur);
@@ -1172,7 +1173,14 @@ static void do_action(action_t const *a)
     case A_TOKEN: m2_insert_char(&cur, (uint16_t)(uintptr_t)a->text); break;
     case A_POW2:  m2_insert_pow(&cur, "2"); break;
     case A_EPOW:  m2_insert_char(&cur, 'e'); m2_insert_template(&cur, IT_POW); break;
-    case A_EXP10: m2_insert_string(&cur, "\xE6\xF4\xE6\xF5"); m2_insert_template(&cur, IT_POW); break;
+    case A_EXP10:
+        /* EZ1: what Settings > ×10^ Key picks (measured on the OS): (1) Power, a plain ×10 and a power
+           box (1÷2×10^3 = 500); (2) Sci Notation, the ᴇ mark, digits after it on the line (1÷2ᴇ3 =
+           5×10^-4); (3) Sci Notation, ×10 and its exponent box (on EXE the history shows (2×10^3)) */
+        if(set_x10() == 0) { m2_insert_string(&cur, CH_MUL "10"); m2_insert_template(&cur, IT_POW); }
+        else if(set_x10() == 1) m2_insert_char(&cur, 0x0F);
+        else { m2_insert_string(&cur, "\xE6\xF4\xE6\xF5"); m2_insert_template(&cur, IT_POW); }
+        break;
     default:
         if(ins_was && a->kind == IT_SQRT) m2_insert_wrap(&cur, IT_SQRT);   /* ARR1 */
         else m2_insert_capture(&cur, a->kind);     /* fraction, mixed, nth root: with the value before them */

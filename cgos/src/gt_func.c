@@ -131,10 +131,13 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         int l2 = L2[i] < 0 ? -1 : L2[i] - scroll;
         if(i == editing) {
             int ex = row_label(i, 0, L, gt_fcol(i), true);
-            m2_draw(gt_fn[i].e, ex, L, edit && edit->e == gt_fn[i].e ? edit : NULL);
+            /* EZ1: the cursor may be inside a template (a power's exponent...): its row is its top */
+            expr_t const *top = edit ? edit->e : NULL;
+            while(top && top->parent) top = top->parent;
+            m2_draw(gt_fn[i].e, ex, L, top == gt_fn[i].e ? edit : NULL);
             if(l2 >= 0) {
                 ex = row_label(i, 1, l2, gt_fcol(i), true);
-                m2_draw(gt_fn[i].e2, ex, l2, edit && edit->e == gt_fn[i].e2 ? edit : NULL);
+                m2_draw(gt_fn[i].e2, ex, l2, top && top == gt_fn[i].e2 ? edit : NULL);
             }
             continue;
         }

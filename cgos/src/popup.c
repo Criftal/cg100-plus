@@ -436,8 +436,20 @@ static int pick_key(int i)
 
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
 {
-    int top = 0, was = ROWS_ALL, was_top = 0;
+    int top = 0;
+    return popup_list_top(title, items, n, sel, &top, behind);
+}
+
+/* EZ1: popup_list that opens scrolled as *top was (the row picked kept on the
+   screen) and leaves the scroll there: the real OS's Settings list stays put
+   when a toggle is switched or a sub-list closes (measured: Calculate, rows
+   5-9 with π√ Result lit stay 5-9 after OK) */
+int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *at, void (*behind)(void))
+{
+    int top = *at, was = ROWS_ALL, was_top = 0;
     if(sel < 0 || sel >= n) sel = 0;
+    if(top < 0 || top > n - POP_ROWS) top = n > POP_ROWS ? n - POP_ROWS : 0;
+    if(top < 0) top = 0;
     popup_typed = -1;
     key_wait_release();
     while(1) {
@@ -463,6 +475,7 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
         if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; break; }
     }
 done:
+    *at = top;
     key_wait_release();
     return sel;
 }
