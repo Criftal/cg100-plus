@@ -66,7 +66,7 @@ nov4fix1test 47 47
 nov4fix2test 55 55
 nov4fix3test 36 36
 normgttest 25 25
-dtabletest 33 33
+dtabletest 43 43
 leveltest 46 46
 tailtest 25 25
 searchtest 485 485

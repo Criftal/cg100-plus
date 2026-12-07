@@ -1207,7 +1207,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             cx ps = cas_parse_arg(&s);
             if(!ps || cas_error) break;
             r = cas_dtable(a, ps);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Two lists of the same length; at most one letter"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Two lists of the same length; at most 2 letters"; return true; }
             break; }
         case OP_CPDF: {
             /* cpdf(f, from, to) */
