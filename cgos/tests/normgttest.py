@@ -6,9 +6,13 @@ Find mu and sigma), the text drawn after the last key (SIM_TEXTLOG: TEXT rows, a
 WORK rows). Expected numbers from math.erf here (inverse normal by bisection), not from the code: results
 as the form shows them (10 significant digits), Working values to 5. Extras on (the Formula Solver is
 CG100+'s own); the vanilla case sets SIM_VANILLA=1.
+AQA 7357/3 Nov21 Q18(b)(i): "Given that P(Y < 346) = 0.975, show that 346 - mu = 1.96 sigma": Find x, P, mu or sigma
+with mu and sigma both unknown writes that line (x - mu = z sigma) after (x-mu)/sigma = z, both tails and a negative z
+(z from statistics.NormalDist here); never with mu or sigma given, x unknown or two values.
     python3 tests/normgttest.py [-v]"""
 import math, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+from statistics import NormalDist
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 VERB = '-v' in sys.argv
@@ -69,6 +73,20 @@ def two_runs(first, second):
 def has(*want): return lambda t: [w for w in want if w not in ' | '.join(t)]
 def lacks(*never): return lambda t: [n + ' (drawn)' for n in never if n in ' | '.join(t)]
 def both(a, b): return lambda t: a(t) + b(t)
+def after(a, b): return lambda t: [] if a in t and t[t.index(a) + 1:t.index(a) + 2] == [b] else ['%s, right after %s' % (b, a)]
+
+# Nov21 Q18(b)(i): x 346, P(X<x) 0.975, mu and sigma unknown (the critique's keys, HOME 3 > Normal > TOOLS > Find x, P, mu
+# or sigma). The Working's line times sigma is the "show that" (R1); with P(X<336) = 0.14 it is the mark scheme's
+# (b)(ii) line 336 - mu = -1.08 sigma. Working values to 5 figures, Casio's negative sign
+ZN = NormalDist().inv_cdf
+def w5(v): return r5(v).replace('-', '\x87')
+DIV = '\xb9'
+Q18 = 'HOME 3 DOWN OK TOOLS DOWN OK 3 4 6 EXE 0 DOT 9 7 5 EXE NEXTTAB'
+STD346 = '%s = (346-%s)%s(%s)' % (w5(ZN(0.975)), M, DIV, S)                  # 1.96 = (346-mu)/(sigma)
+SHOW346 = '346 - %s = %s%s' % (M, w5(ZN(0.975)), S)                          # 346 - mu = 1.96 sigma
+STD336 = '%s = (336-%s)%s(%s)' % (w5(ZN(0.14)), M, DIV, S)
+SHOW336 = '336 - %s = %s%s' % (M, w5(ZN(0.14)), S)                           # 336 - mu = -1.0803 sigma
+NO_SHOW = ' - %s = ' % M                                                     # no "x - mu =" line
 
 WORK_Q16B = ['P(X > 6.1) = 0.2, so P(X < 6.1) = 1 - 0.2 = 0.8',
              'Inverse normal: P(Z < z%s) = 0.6, so z%s = %s' % (S1, S1, r5(Z1)),
@@ -110,6 +128,28 @@ CASES = [
     ('one value: P(X>120)', N1 + ' 1 2 0 EXE OK 2 DOWN DOWN 1 0 0 EXE 1 5 EXE NEXTTAB', has('P(X>x)', r10(P120))),
     ('one value: Working P(X>120)', N1 + ' 1 2 0 EXE OK 2 DOWN DOWN 1 0 0 EXE 1 5 EXE NEXTTAB FORMAT',
      has('P(X < 120) = P(Z < 1.3333) = %s' % r5(1 - P120), 'P(X > 120) = 1 - %s = %s' % (r5(1 - P120), r5(P120)))),
+    # Nov21 Q18(b)(i): mu and sigma unknown: 346 - mu = 1.96 sigma right after (346-mu)/(sigma) = 1.96, by FORMAT and by Tools
+    ('Q18b(i): Working, 346 - mu = 1.96 sigma', Q18 + ' FORMAT',
+     both(has('Inverse normal: P(Z < z) = 0.975, so z = %s' % w5(ZN(0.975)), '%s = ?' % M, '%s = ?' % S), after(STD346, SHOW346))),
+    ('Q18b(i): from Tools > Show Working', Q18 + ' TOOLS OK', after(STD346, SHOW346)),
+    ('Q18b(i): result screen as before', Q18, has('z', r10(ZN(0.975)), '?', 'TOOLS: Working')),
+    ('Q18b(i) greater than: P(X>346) = 0.025', 'HOME 3 DOWN OK TOOLS DOWN OK 3 4 6 EXE OK 2 0 DOT 0 2 5 EXE NEXTTAB FORMAT',
+     both(has('P(X > 346) = 0.025, so P(X < 346) = 1 - 0.025 = 0.975'), after(STD346, SHOW346))),
+    ('Q18b(i) negative z: P(X<336) = 0.14', 'HOME 3 DOWN OK TOOLS DOWN OK 3 3 6 EXE 0 DOT 1 4 EXE NEXTTAB FORMAT',
+     after(STD336, SHOW336)),
+    ('Q18b(i) greater than, negative z: P(X>336) = 0.86', 'HOME 3 DOWN OK TOOLS DOWN OK 3 3 6 EXE OK 2 0 DOT 8 6 EXE NEXTTAB FORMAT',
+     both(has('P(X > 336) = 0.86, so P(X < 336) = 1 - 0.86 = 0.14'), after(STD336, SHOW336))),
+    ('Q18b(i) z given: x 346, z 1.96', 'HOME 3 DOWN OK TOOLS DOWN OK 3 4 6 EXE DOWN 1 DOT 9 6 EXE NEXTTAB FORMAT',
+     both(has('P(X < 346) = P(Z < 1.96) = %s' % r5(NormalDist().cdf(1.96))), after(STD346, SHOW346))),
+    # not with mu or sigma given, x unknown, or two values (Q18(b)(ii): its own 346 = mu + 1.96 sigma)
+    ('Q18b(i) mu given: no times-sigma line', 'HOME 3 DOWN OK TOOLS DOWN OK 3 4 6 EXE 0 DOT 9 7 5 EXE DOWN 3 4 0 EXE NEXTTAB FORMAT',
+     both(has('%s = %s' % (S, r5((346 - 340) / ZN(0.975)))), lacks(NO_SHOW))),
+    ('Q18b(i) sigma given: no times-sigma line', 'HOME 3 DOWN OK TOOLS DOWN OK 3 4 6 EXE 0 DOT 9 7 5 EXE DOWN DOWN 3 EXE NEXTTAB FORMAT',
+     both(has('%s = %s' % (M, r5(346 - 3 * ZN(0.975)))), lacks(NO_SHOW))),
+    ('Q18b(i) x unknown too: no times-sigma line', 'HOME 3 DOWN OK TOOLS DOWN OK DOWN 0 DOT 9 7 5 EXE NEXTTAB FORMAT',
+     both(has('x = ?', '%s = ?' % M), lacks(NO_SHOW))),
+    ('Q18b(ii) two values: Working as before', 'HOME 3 DOWN OK TOOLS DOWN DOWN OK 3 4 6 EXE 0 DOT 9 7 5 EXE DOWN 3 3 6 EXE 0 DOT 1 4 EXE NEXTTAB FORMAT',
+     both(has('346 = %s + %s%s' % (M, w5(ZN(0.975)), S), '336 = %s + (%s)%s' % (M, w5(ZN(0.14)), S)), lacks(NO_SHOW))),
     # + off: Distribution's Normal Tools has Casio's item only
     ('vanilla: no Find mu and sigma', 'HOME RIGHT RIGHT OK DOWN OK TOOLS', both(has('Input Descriptions'), lacks('Find'))),
 ]
