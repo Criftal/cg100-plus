@@ -35,6 +35,8 @@ typedef struct {
     uint16_t bezel;            /* round the frame (not in Full Screen) */
     uint16_t red, green, magenta, cyan, yellow;   /* the graph colours (Plot/Line Color) */
     uint8_t grey;              /* 1: icons and pictures in greys (the graph colours keep theirs) */
+    uint8_t extras;            /* FEMBOY: 1 = the palette's own extras (theme.c: gradient bars, hearts,
+                                  sparkles, the heart cursor, pastel icons, the splash line) */
 } palette_t;
 
 extern palette_t const palettes[];
@@ -71,6 +73,28 @@ uint16_t theme_ink_colour(void);
 uint16_t theme_grid_colour(void);
 /* A tagged pixel's Casio colour (tests: frames in a theme compare with Light's) */
 uint16_t theme_untag(uint16_t c);
+
+/* FEMBOY: the extras of a palette with .extras set (only Femboy). They are drawn
+   on the way to the display too, so VRAM, every screen and every key are as in
+   any other theme; each one goes only where the frame is empty (the bar's, the
+   lit row's or the page's own colour all round it), so nothing is covered and
+   nothing moves:
+   - the status bar and tab bar: a rose-to-lavender gradient, a heart at the
+     right end of the status bar;
+   - a lit list row: a pastel heart in the bar's empty space after its name;
+     the lit HOME tile: two sparkles in its empty corners;
+   - the cursor: hot pink, a heart on its top (5 px wide: the bar's 3 and one
+     each side, only over the page), blinking as the normal one;
+   - pictures and icons on the page: a pastel tint;
+   - theme_splash() (main.c, at the start, before HOME): a line in HOME's status
+     bar until the first key (theme_key, from math2d.c's m2_blink_key: every key). */
+void theme_splash(void);
+void theme_key(void);
+/* (tests) the splash line's text; theme_fb_plain: the extras that go over the
+   frame (hearts, sparkles, the splash, the cursor's colour) left out, so a test
+   finds them as the difference */
+extern char const theme_splash_text[];
+extern bool theme_fb_plain;
 
 /* The tags: colours no Casio screen or picture uses (themetest checks) */
 #define TH_T_DIM     0x0040

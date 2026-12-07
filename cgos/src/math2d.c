@@ -982,10 +982,12 @@ void m2_blink_set(bool off)
     cg_update_rect(b->x0, b->y0, b->x0 + b->w - 1, b->y0 + b->h - 1);
 }
 
+void theme_key(void) __attribute__((weak));     /* (harnesses build without theme.c) */
 void m2_blink_key(void)
 {
     if(m2_blink_live() && m2_blink.off) m2_blink_set(false);
     key_gen++;
+    if(theme_key) theme_key();          /* FEMBOY: a key: the splash line goes (theme.c) */
 }
 
 static void draw_cursor(expr_t const *e, int pos, int x, int L)

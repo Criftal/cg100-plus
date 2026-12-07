@@ -170,13 +170,24 @@ static void theme_page(void)
 {
     popitem_t it[16];
     int n = theme_count < 16 ? theme_count : 16;
-    for(int i = 0; i < n; i++) {
-        it[i].label = palettes[i].name;
-        it[i].value = NULL;
-        it[i].flags = POP_CHECK_ANY | (i == theme_cur ? POP_CHECK : 0);
+    /* FEMBOY: a palette with extras is listed after every other (Sayer: "at the very
+       bottom of the themes"), so a theme added later (its index after Femboy's: the
+       saved value never changes) still goes above it */
+    int order[16], m = 0, at = 0;
+    for(int pass = 0; pass < 2; pass++)
+        for(int i = 0; i < n; i++)
+            if(!palettes[i].extras == !pass) order[m++] = i;
+    for(int k = 0; k < n; k++) {
+        int i = order[k];
+        it[k].label = palettes[i].name;
+        it[k].value = NULL;
+        it[k].flags = POP_CHECK_ANY | (i == theme_cur ? POP_CHECK : 0);
+        if(i == theme_cur) at = k;
     }
-    int p = popup_list("Theme", it, n, theme_cur, draw_display);
-    if(p < 0 || p == theme_cur) return;
+    int p = popup_list("Theme", it, n, at, draw_display);
+    if(p < 0) return;
+    p = order[p];
+    if(p == theme_cur) return;
     set_v[SI_THEME] = p;
     theme_set(p);
     calc_save_settings();

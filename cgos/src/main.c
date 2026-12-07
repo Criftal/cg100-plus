@@ -5,6 +5,7 @@
 #include "apps.h"
 #include "vars.h"
 #include "backlight.h"
+#include "theme.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -24,6 +25,7 @@ int main(void)
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     vars_save_if_dirty();       /* shared variables: loaded here at start */
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
+    if(resume < 0) theme_splash();  /* FEMBOY: its line on HOME's status bar until a key (theme.c) */
     while(1) {
         /* PERF2: no save here: HOME is on the screen at once, and what the app left is written by
            the pause save (keywait.c: 1.5 s with no key, on HOME or in the next app), or below

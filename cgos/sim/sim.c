@@ -12,6 +12,7 @@
      SIM_X=<number>   variable x before the app starts (Equation's Solver).
      SIM_TEXTLOG=1    the strings drawn, on stderr (see __wrap_os_text below).
      SIM_THEME=<n|name>  a theme (theme.c), as if chosen in Display Settings;
+                      SIM_FBPLAIN=1: Femboy's extras over the frame left out (tests);
                       SIM_THEMECHECK=1 SIM_THEMELOG=<file>: frames in Casio's
                       colours, the themed frame checked (theme_check)
      RESTART (a key)  leave to a fresh start of the app from anywhere.
@@ -450,6 +451,14 @@ static void dump(void)
         theme_frame();
         for(int y = 0; y < DHEIGHT; y++) theme_row(shown + DWIDTH * y, gint_vram + DWIDTH * y, 0, DWIDTH, y);
         if(getenv("SIM_THEMECHECK")) {
+            /* FEMBOY: the extras over the frame (hearts, the cursor's heart) are not the
+               screen's colours and are checked by tests/femboytest.py (they cover only
+               empty page or bar): the frame is checked without them */
+            if(palettes[theme_cur].extras && !theme_fb_plain) {
+                theme_fb_plain = true;
+                for(int y = 0; y < DHEIGHT; y++) theme_row(shown + DWIDTH * y, gint_vram + DWIDTH * y, 0, DWIDTH, y);
+                theme_fb_plain = false;
+            }
             theme_check(gint_vram, shown);
             for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag(gint_vram[i]);
         }
@@ -719,6 +728,7 @@ int main(int argc, char **argv)
         set_v[SI_THEME] = n;
         theme_set(n);
     }
+    if(getenv("SIM_FBPLAIN")) theme_fb_plain = true;    /* FEMBOY: the extras over the frame left out (tests) */
     /* the angle unit, for tests (cleartest.py); set_v too: a Settings menu writes it back */
     if(getenv("SIM_DEG")) { ev_angle = ANGLE_DEG; set_v[SI_ANGLE] = 0; }
     for(char const *sv = getenv("SIM_VARS"); sv && sv[0] >= 'A' && sv[0] <= 'Z' && sv[1] == '='; ) {     /* SIM_VARS=A=2,B=0.5 */
@@ -736,9 +746,9 @@ int main(int argc, char **argv)
         for(int i = 0; i < theme_count; i++) {
             palette_t const *p = &palettes[i];
             printf("PAL %d|%s|bg=%04x ink=%04x bar=%04x bar_ink=%04x sel=%04x sel_ink=%04x accent=%04x muted=%04x hi=%04x "
-                   "dim=%04x bezel=%04x red=%04x green=%04x magenta=%04x cyan=%04x yellow=%04x\n", i, p->name,
+                   "dim=%04x bezel=%04x red=%04x green=%04x magenta=%04x cyan=%04x yellow=%04x ex=%x\n", i, p->name,
                    p->bg, p->ink, p->bar, p->bar_ink, p->sel, p->sel_ink, p->accent, p->muted, p->hi, p->dim, p->bezel,
-                   p->red, p->green, p->magenta, p->cyan, p->yellow);
+                   p->red, p->green, p->magenta, p->cyan, p->yellow, p->extras);
         }
         printf("TAGS %04x %04x %04x %04x %04x\n", TH_T_DIM, TH_T_SEL, TH_T_SEL_INK, TH_T_INK, TH_T_GRID);
         theme_set(1);
@@ -848,6 +858,12 @@ int main(int argc, char **argv)
         setjmp(restart);
         vars_save_if_dirty();
         int resume = os_resume_app ? os_resume_app() : -1;      /* INP1: as main.c */
+        if(resume < 0) {            /* FEMBOY: as main.c (its line is drawn and kept, not a screen's text) */
+            int tl = textlog;
+            textlog = 0;
+            theme_splash();
+            textlog = tl;
+        }
         while(1) {
             int a = resume >= 0 ? resume : home_run();
             if(resume >= 0) { home_select(resume); resume = -1; }

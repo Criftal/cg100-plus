@@ -1,6 +1,8 @@
 /* THEME1: the palette layer (theme.h). */
 #include "os.h"
 #include "theme.h"
+#include "math2d.h"
+#include "osfont.h"
 
 /* 0xRRGGBB -> the display's RGB565 */
 #define C8(h) (uint16_t)(((((h) >> 19) & 0x1f) << 11) | ((((h) >> 10) & 0x3f) << 5) | (((h) >> 3) & 0x1f))
@@ -13,7 +15,10 @@
    accent stays a blue in every theme. ADD A THEME AT THE END ONLY. */
 #define PAL(n, bg, ink, bar, bink, sel, sink, acc, mut, hi, dim, bez, r, g, m, c, y, grey) \
     { n, C8(bg), C8(ink), C8(bar), C8(bink), C8(sel), C8(sink), C8(acc), C8(mut), C8(hi), C8(dim), \
-      C8(bez), C8(r), C8(g), C8(m), C8(c), C8(y), grey }
+      C8(bez), C8(r), C8(g), C8(m), C8(c), C8(y), grey, 0 }
+#define PALX(n, bg, ink, bar, bink, sel, sink, acc, mut, hi, dim, bez, r, g, m, c, y, grey, ex) \
+    { n, C8(bg), C8(ink), C8(bar), C8(bink), C8(sel), C8(sink), C8(acc), C8(mut), C8(hi), C8(dim), \
+      C8(bez), C8(r), C8(g), C8(m), C8(c), C8(y), grey, ex }
 palette_t const palettes[] = {
     /*   name               bg        ink       bar       bar_ink   sel       sel_ink   accent    muted     hi        dim       bezel     red       green     magenta   cyan      yellow    grey */
     /* Light: Casio's own colours (never mapped: here for the tests and the list) */
@@ -29,6 +34,11 @@ palette_t const palettes[] = {
     PAL("Solarized Dark",  0x002B36, 0xEEE8D5, 0x073642, 0xEEE8D5, 0x0E5A8A, 0xFDF6E3, 0x5FB0F0, 0x93A1A1, 0x0B4B5A, 0x000000, 0x000000, 0xF0605A, 0xA8C020, 0xF06AA8, 0x3ECFC0, 0xE0B020, 0),
     PAL("Mono",            0xF2F2EE, 0x1A1A1A, 0x1A1A1A, 0xF2F2EE, 0x3A3A3A, 0xF2F2EE, 0x2E4F7A, 0x5E5E5E, 0xD6D6D2, 0x1A1A1A, 0x000000, 0xA8473F, 0x4E7A45, 0x8E4F86, 0x3E7A82, 0x8A7430, 1),
     PAL("Mint",            0xEFFAF5, 0x10362A, 0x0F5A45, 0xEFFAF5, 0x15805F, 0xFFFFFF, 0x1F5FC4, 0x4F6E64, 0xC6EEDD, 0x10362A, 0x000000, 0xD0302A, 0x1E8A3C, 0xB02A90, 0x0E8090, 0x9A7A00, 0),
+    /* FEMBOY (Sayer 7 Dec 17:47: public, at the very bottom of the list). Soft pink page, deep plum
+       text, hot-pink lit rows, a rose-to-lavender gradient on the bars (bar = its middle; theme.c
+       FB_G0/FB_G1), baby-blue fill. The graph colours keep their names: Red is a hot pink-red, Magenta
+       a lavender-purple, Cyan a baby blue, Blue (the accent) a periwinkle blue. extras = 1 (theme.h) */
+    PALX("Femboy",         0xFFF6FA, 0x3A1940, 0xA2489E, 0xFFFFFF, 0xC8317A, 0xFFFFFF, 0x3D5CD6, 0x7A5E78, 0xD4E8FF, 0x3A1940, 0x3A1940, 0xD81B67, 0x2A8550, 0x9A3CC8, 0x1A80B0, 0x9C7400, 0, 1),
 };
 int const theme_count = sizeof palettes / sizeof palettes[0];
 int theme_cur;
@@ -76,6 +86,29 @@ static uint16_t mix(uint16_t a, uint16_t b, int k)
     return (uint16_t)((r << 11) | (g << 5) | bl);
 }
 
+/* FEMBOY: the colours of the extras (theme.h) */
+#define FB_G0     C8(0xC03A7C)     /* the bars' gradient: rose at the left ... */
+#define FB_G1     C8(0x8456C0)     /* ... lavender at the right (white text >= 4.9 all along) */
+#define FB_HEART  C8(0xFFC8E6)     /* the status bar's heart */
+#define FB_CURSOR C8(0xD81B67)     /* the cursor: hot pink (4.5 on the page) */
+#define FB_TINT   C8(0xF4B6DA)     /* the pastel the light parts of a picture lean to */
+
+/* the extras' state (below, FEMBOY) */
+static bool fb_on(void);
+static void fb_frame(int nsel);
+static int fb_n, fb_seln;
+static uint16_t fb_grad[DWIDTH];
+static int16_t fb_cx, fb_cy, fb_cw, fb_ch;
+static int fb_grad_w;
+
+/* a picture's light colours (its fills) lean 3/8 to pastel pink, its middle ones
+   1/8; its dark lines stay, so an icon keeps its drawing */
+static uint16_t fb_tint(uint16_t v)
+{
+    int l = lum8((v >> 11) << 3, ((v >> 5) & 63) << 2, (v & 31) << 3);
+    return l >= 112 ? mix(FB_TINT, v, 3) : l >= 48 ? mix(FB_TINT, v, 1) : v;
+}
+
 uint16_t theme_map(uint16_t c, int bar)
 {
     palette_t const *p = &palettes[theme_cur];
@@ -112,7 +145,9 @@ uint16_t theme_map(uint16_t c, int bar)
     case 0x8410: case 0x7412: return p->muted;
     case 0x967f: return p->hi;
     }
-    return scale(c, p->ink, p->bg);
+    uint16_t v = scale(c, p->ink, p->bg);
+    if(p->extras) v = fb_tint(v);
+    return v;
 }
 
 uint16_t theme_untag(uint16_t c)
@@ -136,6 +171,9 @@ void theme_set(int t)
     theme_cur = t >= 0 && t < theme_count ? t : 0;
     for(int k = 0; k < 3; k++)
         for(int i = 0; i < CACHE; i++) cache_used[k][i] = false;
+    fb_n = fb_seln = 0;
+    fb_cw = 0;
+    fb_grad_w = 0;          /* FEMBOY: the gradient is worked out at the next frame (fb_frame) */
 }
 
 static inline uint16_t lookup(uint16_t c, int bar)
@@ -192,6 +230,7 @@ void theme_frame(void)
                 else if(row[x] == 0xffff) row[x] = TH_T_SEL_INK;
             }
         }
+    int nsel = seln;
     seln = 0;
     /* every OS screen has the status bar (rows 0-22, black); a tab bar is the
        last 23 rows (os_tabs, at_bottom(193)). Either counts when at least half
@@ -200,11 +239,215 @@ void theme_frame(void)
     int t0 = FR_Y + at_bottom(193), t1 = FR_Y + FR_H - 1;
     if(mostly_black(t0, t1)) { bar1_y0 = t0; bar1_y1 = t1; }
     else { bar1_y0 = 1 << 20; bar1_y1 = -1; }
+    if(fb_on()) fb_frame(nsel);
 }
 
 bool theme_bar_row(int y)
 {
     return y <= bar0_y1 || (y >= bar1_y0 && y <= bar1_y1);
+}
+
+//--- FEMBOY: the extras (theme.h) ------------------------------------------------------
+
+/* Bitmaps: rows of up to 16 pixels, the leftmost in bit 15 */
+static uint16_t const fb_heart9[8] = {     /* the status bar's heart, 9 x 8 */
+    0x6300, 0xF780, 0xFF80, 0xFF80, 0x7F00, 0x3E00, 0x1C00, 0x0800 };
+static uint16_t const fb_heart7[6] = {     /* a lit row's heart, 7 x 6 */
+    0x6C00, 0xFE00, 0xFE00, 0x7C00, 0x3800, 0x1000 };
+static uint16_t const fb_spark7[7] = {     /* the HOME tile's sparkles, 7 x 7 and 5 x 5 */
+    0x1000, 0x1000, 0x3800, 0xFE00, 0x3800, 0x1000, 0x1000 };
+static uint16_t const fb_spark5[5] = {
+    0x2000, 0x2000, 0xF800, 0x2000, 0x2000 };
+
+/* the splash line, as a mask (theme_splash): 1 bit a pixel, FB_SPW wide */
+#define FB_SPW 192
+#define FB_SPH 12
+char const theme_splash_text[] = "you've got this, cutie";
+static uint8_t fb_splash_mask[FB_SPH][FB_SPW / 8];
+static int fb_splash_w;                 /* its width; 0: not shown (or the first key came) */
+
+/* What goes over this frame: a bitmap in one colour at x, y (screen) */
+typedef struct {
+    int16_t x, y;
+    uint8_t w, h;
+    uint16_t c;
+    uint16_t const *rows;               /* NULL: the splash mask */
+} fb_spr_t;
+#define FB_MAX 12
+static fb_spr_t fb_spr[FB_MAX];         /* (fb_n of them) */
+static int16_t fb_sel[SEL_MAX][4];      /* the lit boxes last shown (fb_seln: a frame shown again keeps them) */
+/* fb_grad: the bars' colour at each x; fb_cx..fb_ch: the cursor's box (math2d.c's
+   blink box while its bar is drawn), 0 wide = none */
+
+static bool fb_on(void) { return palettes[theme_cur].extras; }
+bool theme_fb_plain;
+
+static void fb_add(int x, int y, int w, int h, uint16_t c, uint16_t const *rows)
+{
+    if(fb_n >= FB_MAX) return;
+    fb_spr[fb_n++] = (fb_spr_t){ x, y, w, h, c, rows };
+}
+
+/* every pixel of the box (screen, ends included) is the colour c in VRAM */
+static bool fb_empty(int x0, int y0, int x1, int y1, uint16_t c)
+{
+    if(x0 < FR_X || y0 < FR_Y || x1 >= FR_X + FR_W || y1 >= FR_Y + FR_H || x0 > x1 || y0 > y1) return false;
+    for(int y = y0; y <= y1; y++) {
+        uint16_t const *row = gint_vram + DWIDTH * y;
+        for(int x = x0; x <= x1; x++)
+            if(row[x] != c) return false;
+    }
+    return true;
+}
+
+/* A lit list row: a heart in the bar's empty space nearest its right end, 3
+   columns clear of anything on the bar. A lit HOME tile (a tall box): a sparkle
+   in its empty top-left corner and a small one in the bottom-right. */
+static void fb_lit(int x0, int y0, int x1, int y1)
+{
+    int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if(h >= 28 && w >= 40) {
+        if(fb_empty(x0 + 2, y0 + 1, x0 + 11, y0 + 10, TH_T_SEL)) fb_add(x0 + 4, y0 + 3, 7, 7, palettes[theme_cur].sel_ink, fb_spark7);
+        if(fb_empty(x1 - 9, y1 - 8, x1 - 1, y1 - 1, TH_T_SEL)) fb_add(x1 - 7, y1 - 6, 5, 5, palettes[theme_cur].sel_ink, fb_spark5);
+        return;
+    }
+    if(h < 10 || h > 27 || w < 120) return;
+    /* after the row's name: the first clear stretch of 44 columns (wider than a
+       space between words in any font) after something on the bar; the heart 8
+       columns into it */
+    int ty = y0 + (h - 6) / 2, run = 0;
+    bool seen = false;
+    /* a column is clear over the heart's rows and one more above and below (what
+       the heart covers is always checked; a letter's tail beyond them is never covered) */
+    if(ty - 1 < y0 || ty + 6 > y1) return;
+    uint16_t const *top = gint_vram + DWIDTH * (ty - 1), *end = top + DWIDTH * 8;
+    for(int x = x0 + 1; x < x1; x++) {
+        bool clear = true;
+        for(uint16_t const *q = top + x; q < end + x; q += DWIDTH)
+            if(*q != TH_T_SEL) { clear = false; break; }
+        if(!clear) { seen = true; run = 0; continue; }
+        /* (pastel pink, not the row's text colour: it reads as a decoration, never as part of the row) */
+        if(seen && ++run == 44) { fb_add(x - 43 + 8, ty, 7, 6, FB_HEART, fb_heart7); return; }
+    }
+}
+
+/* the cursor: math2d.c's blink box while its bar is on the screen (all black),
+   a normal (3 px) or small (2 px) one; INS's arrow is left as it is */
+static void fb_cursor(void)
+{
+    extern m2_blink_t m2_blink __attribute__((weak));
+    fb_cw = 0;
+    if(!&m2_blink) return;
+    m2_blink_t const *b = &m2_blink;
+    if(!b->w || b->w > 3 || b->h < 6) return;
+    if(!fb_empty(b->x0, b->y0, b->x0 + b->w - 1, b->y0 + b->h - 1, 0x0000)) return;
+    fb_cx = b->x0; fb_cy = b->y0; fb_cw = b->w; fb_ch = b->h;
+}
+
+/* the bars' gradient over the frame's width (again when Full Screen changes it) */
+static void fb_gradient(void)
+{
+    if(fb_grad_w == FR_W) return;
+    fb_grad_w = FR_W;
+    int r0 = FB_G0 >> 11, g0 = (FB_G0 >> 5) & 63, b0 = FB_G0 & 31;
+    int r1 = FB_G1 >> 11, g1 = (FB_G1 >> 5) & 63, b1 = FB_G1 & 31;
+    int d = FR_W - 1;
+    for(int x = 0; x < DWIDTH; x++) {
+        int k = x - FR_X;
+        k = k < 0 ? 0 : k > d ? d : k;
+        fb_grad[x] = (uint16_t)(((r0 + (r1 - r0) * k / d) << 11) | ((g0 + (g1 - g0) * k / d) << 5) | (b0 + (b1 - b0) * k / d));
+    }
+}
+
+/* once a frame (theme_frame), after the lit rows are tagged and the bars found */
+static void fb_frame(int nsel)
+{
+    palette_t const *p = &palettes[theme_cur];
+    fb_gradient();
+    if(nsel) {
+        for(int i = 0; i < nsel; i++)
+            for(int k = 0; k < 4; k++) fb_sel[i][k] = selr[i][k];
+        fb_seln = nsel;
+    }
+    fb_n = 0;
+    if(bar0_y1 >= 0) {
+        /* the heart: 8 columns in from the bar's right end, if nothing is there */
+        int hx = FR_X + FR_W - 17, hy = FR_Y + 7;
+        bool heart = fb_empty(hx - 3, hy - 2, hx + 11, hy + 9, 0x0000);
+        if(heart) fb_add(hx, hy, 9, 8, FB_HEART, fb_heart9);
+        /* the splash line, ending 8 columns left of the heart (on HOME: right of its title) */
+        if(fb_splash_w) {
+            int sx = hx - 8 - fb_splash_w, sy = FR_Y + 6;
+            if(fb_empty(sx - 4, sy - 2, sx + fb_splash_w + 3, sy + FB_SPH + 1, 0x0000))
+                fb_add(sx, sy, fb_splash_w, FB_SPH, p->bar_ink, NULL);
+        }
+    }
+    /* the lit boxes still lit (a frame shown again without drawing keeps its tags) */
+    for(int i = 0; i < fb_seln; i++) fb_lit(fb_sel[i][0], fb_sel[i][1], fb_sel[i][2], fb_sel[i][3]);
+    fb_cursor();
+}
+
+/* after theme_row mapped the row: the gradient on the bars, then what goes over */
+__attribute__((optimize("O2")))
+static void fb_row(uint16_t *dst, uint16_t const *src, int x0, int y, int a, int b)
+{
+    if(y <= bar0_y1 || (y >= bar1_y0 && y <= bar1_y1))
+        for(int i = a; i < b; i++)
+            if(src[i] == 0x0000) dst[i] = fb_grad[x0 + i];
+    if(theme_fb_plain) return;
+    for(int s = 0; s < fb_n; s++) {
+        fb_spr_t const *sp = &fb_spr[s];
+        int r = y - sp->y;
+        if(r < 0 || r >= sp->h) continue;
+        for(int k = 0; k < sp->w; k++) {
+            int i = sp->x + k - x0;
+            if(i < a || i >= b) continue;
+            bool on = sp->rows ? (sp->rows[r] >> (15 - k)) & 1 : (fb_splash_mask[r][k >> 3] >> (7 - (k & 7))) & 1;
+            if(on) dst[i] = sp->c;
+        }
+    }
+    /* the cursor: hot pink; the normal one has a heart on its top, 7 wide (two
+       columns more on each side, drawn only where the page is), whose point
+       runs into the bar:  .XX.XX. / XXXXXXX / XXXXXXX / .XXXXX. / ..XXX.. */
+    int r = y - fb_cy;
+    if(fb_cw && r >= 0 && r < fb_ch) {
+        static uint8_t const top[4] = { 0x36, 0x7f, 0x7f, 0x3e };   /* bit 6 = column -2 */
+        for(int k = -2; k <= fb_cw + 1; k++) {
+            int i = fb_cx + k - x0;
+            if(i < a || i >= b) continue;
+            bool side = k < 0 || k >= fb_cw;
+            bool on = fb_cw == 3 && r < 4 ? (top[r] >> (4 - k)) & 1 : !side;
+            if(!on && !side && r == 0) { dst[i] = palettes[theme_cur].bg; continue; }   /* the notch */
+            if(!on || (side && src[i] != 0xffff)) continue;
+            dst[i] = FB_CURSOR;
+        }
+    }
+}
+
+/* At the start (main.c, before HOME): the splash line is drawn once in the OS
+   font into VRAM (HOME then draws its whole screen over it) and kept as a mask */
+void theme_splash(void)
+{
+    fb_splash_w = 0;
+    if(!fb_on()) return;
+    int w = os_text_width(OSF_SMALL, theme_splash_text);
+    if(w <= 0 || w > FB_SPW) return;
+    drect(0, 0, FB_SPW + 1, FB_SPH + 1, OS_WHITE);
+    os_text(0, 0, OSF_SMALL, OS_BLACK, theme_splash_text);
+    for(int y = 0; y < FB_SPH; y++)
+        for(int x = 0; x < FB_SPW; x++) {
+            bool on = x < w && gint_vram[DWIDTH * y + x] != OS_WHITE;
+            if(on) fb_splash_mask[y][x >> 3] |= 0x80 >> (x & 7);
+            else fb_splash_mask[y][x >> 3] &= ~(0x80 >> (x & 7));
+        }
+    drect(0, 0, FB_SPW + 1, FB_SPH + 1, OS_WHITE);
+    fb_splash_w = w;
+}
+
+/* the first key: the splash line goes (keywait.c) */
+void theme_key(void)
+{
+    fb_splash_w = 0;
 }
 
 __attribute__((optimize("O2")))
@@ -245,6 +488,7 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
         }
         dst[i] = val;
     }
+    if(palettes[theme_cur].extras) fb_row(dst, src, x0, y, a, b);
 }
 
 //--- Drawing ---------------------------------------------------------------------
@@ -334,6 +578,14 @@ void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
     if(y0 < 0) y0 = 0;
     if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
     if(y1 > DHEIGHT - 1) y1 = DHEIGHT - 1;
+    /* FEMBOY: the cursor's heart is two columns wider on each side than its box */
+    if(fb_on()) {
+        fb_cursor();
+        x0 -= 2;
+        x1 += 2;
+        if(x0 < 0) x0 = 0;
+        if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
+    }
     if(x1 < x0 || y1 < y0) return;
     /* (the bars found by the last dupdate stay) */
     dma_transfer_wait(0);
