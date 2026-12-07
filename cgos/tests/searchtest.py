@@ -19,8 +19,8 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    finds it; its lines with the questions' numbers put in give 0.112 and 153/1280 not= 21/240 (not independent), and
    they agree with counting two picks and with the conditional test;
 8. Jun22 Q18(d) (compare, no data lists): COMPARE, SPREAD, VARIED (and AVERAGE, meanval() second) list the row first;
-   its rule with Summer's 1.78, 0.23 and (c)'s 1.73, 0.268 (or 0.265) picks the groups the mark scheme does, and the
-   sentences have its words and none it refuses;
+   its rule (the data's statistic, mean or SD, before the slash) with Summer's 1.78, 0.23 and (c)'s 1.73, 0.268 (or 0.265)
+   picks the groups the mark scheme does, and the sentences have its words and none it refuses;
 9. Jun22 Q11 (X ~ N(14, 0.35), circle the standard deviation): STANDARD, the Normal row (found by its text), EXE, from
    Calculate and from HOME; STANDARD and DEVIATION list it second (1-Variable first, the sums row third), so the keys
    as played, HOME CATALOG STANDARD DOWN EXE, open it and not the sums row: the row lines N(mu, sigma^2) up with the
@@ -180,6 +180,17 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    for at least), p from the question's table, (iii)'s from "do not have" with the "1 = P(A) + P(A')" row's 1 - P(A) typed
    in Calculate (0.7): P(X=5) = 0.1047284747, P(X<15) = P(X<=14) = 0.8246309465, P(X>=20) = 0.7303703863, as python's
    math.comb with exact fractions, in the mark scheme's ranges.
+32. Nov20 Q12(a) (box plots of CO2 emissions: London 39, 119, 142, 168, 346; North West 13, 118, 129, 155, 356; one comparison
+   of central tendency and one of spread), from HOME: TENDENCY and CENTRAL TENDENCY (No Match / circle() before) list the
+   Compare row alone, COMPARISON, COMPARISONS, SPREAD first; CENTRAL keeps circle() and circle3() first and second and lists it
+   third, TEND keeps limit() first ("tends to"), CEN Population and circle(), CENTRE never lists it; BOX, MEDIAN, IQR, RANGE
+   keep their first rows and don't list it; EXE (CENTRAL: DOWN to it by its text), also BOX EXE; + off: no row. Then the lines
+   with the plot: the statistic after each slash is the box plot's (Med, one of the Box plot row's five names; the IQR from
+   the bracket's Q3-Q1 with those names), so London's median 142 > 129 is higher on average and London's IQR 168 - 119 = 49
+   > 155 - 118 = 37 is more spread, the mark scheme's E1 E1 (median only; IQR, not the range, whose 307 < 343 points the
+   other way), also typed in Calculate from HOME; and the same rule's data statistics (before the slash) still give Jun24
+   Q14(c) (Village A: sums 945000, 2607500000, n 350 -> 2700, 400; Village B 3100, 325) and Jun25 Q20(d) (2000: N(0.41,
+   0.07^2), 2010: N(0.36, 0.09^2)) the mark schemes' groups, with "on average" and "spread" in the sentences.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -244,9 +255,12 @@ TIMES, INDEP, BINTERM = '\xa9', 'Independent events', 'Binomial  Expansions'    
 # checks (Jun22, Jun23, Jun24, Jun25) read the formula before ", and so on"
 SOON = ', and so on'
 INDEP2, INDEP3 = 'P(A and B) = P(A) %s P(B)%s' % (TIMES, SOON), 'If not equal: not independent'
-# Jun22 Q18(d), written from the mark scheme: the bigger mean is higher "on average", the bigger SD "more varied"/"spread"
+# Jun22 Q18(d), written from the mark scheme: the bigger mean is higher "on average", the bigger SD "more varied"/"spread".
+# Nov20 Q12(a), from its mark scheme: a box plot gives the median ("must use median only") and the IQR = Q3 - Q1 (range/IQR/SIQR)
 CMP, MEANVAL = 'Compare two groups', 'meanval()  Mean Value of f'
-CMP2, CMP3 = 'Bigger mean: higher on average', 'Bigger SD: more varied (spread)'
+CMP2, CMP3 = 'Bigger mean/Med: higher on average', 'Bigger SD/IQR (Q3-Q1): more spread'
+# 'Bigger <the data's statistic>/<the box plot's> [(<how, from the plot's names>)]: <what that group is>'
+CMPRULE = r'Bigger (\w+)/(\w+)(?: \(([^)]*)\))?: (.+)$'
 # Jun22 Q11, written from the question and mark scheme: in N(mu, sigma^2) the 2nd number is the variance, the SD its root
 NRM2 = 'N(%s, %s%s): %s = mean, %s%s = variance,' % (MU, SG, SQ2, MU, SG, SQ2)
 NRM3 = '%s = standard deviation = %s(2nd)' % (SG, ROOT)
@@ -894,9 +908,10 @@ agree = bool(rhs) and all((Fraction(ab, m) == put(rhs, Fraction(a, m), Fraction(
 check('product test = conditional test, P(B given A) = P(B), on %d tables (Q16 not independent, 240/120/60/30 independent)'
       % len(tables), agree and Fraction(21, 153) != Fraction(45, 240) and put(rhs, Fraction(120, 240), Fraction(60, 240)) == Fraction(30, 240))
 
-# 8. Jun22 Q18(d): the rule as the screen says it after COMPARE EXE ('Bigger <statistic>: <what that group is>')
+# 8. Jun22 Q18(d): the rule as the screen says it after COMPARE EXE ('Bigger <statistic>/<box plot's>: <what that group is>');
+# Jun22 gives means and SDs, so the data's statistic (before the slash)
 got = pops[[w for w, _ in POP].index('COMPARE')]
-rule = dict(m.groups() for m in (re.match(r'Bigger (\w+): (.+)$', l) for l in got) if m)
+rule = {m.group(1): m.group(4) for m in (re.match(CMPRULE, l) for l in got) if m}
 # Summer: the question's stem (mean 1.78, standard deviation 0.23); Winter: (c) from sum h = 69.2, sum (h - h-bar)^2 = 2.81,
 # n = 40, worked out here (the mark scheme takes [0.265, 0.27]: root(2.81/40) = 0.265, the row's, or root(2.81/39) = 0.268)
 summer = {'mean': Fraction('1.78'), 'SD': Fraction('0.23')}
@@ -907,9 +922,9 @@ def write(sd):                              # what the student writes from the r
     w = dict(winter, SD=sd)
     return {k: '%s athletes are %s' % ('Summer' if summer[k] > w[k] else 'Winter', v) for k, v in rule.items()}
 # the mark scheme's two E1F, written by hand: Summer taller on average; Winter heights more varied (Summer less varied)
-want = {'mean': 'Summer athletes are higher on average', 'SD': 'Winter athletes are more varied (spread)'}
+want = {'mean': 'Summer athletes are higher on average', 'SD': 'Winter athletes are more spread'}
 for sd in (math.sqrt(2.81 / 39), math.sqrt(2.81 / 40)):
-    check('Q18(d) E1F E1F: 1.78 > 1.73 and %.3f > 0.23: Summer higher on average, Winter more varied, as the mark scheme'
+    check('Q18(d) E1F E1F: 1.78 > 1.73 and %.3f > 0.23: Summer higher on average, Winter more spread, as the mark scheme'
           % sd, write(sd) == want,
           '-> %r' % write(sd))
 said_cmp = [rule.get('mean', ''), rule.get('SD', '')]
@@ -2115,4 +2130,88 @@ check('Nov20 Q18(a)(iii) p for "do not have a fabric defect": the "1 = P(A) + P(
 check('Nov20 Q18(a)(iii) B1 A1 from HOME: Tail (X%s) ("at least", row %s), x=%s, Numtrial=30, p=%g gives P(X%s20)=%s (python, exact:'
       ' 1 - P(X<=19) = 1 - %.10f = %.10f; the mark scheme\'s AWFW [0.73, 0.7304])' % (GE, q18k[2], q18x[2][0], float(q18p[2]), GE, q18got[2],
       1 - q18py[2], q18py[2]), q18got[2] == '%.10f' % q18py[2] and 0.73 <= float(q18py[2]) <= 0.7304, '-> %r' % q18res[2])
+# 32. Nov20 Q12 (the paper dated June 2020): "The box plot below summarises the CO2 emissions, in g/km, for cars in the Large
+# Data Set from the London and North West regions" (London 39, 119, 142, 168, 346; North West 13, 118, 129, 155, 356, as printed
+# on the plot). "(a) Using the box plot, give one comparison of central tendency and one comparison of spread for the two
+# regions." Mark scheme: E1 "Compares correctly the medians and infers that London is greater. Must use median only"; E1
+# "Compares correctly the ranges and infers that London is less or compares correctly the IQR/SIQR and infers that London's
+# IQR/SIQR is greater. Must use range/IQR/SIQR only" (IQR London 49, North West 37). Written by hand from the paper and the
+# mark scheme. The Compare row was written for means and SDs (Jun22 Q18(d)); a box plot has neither
+Q12P = {'London': (39, 119, 142, 168, 346), 'North West': (13, 118, 129, 155, 356)}
+CIRCLE, CIRCLE3, LIMIT = 'circle()  Circle: Centre, Radius', 'circle3()  Circle Through 3 Points', 'limit()  Limit'
+HSW = lambda w: 'HOME CATALOG ' + ' '.join('DOT' if c == ' ' else LETTER[c] for c in w)
+# from HOME: the question's words list the row; "central tendency" is only inside a key word, so CENTRAL keeps its Paper 1
+# rows first and TEND (Paper 1's "tends to") keeps limit(); the other Q12 words keep their rows and never list it
+Q12L = [
+    ('TENDENCY', CMP, 'first'), ('CENTRAL TENDENCY', CMP, 'first'), ('COMPARISON', CMP, 'first'), ('COMPARISONS', CMP, 'first'),
+    ('SPREAD', CMP, 'first'), ('CENTRAL', CIRCLE, 'first'), ('CENTRAL', CIRCLE3, 'second'), ('CENTRAL', CMP, 'third'),
+    ('TEND', LIMIT, 'first'), ('CEN', POPN, 'first'), ('CEN', CIRCLE, 'second'), ('CENTRE', CIRCLE, 'first'), ('CENTRE', CMP, 'not listed'),
+    ('BOX', BOXP, 'first'), ('MEDIAN', ONEVAR, 'first'), ('MEDIAN', CMP, 'not listed'), ('IQR', ONEVAR, 'first'),
+    ('IQR', CMP, 'not listed'), ('RANGE', FNRANGE, 'first'), ('RANGE', CMP, 'not listed'),
+]
+with ThreadPoolExecutor(16) as ex:
+    q12w = sorted({w for w, _, _ in Q12L})
+    q12lists = dict(zip(q12w, ex.map(lambda w: rows(run(HSW(w))), q12w)))
+    # the novice's keys: the word (CENTRAL: DOWN to the row by its text), EXE; the box plot row (BOX EXE) for the five names
+    q12e = ['COMPARISON', 'SPREAD', 'TENDENCY', 'CENTRAL TENDENCY', 'CENTRAL']
+    q12exe = list(ex.map(lambda w: said(run(HSW(w) + ' DOWN' * (q12lists[w].index(CMP) if CMP in q12lists.get(w, []) else 0)
+                                            + ' EXE')), q12e))
+    q12box = said(run(HSW('BOX') + ' EXE'))
+    off22 = said(run(SEARCH('TENDENCY') + ' EXE', True))
+for w, row, how in Q12L:
+    r = q12lists[w]
+    ok = {'first': r[:1] == [row], 'second': r[1:2] == [row], 'third': r[2:3] == [row], 'not listed': row not in r}[how]
+    check('Nov20 Q12(a) from HOME: search %s: %s %s' % (w, row, how), ok, '-> %r' % r)
+for w, got in zip(q12e, q12exe):
+    check('Nov20 Q12(a) the novice\'s keys: HOME CATALOG %s%s EXE: "%s / %s / %s"' % (w, ' DOWN to the row' if w == 'CENTRAL'
+          else '', CMP, CMP2, CMP3), all(l in got for l in (CMP, CMP2, CMP3)), '-> %r' % got)
+check('Nov20 Q12(a) from HOME: BOX EXE names the plot\'s five lines "%s"' % BOXP, BOXP in q12box, '-> %r' % q12box)
+check('+ off: TENDENCY EXE draws no row or line', not any(n in t for t in off22 for n in (CMP, CMP2, CMP3, 'Search')), '-> %r' % off22)
+# what the student reads: the box plot's five numbers on the Box plot row's five names; after each slash on the Compare
+# row, the box plot's statistic, a name of the five or worked out from them as its bracket says
+q12names = BOXP.split(': ', 1)[1].split(', ') if BOXP in q12box else []
+q12lines = [m.groups() for m in (re.match(CMPRULE, l) for l in q12exe[0]) if m]
+def q12stat(region, name, how):
+    v = dict(zip(q12names, Q12P[region]))
+    if name in v: return v[name]
+    m = re.fullmatch(r'(\w+)-(\w+)', how or '')
+    return v[m.group(1)] - v[m.group(2)] if m and m.group(1) in v and m.group(2) in v else None
+q12vals = {b: {r: q12stat(r, b, how) for r in Q12P} for a, b, how, what in q12lines}
+q12said = {b: '%s is %s' % (max(Q12P, key=lambda r: q12vals[b][r] or 0), what) for a, b, how, what in q12lines}
+check('Nov20 Q12(a): the plot\'s statistics after the slashes are %s; the box plot\'s five names %s give them for London and'
+      ' North West: %s' % (', '.join(q12vals), ', '.join(q12names), q12vals), q12names == ['min', 'Q1', 'Med', 'Q3', 'max']
+      and list(q12vals) == ['Med', 'IQR'] and all(None not in v.values() for v in q12vals.values()), '-> %r' % q12lines)
+# by hand (python): the medians are the plots' middle lines, the IQR the box's ends (upper quartile - lower quartile)
+check('Nov20 Q12(a) E1 (central tendency): the line\'s Med is the median, London 142 > North West 129 (median only: a box plot'
+      ' has no mean), so "%s"' % q12said.get('Med'), q12vals.get('Med') == {'London': 142, 'North West': 129} and
+      q12said.get('Med') == 'London is higher on average' and 'on average' in q12said['Med'], '-> %r %r' % (q12vals, q12said))
+q12iqr = {r: q[3] - q[1] for r, q in Q12P.items()}
+check('Nov20 Q12(a) E1 (spread): the line\'s IQR (Q3-Q1) is London 168 - 119 = %d > North West 155 - 118 = %d (the mark'
+      ' scheme\'s 49 and 37), so "%s": London\'s IQR is greater' % (q12iqr['London'], q12iqr['North West'], q12said.get('IQR')),
+      q12vals.get('IQR') == q12iqr == {'London': 49, 'North West': 37} and q12said.get('IQR') == 'London is more spread',
+      '-> %r %r' % (q12vals, q12said))
+# the row names the IQR, not the range (Jun22's mark scheme refuses comparisons with "range"); here the range, 307 < 343,
+# would give the opposite word (London less spread), which this mark scheme takes as the other route
+q12rng = {r: q[4] - q[0] for r, q in Q12P.items()}
+check('Nov20 Q12(a): the spread line uses the IQR, one of the mark scheme\'s range/IQR/SIQR, and no "range" is on the row'
+      ' (the ranges %d, %d would compare the other way)' % (q12rng['London'], q12rng['North West']),
+      [b for a, b, how, what in q12lines] == ['Med', 'IQR'] and q12rng == {'London': 307, 'North West': 343} and not any('range'
+      in l.lower() for l in q12exe[0]), '-> %r' % q12exe[0])
+q12calc = [t for x, y, t in run('HOME OK 1 6 8 MINUS 1 1 9 EXE 1 5 5 MINUS 1 1 8 EXE', maths=True) if re.fullmatch(r'\d+', t)]
+check('Nov20 Q12(a) from HOME: 168 - 119 and 155 - 118 typed in Calculate give 49 and 37', q12calc[-2:] == ['49', '37'], '-> %r' % q12calc)
+# the same rule with the data's statistics (before the slash), as Jun24 Q14(c) and Jun25 Q20(d) read it (means and SDs)
+q12data = {a: what for a, b, how, what in q12lines}
+def q12write(g1, g2, n1, n2):
+    return {k: '%s is %s' % (n1 if g1[k] > g2[k] else n2, v) for k, v in q12data.items()}
+j24a = {'mean': Fraction(945000, 350), 'SD': math.sqrt(Fraction(2607500000, 350) - Fraction(945000, 350) ** 2)}
+j24w = q12write(j24a, {'mean': 3100, 'SD': 325}, 'Village A', 'Village B')
+check('Jun24 Q14(c) E1F E1F: Village A 945000/350 = 2700 < 3100, sigma = root(2607500000/350 - 2700^2) = 400 > 325: "%s",'
+      ' "%s" (the mark scheme: A less on average, A\'s variation higher)' % (j24w.get('mean'), j24w.get('SD')),
+      j24a['mean'] == 2700 and j24a['SD'] == 400 and j24w == {'mean': 'Village B is higher on average', 'SD': 'Village A is more spread'},
+      '-> %r' % j24w)
+j25w = q12write({'mean': 0.41, 'SD': 0.07}, {'mean': 0.36, 'SD': 0.09}, '2000', '2010')
+check('Jun25 Q20(d) E1 E1: 2000 N(0.41, 0.07^2), 2010 N(0.36, 0.09^2): "%s", "%s" (the mark scheme: 2000 greater on average'
+      ' and less varied), with "on average" and "spread" and no "range" or "variety"' % (j25w.get('mean'), j25w.get('SD')),
+      j25w == {'mean': '2000 is higher on average', 'SD': '2010 is more spread'} and not any(b in v for v in j25w.values()
+      for b in ('range', 'variety')), '-> %r' % j25w)
 print('passed %d of %d' % (passed, total))
