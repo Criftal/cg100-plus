@@ -2460,8 +2460,12 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
     if(edit && edit_y) draw_typed(edit, cur_, edit_x, edit_y - extra / 2, 24 + extra);
     /* G1: a probability row lit: how to say the other way, in the question's words (DEL works as on any row) */
     if(!edit && line >= 0 && line < form->nf && form->f[line].range == XF_PROB) {
-        eq_bar(36, 1, 232, 22, OS_WHITE);
-        eq_put(40, 3, OSF_MENU, OS_BLACK, is_gt(line) ? "[OK]: less than" : "[OK]: greater than");
+        /* "exceeds": AQA's word for this side ("the lifetime exceeded by 90%", Nov20 Q17(b)). It runs past
+           the mode words, so the box grows to fit (the status bar is black there) */
+        char const *h = is_gt(line) ? "[OK]: less than" : "[OK]: greater than, exceeds";
+        int w = os_text_width(OSF_MENU, h);
+        eq_bar(36, 1, 43 + w > 232 ? 43 + w : 232, 22, OS_WHITE);
+        eq_put(40, 3, OSF_MENU, OS_BLACK, h);
     }
     /* UX5: a filled field lit: the status bar row says how to make it the unknown */
     else if(!edit && line >= 0 && line < form->nf && (cs[line] || !isnan(cv[line]))) {
@@ -2722,8 +2726,8 @@ static char const *const descs[XF_NFORMS] = {
     /* circular */ "mass|radius of the circle|speed|angular speed|acceleration, towards the centre|resultant force, towards the centre|time for one revolution",
     /* elastic */ "modulus of elasticity|natural length|extension beyond the natural length|tension|elastic potential energy stored|stiffness \xe6\x4a/l",
     /* shm */ "acceleration = -\xe6\x58\xe5\xc2x|period: time for one oscillation|amplitude|displacement from the centre|speed at x|greatest speed, at the centre|greatest acceleration, at the ends",
-    /* normal 1 */ "a value of X|probability that X is less than x ([OK]: greater than)|standardised value of x, (x-\xe6\x4b)/\xe6\x51|mean|standard deviation",
-    /* normal 2 */ "first value of X|probability that X is less than x\xe5\xd1 ([OK]: greater than)|standardised value of x\xe5\xd1|second value of X|probability that X is less than x\xe5\xd2 ([OK]: greater than)|standardised value of x\xe5\xd2|mean|standard deviation",
+    /* normal 1 */ "a value of X|probability that X is less than x ([OK]: greater than, exceeds)|standardised value of x, (x-\xe6\x4b)/\xe6\x51|mean|standard deviation",
+    /* normal 2 */ "first value of X|probability that X is less than x\xe5\xd1 ([OK]: greater than, exceeds)|standardised value of x\xe5\xd1|second value of X|probability that X is less than x\xe5\xd2 ([OK]: greater than, exceeds)|standardised value of x\xe5\xd2|mean|standard deviation",
     /* ap */ "the term after the \xe5\x51, as printed (ALPHA 6 types r); its other letters are unknown constants|the number under the \xe5\x51 (empty: 1)|the number on top of the \xe5\x51|first term|common difference|the term's number (40 for the 40th term)|a number, or like 4u2 (4 \xa9 the 2nd term)|sum of the first n terms, or of the \xe5\x51|how many terms the sum has|first term of a second series (S\xe5\xde = T\xe5\xde)|common difference of the second series",
     /* gp */ "the sum's term in n, as printed after \xe5\x51 (ALPHA 8 types n); fills a and r|where n starts (empty: 1)|first term|common ratio|number of terms|the nth term|sum of the first n terms|sum to infinity; only when r is between -1 and 1",
     /* triangle */ "side opposite angle A|side opposite angle B|side opposite angle C|angle A, in degrees|angle B, in degrees|angle C, in degrees|area of the triangle",
@@ -4393,9 +4397,9 @@ static bool enter(int first)
    Tail row (the value typed stays) */
 static void pick_side(int i)
 {
-    char lt[32], gr[32];
+    char lt[32], gr[40];
     snprintf(lt, sizeof lt, "%s: less than", form->f[i].name);
-    snprintf(gr, sizeof gr, "%s: greater than", form->f[i].name);
+    snprintf(gr, sizeof gr, "%s: greater than, exceeds", form->f[i].name);     /* "exceeds": AQA's word (Nov20 Q17(b)) */
     char *c = strchr(gr, '<');
     if(c) *c = '>';
     bool g = is_gt(i);

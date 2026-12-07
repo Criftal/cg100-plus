@@ -9,6 +9,8 @@ CG100+'s own); the vanilla case sets SIM_VANILLA=1.
 AQA 7357/3 Nov21 Q18(b)(i): "Given that P(Y < 346) = 0.975, show that 346 - mu = 1.96 sigma": Find x, P, mu or sigma
 with mu and sigma both unknown writes that line (x - mu = z sigma) after (x-mu)/sigma = z, both tails and a negative z
 (z from statistics.NormalDist here); never with mu or sigma given, x unknown or two values.
+AQA 7357/3 Nov20 Q17(b): "Determine the lifetime exceeded by 90%" (N(8, 1.5^2)): the "greater than" side also says
+"exceeds" (status bar, list, Input Descriptions), so P(X>x) = 0.9 is picked: x = 6.0777, not 9.9223 (P(X<x) = 0.9).
     python3 tests/normgttest.py [-v]"""
 import math, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -73,6 +75,7 @@ def two_runs(first, second):
 def has(*want): return lambda t: [w for w in want if w not in ' | '.join(t)]
 def lacks(*never): return lambda t: [n + ' (drawn)' for n in never if n in ' | '.join(t)]
 def both(a, b): return lambda t: a(t) + b(t)
+def flat(*want): return lambda t: [w for w in want if w not in ' '.join(t)]      # rows wrapped at spaces, joined again
 def after(a, b): return lambda t: [] if a in t and t[t.index(a) + 1:t.index(a) + 2] == [b] else ['%s, right after %s' % (b, a)]
 
 # Nov21 Q18(b)(i): x 346, P(X<x) 0.975, mu and sigma unknown (the critique's keys, HOME 3 > Normal > TOOLS > Find x, P, mu
@@ -88,6 +91,13 @@ STD336 = '%s = (336-%s)%s(%s)' % (w5(ZN(0.14)), M, DIV, S)
 SHOW336 = '336 - %s = %s%s' % (M, w5(ZN(0.14)), S)                           # 336 - mu = -1.0803 sigma
 NO_SHOW = ' - %s = ' % M                                                     # no "x - mu =" line
 
+# Nov20 Q17(b): X ~ N(8, 1.5^2), "the lifetime exceeded by 90%": P(X>x) = 0.9, so P(X<x) = 0.1 and x = 8 + 1.5 z.
+# The critique's keys from HOME (Distribution > Normal > TOOLS > Find x, P, mu or sigma, the P row, OK, 2)
+ZQ17 = inv(0.1)
+XQ17 = 8 + 1.5 * ZQ17                                                         # 6.0776726517 (P(X<x) = 0.9: 9.9223)
+Q17 = 'HOME 3 DOWN OK TOOLS DOWN OK'
+Q17B = Q17 + ' DOWN OK 2 0 DOT 9 EXE DOWN 8 EXE 1 DOT 5 EXE NEXTTAB'
+
 WORK_Q16B = ['P(X > 6.1) = 0.2, so P(X < 6.1) = 1 - 0.2 = 0.8',
              'Inverse normal: P(Z < z%s) = 0.6, so z%s = %s' % (S1, S1, r5(Z1)),
              'Inverse normal: P(Z < z%s) = 0.8, so z%s = %s' % (S2, S2, r5(Z2)),
@@ -95,8 +105,8 @@ WORK_Q16B = ['P(X > 6.1) = 0.2, so P(X < 6.1) = 1 - 0.2 = 0.8',
              '%s = %s' % (S, r5(SG)), '%s = %s' % (M, r5(MU))]
 CASES = [
     # on the P(X<x2) row: the status bar says how to say "greater than"
-    ('Q16b: hint on the probability row', TO_P2, has('[OK]: greater than', 'P(X<x' + S2)),
-    ('Q16b: OK opens the list', TO_P2 + ' OK', has('P(X<x%s): less than' % S2, 'P(X>x%s): greater than' % S2)),
+    ('Q16b: hint on the probability row', TO_P2, has('[OK]: greater than, exceeds', 'P(X<x' + S2)),
+    ('Q16b: OK opens the list', TO_P2 + ' OK', has('P(X<x%s): less than' % S2, 'P(X>x%s): greater than, exceeds' % S2)),
     ('Q16b: picked, the row reads P(X>x2)', TO_P2 + ' OK DOWN OK', has('P(X>x' + S2, '[OK]: less than')),
     ('Q16b: the other row stays P(X<x1)', TO_P2 + ' OK DOWN OK UP UP UP', has('P(X<x' + S1, 'P(X>x' + S2)),
     # the answer the mark scheme wants: z-values, mu and sigma
@@ -113,9 +123,9 @@ CASES = [
     # "less than" (0.8 typed): the same answers and Working as before, no 1 - p line
     ('less than: z1, z2, mu, sigma', LESS, has(*RESULT)),
     ('less than: Working as before', LESS + ' FORMAT', both(has(*WORK_Q16B[1:]), lacks('P(X >'))),
-    ('less than: hint and row unchanged', TO_P2 + ' 0 DOT 8 EXE UP', has('P(X<x' + S2, '0.8', '[OK]: greater than')),
+    ('less than: hint and row unchanged', TO_P2 + ' 0 DOT 8 EXE UP', has('P(X<x' + S2, '0.8', '[OK]: greater than, exceeds')),
     # back to "less than" from the list
-    ('back to less than', TO_P2 + ' OK 2 OK 1', both(has('P(X<x' + S2, '[OK]: greater than'), lacks('P(X>x' + S2))),
+    ('back to less than', TO_P2 + ' OK 2 OK 1', both(has('P(X<x' + S2, '[OK]: greater than, exceeds'), lacks('P(X>x' + S2))),
     # both statements "greater than"
     ('both greater than: mu, sigma', NS + ' 5 0 EXE OK 2 0 DOT 2 EXE DOWN 4 0 EXE OK 2 0 DOT 9 EXE NEXTTAB',
      has(r10(B1), r10(B2), r10(BMU), r10(BSG))),
@@ -150,6 +160,23 @@ CASES = [
      both(has('x = ?', '%s = ?' % M), lacks(NO_SHOW))),
     ('Q18b(ii) two values: Working as before', 'HOME 3 DOWN OK TOOLS DOWN DOWN OK 3 4 6 EXE 0 DOT 9 7 5 EXE DOWN 3 3 6 EXE 0 DOT 1 4 EXE NEXTTAB FORMAT',
      both(has('346 = %s + %s%s' % (M, w5(ZN(0.975)), S), '336 = %s + (%s)%s' % (M, w5(ZN(0.14)), S)), lacks(NO_SHOW))),
+    # Nov20 Q17(b) from HOME: the P row's status bar and list say "exceeds" (the question's word), the answer and Working
+    ('Nov20 Q17b: hint on P(X<x) says exceeds', Q17 + ' DOWN', has('P(X<x)', '[OK]: greater than, exceeds')),
+    ('Nov20 Q17b: OK lists greater than, exceeds', Q17 + ' DOWN OK', has('P(X<x): less than', 'P(X>x): greater than, exceeds')),
+    ('Nov20 Q17b: picked, the row reads P(X>x)', Q17 + ' DOWN OK 2', both(has('P(X>x)', '[OK]: less than'), lacks('exceeds'))),
+    ('Nov20 Q17b: x and z', Q17B, both(has('x', r10(XQ17), 'z', r10(ZQ17)), lacks(r10(8 - 1.5 * ZQ17)))),
+    ('Nov20 Q17b: Working, 1 - 0.9 and x', Q17B + ' FORMAT',
+     has('P(X>x)=0.9, %s=8, %s=1.5' % (M, S), 'P(X > x) = 0.9, so P(X < x) = 1 - 0.9 = 0.1',
+         'Inverse normal: P(Z < z) = 0.1, so z = %s' % w5(ZQ17), '%s = (x-8)%s(1.5)' % (w5(ZQ17), DIV), 'x = %s' % r5(XQ17))),
+    # Input Descriptions say it too (either form; both rows of the two-value form, the second scrolled to)
+    ('Input Descriptions: greater than, exceeds', Q17 + ' TOOLS OK',
+     flat('P(X<x): probability that X is less than x ([OK]: greater than, exceeds)')),
+    ('Input Descriptions, two values: second row, scrolled', NS + ' TOOLS OK' + ' DOWN' * 8,
+     flat('P(X<x%s): probability that X is less than x%s ([OK]: greater than, exceeds)' % (S2, S2))),
+    ('Input Descriptions, two values: first row', NS + ' TOOLS OK',
+     flat('P(X<x%s): probability that X is less than x%s ([OK]: greater than, exceeds)' % (S1, S1))),
+    # + off: Casio's own Normal Input Descriptions don't change
+    ('vanilla: Casio Normal Input Descriptions', 'HOME RIGHT RIGHT OK DOWN OK TOOLS OK', both(has('OK'), lacks('exceeds'))),
     # + off: Distribution's Normal Tools has Casio's item only
     ('vanilla: no Find mu and sigma', 'HOME RIGHT RIGHT OK DOWN OK TOOLS', both(has('Input Descriptions'), lacks('Find'))),
 ]
