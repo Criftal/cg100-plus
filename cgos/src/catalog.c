@@ -958,15 +958,16 @@ static cat_screen_t const screens[] = {
        what the IQR is (b - a = 1.62). "Results" moves up a line to make room */
     { "Mean, SD, quartiles  1-Variable", "standard deviation variances median interquartile iqr outliers", SC_TOPIC, 0, 0,
       "Statistics: data in List 1, Results:", "TOOLS > Comment;  IQR = Q3 - Q1" },
+    /* Jun22 Q11: N(14, 0.35) gives the variance second, so the SD is root 0.35, not 0.35. No room left for
+       "Distribution > Normal": the label names the app. Above the sums row: STANDARD, DEVIATION (the question's
+       only words) list both, and equal scores keep this order, so DOWN EXE opens this row, not the sums */
+    { "Normal  Distribution", "normally distributed distribution standard deviation", SC_TOPIC, 0, 0,
+      "N(\xe6\x4b, \xe6\x51\xe5\xc2): \xe6\x4b = mean, \xe6\x51\xe5\xc2 = variance,", "\xe6\x51 = standard deviation = \x86(2nd)" },
     /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one.
        Jun24 Q14(b): sigma, divide by n, as both mark schemes do (400 only; Jun22's 0.265 is root(2.81/40), /39 allowed).
        No "unbiased" key: that is Sxx/(n-1), and no room is left to say so */
     { "Mean, SD from sums", "estimates summarised summary sums sxx standard deviation", SC_TOPIC, 0, 0,
       "\xc2 = \xe5\x51x \xb9 n,  \xe6\x51 = \x86(Sxx \xb9 n)", "Sxx = \xe5\x51(x-\xc2)\xe5\xc2 or \xe5\x51x\xe5\xc2 - (\xe5\x51x)\xe5\xc2 \xb9 n" },
-    /* Jun22 Q11: N(14, 0.35) gives the variance second, so the SD is root 0.35, not 0.35. No room left for
-       "Distribution > Normal": the label names the app */
-    { "Normal  Distribution", "normally distributed distribution standard deviation", SC_TOPIC, 0, 0,
-      "N(\xe6\x4b, \xe6\x51\xe5\xc2): \xe6\x4b = mean, \xe6\x51\xe5\xc2 = variance,", "\xe6\x51 = standard deviation = \x86(2nd)" },
     /* Jun19 Q17(c): "no more than 3 in a batch of 13" never names the binomial. Its count words find the row, and
        line 1 says when it applies (x and n as the form and Conditions name them). The words are only inside a key
        word, glued to "binomial" (its prefixes already find the label): as words of their own they would push Paper
