@@ -101,7 +101,7 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    BINOMIAL keeps it second; EXE (and BINOMIAL DOWN EXE), also from HOME; + off: no row. From HOME: (b)(ii)'s p from
    Normal (X<=) 35 with (a)'s mu and sigma (python from P(X < 30) = 0.1, P(X > 32.5) = 0.8), then line 1's "x out of n" with
    3 out of 13 on Binomial's x and Numtrial (default tail X<=) gives P(X<=3) = 0.2938686736 as python's math.comb, the
-   mark scheme's 0.294; line 2's TOOLS > Conditions then shows X~B(13, p) and n=13 (the M1's model).
+   mark scheme's 0.294; line 1's TOOLS > Conditions then shows X~B(13, p) and n=13 (the M1's model).
 23. Jun19 Q13(c)(i) (30 attempts a day, P(fall) = 0.2, B(30, 0.2); P(at least 5 falls on each of 5 days)): EACH, EAC list
    the Independent events row first (No Match before); "each" is only inside a key word, so EA keeps parea() first and
    linmodel() on page 1, E keeps expand() first; INDEPENDE, BOTH, EVENT as before, ATLEAST keeps #46's row alone, EVERY
@@ -138,6 +138,15 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    FORMAT gives the 1/3 the mark scheme needs); (c) 0.3 x 0.6 = 0.18 not= 0.1, not independent, as the mark scheme, python
    (the only P(A) whose Venn regions leave 0.2 outside) and counting 10 outcomes; line 1 with P(A and B) = 0 is Mutually
    exclusive's rule.
+28. Nov21 Q11 (X ~ B(n, p), mean 225, variance 144; circle p: 0.36, 0.6, 0.64, 0.8), with Jun24 Q15(a)(b) and Jun19 Q13(a)
+   (the mean and variance of a binomial given only as B(n, p)): from HOME, MEAN lists the Binomial row third (1-Variable and
+   Jun24 Q14(b)'s sums row keep first and second), VARIANCE second (1-Variable first: Jun25 Q17(b)), VARI.. and VARIANCES too;
+   ME, MEA, VAR never list it, B keeps it fourth; DOWN to it by its text, EXE: "x out of n. Its TOOLS > Conditions:" / "mean,
+   variance, assumptions"; + off: no row. Then what the lines say, from HOME: Distribution, Binomial, TOOLS, Conditions with
+   the form's defaults: lines 7 and 8 (np, np(1-p)) and under them "So 1-p=variance/mean, p=1-variance/mean"; the line with the
+   question's 225 and 144 gives 1-p = 16/25 (0.64, the printed wrong choice) and p = 9/25 = 0.36, the mark scheme's B1, the
+   only choice (python) with a whole n and np(1-p) = 144; the form with n = 225/0.36 = 625 and 0.36 shows mean 225 and
+   variance 144.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -241,8 +250,10 @@ CPDF, MACL = 'cpdf()  Continuous pdf E, Var', 'Maclaurin  Expansions'
 # Jun25 Q17(b): the 1-Variable row's lines, the route to its Comment (sigma^2 and s^2 there); Jun25 Q18(a), written from the
 # mark scheme (b - a): the interquartile range of quartiles given without data
 ONEVAR2, ONEVAR3 = 'Statistics: data in List 1, Results:', 'TOOLS > Comment;  IQR = Q3 - Q1'
-# Jun19 Q17(c): the Binomial row says when it applies ("no more than 3 brownies in a batch of 13": 3 out of 13) and where
-BINOM2, BINOM3 = 'x out of n: Distribution > Binomial', 'Assumptions: TOOLS > Conditions'
+# Jun19 Q17(c): the Binomial row says when it applies ("no more than 3 brownies in a batch of 13": 3 out of 13); its label
+# names the app. Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): the mean and the variance (np, np(1-p)) are at TOOLS > Conditions,
+# with the assumptions (Jun22 Q14(a), Jun23 Q12(a): ASSUMPTION)
+BINOM2, BINOM3 = 'x out of n. Its TOOLS > Conditions:', 'mean, variance, assumptions'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -325,9 +336,11 @@ LIST = [
     # Jun25 Q17(b): the question's word, its prefixes and plural list 1-Variable first; dtable() (a distribution's table) and
     # cpdf() one row down. VAR..VARIA already had the row first by its label, and keep their page; VARIABLE and VARIED
     # (Paper 1/2's words) too, VARIED (Compare two groups first, above) without the row
-    ('VARIANCE', ONEVAR, 'first'), ('VARIANCE', DTABLE, 'listed'), ('VARIANCE', CPDF, 'listed'), ('VARIAN', ONEVAR, 'first'),   # crif1: Casio's Variance() and Population Variance sit second and third on our main
+    # Nov21 Q11: the Binomial row second (its key "variance"), above Casio's Variance() and Population Variance (equal scores:
+    # the screens first), so cpdf() (not AQA 7357) leaves the real OS's page 1; dtable() stays
+    ('VARIANCE', ONEVAR, 'first'), ('VARIANCE', DTABLE, 'listed'), ('VARIANCE', BINOM, 'second'), ('VARIAN', ONEVAR, 'first'),   # crif1: Casio's Variance() and Population Variance sit second and third on our main
     ('VARIAN', DTABLE, 'listed'), ('VARIANC', ONEVAR, 'first'), ('VARIANCES', ONEVAR, 'first'),   # crif1: as VARIANCE
-    ('VAR', ONEVAR, 'listed'), ('VAR', 'Variance()  Unbiased Variance', 'first'), ('VAR', FREQT, 'listed'), ('VARI', CMP, 'second'), ('VARIA', FREQT, 'listed'),   # crif1: VAR lists Casio's Variance() first on our main
+    ('VAR', ONEVAR, 'listed'), ('VAR', 'Variance()  Unbiased Variance', 'first'), ('VAR', FREQT, 'listed'), ('VARI', CMP, 'third'), ('VARIA', FREQT, 'listed'),   # crif1: VAR lists Casio's Variance() first on our main
     ('VARIABLE', ONEVAR, 'first'), ('VARIABLE', FREQT, 'second'), ('VARIED', ONEVAR, 'not listed'),
     # Jun25 Q13: the question's word lists the Correlation row (CORRELATION, PMCC above); "scatter" is only inside a key word,
     # so SC, SCA keep vangle() first. The other words of the question (Paper 1/2 routes) never list it, and keep their command
@@ -361,6 +374,13 @@ LIST = [
     ('AD', ORR, 'not listed'), ('TWO', CMP, 'first'), ('TWO', ORR, 'not listed'), ('AND', ORR, 'not listed'), ('NOT', ORR, 'not listed'),
     ('MUTUALLY', ORR, 'not listed'), ('GIVEN', ORR, 'not listed'), ('VENN', ORR, 'not listed'), ('PROBABILIT', ORR, 'not listed'),
     ('INDEPENDE', ORR, 'not listed'),
+    # Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): "X ~ B(n, p)" and its mean and variance list the Binomial row: MEAN third
+    # (1-Variable and Jun24 Q14(b)'s sums row first and second: checked above), the other VARIANCE words second (VARIANCE
+    # above). rmsval() (not AQA 7357) leaves MEAN's page. ME, MEA, VAR never list it (a key word is whole, or 4 letters of
+    # its start); B keeps it fourth (after Binomial Expansions and the two integration forms)
+    ('MEAN', BINOM, 'third'), ('VARIAN', BINOM, 'second'), ('VARIANC', BINOM, 'second'), ('VARIANCES', BINOM, 'second'),
+    ('VARI', BINOM, 'second'), ('ME', BINOM, 'not listed'), ('MEA', BINOM, 'not listed'), ('VAR', BINOM, 'not listed'),
+    ('B', BINOM, 'fourth'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
@@ -402,7 +422,7 @@ ROUTES = [
     ('1-Variable: data in List 1, Results tab, TOOLS > Comment', 'HOME 4 1 EXE 2 EXE 7 EXE NEXTTAB NEXTTAB TOOLS OK',
      ['Describe']),
     ('Normal: the label\'s Distribution (HOME 3) > Normal, its mu and sigma rows', 'HOME 3 DOWN OK', ['Normal', MU, SG]),
-    ('Binomial: Distribution > Binomial > TOOLS > Conditions', 'HOME 3 OK TOOLS', ['Conditions']),
+    ('Binomial: the label\'s Distribution (HOME 3) > Binomial > TOOLS > Conditions', 'HOME 3 OK TOOLS', ['Conditions']),
     ('Sampling: Statistics, List Editor, TOOLS, the last row', 'HOME 4 TOOLS UP', ['Sampling']),
 ]
 
@@ -501,7 +521,7 @@ with ThreadPoolExecutor(16) as ex:
     # Jun19 Q17(c): the novice's keys, HOME CATALOG NOMORETHAN ("no more than 3") and BATCH ("batches of 13") EXE; BINOMIAL
     # DOWN EXE (the row second). Then from HOME what the lines say: (b)(ii)'s p from Normal (HOME 3 > Normal), (X<=) 35, with
     # (a)'s mu and sigma typed as that form shows them (10 figures); Distribution > Binomial (HOME 3, the first row) with
-    # line 1's x out of n and that p; its result; line 2's TOOLS > Conditions
+    # line 1's x out of n and that p; its result; line 1's TOOLS > Conditions
     nmt_home, batch_home = (said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE')) for w in ('NOMORETHAN', 'BATCH'))
     binom_down = said(run(SEARCH('BINOMIAL') + ' DOWN EXE'))
     off17 = said(run(SEARCH('NOMORETHAN') + ' EXE', True))
@@ -513,7 +533,7 @@ with ThreadPoolExecutor(16) as ex:
     bw_flat = lambda d: [''.join(t for x, yy, t in sorted(d) if yy == y) for y in sorted({y for x, y, t in d})]
     bw_qb = bw_flat(run('HOME 3 DOWN OK DOWN DOWN DOWN 3 5 EXE %s EXE %s EXE NEXTTAB' % (bw_keys('%.10g' % bw_mu), bw_keys('%.10g' % bw_sg))))
     bw_p = next((m.group(1) for m in (re.fullmatch(r'P\(X\x1035\)=(0\.\d+)', l) for l in bw_qb) if m), '')
-    bw_m = next((m for m in (re.fullmatch(r'(\w) out of (\w): Distribution > Binomial', l) for l in nmt_home) if m), None)
+    bw_m = next((m for m in (re.match(r'(\w) out of (\w)\. ', l) for l in nmt_home) if m), None)
     # the question's numbers on the line's letters: no more than 3 brownies (x) out of a batch of 13 (n)
     bw_fill = {'x': '3', 'n': '13'} if bw_m and bw_m.groups() == ('x', 'n') else {}
     bw_form = said(run('HOME 3 OK'))
@@ -586,6 +606,20 @@ with ThreadPoolExecutor(16) as ex:
     q14_union = said(run('HOME CATALOG ' + UNS + to_orr(q14_un) + ' EXE'))
     off22 = said(run(SEARCH('NEITHER') + ' EXE', True))
     q14_eqmenu = [t for x, y, t in sorted(run('HOME 2'), key=lambda r: r[1]) if x == 18 and y >= 60]
+    # Nov21 Q11: the novice's keys, HOME CATALOG MEAN and VARIANCE (the question's only words), DOWN to the Binomial row by its
+    # text (the question's B), EXE. Then what line 1 says, from HOME: Distribution (HOME 3), Binomial (its first row), TOOLS,
+    # Conditions by its text, OK, PGDOWN to the numbers; with the form's defaults (n and p are what the question asks for),
+    # and with n = 625, p = 0.36 typed (the answer checked on the screen)
+    to_bin = lambda r: ' DOWN' * (r.index(BINOM) if BINOM in r else 0)
+    q11_mr, q11_vr = rows(run('HOME CATALOG ' + MN)), rows(run('HOME CATALOG ' + VR))
+    q11_mean, q11_var = said(run('HOME CATALOG ' + MN + to_bin(q11_mr) + ' EXE')), said(run('HOME CATALOG ' + VR + to_bin(q11_vr) + ' EXE'))
+    off23 = said(run(SEARCH('VARIANCE') + ' DOWN EXE', True))
+    q11_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]
+    q11_tools = [t for x, y, t in sorted(run('HOME 3 OK TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
+    Q11C = 'HOME 3' + ' DOWN' * (q11_dist.index('Binomial') if 'Binomial' in q11_dist else 0) + ' OK%s TOOLS' \
+           + ' DOWN' * (q11_tools.index('Conditions') if 'Conditions' in q11_tools else 0) + ' OK PGDOWN'
+    q11_cond = bw_flat(run(Q11C % ''))
+    q11_chk = bw_flat(run(Q11C % ' DOWN DOWN DOWN 6 2 5 EXE 0 DOT 3 6 EXE'))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -1245,8 +1279,8 @@ check('Jun25 Q16(c) E1: "%s": the bars\' widths %s are not all equal (the mark s
 # 18. Jun25 Q17: "In a random sample of eight Wednesdays, the number of students who attended is 2 4 3 1 4 5 2 3".
 # (a) the mean, (b) "Find the variance of these eight values": B1 1.5, accept AWRT 1.7; (c) R1 needs (b)'s variance. Written
 # by hand from the paper and the mark scheme; the values from python's statistics module, not from the screens
-check('Jun25 Q17(b) the novice\'s keys: HOME CATALOG VARIANCE lists the 1-Variable row first (dtable(), cpdf() after it), EXE:'
-      ' its label and both lines', var_rows[0] == ONEVAR and DTABLE in var_rows and CPDF in var_rows and all(l in var_home for l in (ONEVAR, ONEVAR2, ONEVAR3)),   # crif1: Casio's Variance() rows sit between
+check('Jun25 Q17(b) the novice\'s keys: HOME CATALOG VARIANCE lists the 1-Variable row first (the Binomial row, dtable() after it), EXE:'
+      ' its label and both lines', var_rows[0] == ONEVAR and DTABLE in var_rows and BINOM in var_rows and all(l in var_home for l in (ONEVAR, ONEVAR2, ONEVAR3)),   # crif1: Casio's Variance() rows sit between; Nov21 Q11: cpdf() to page 2 on the real OS
       '-> %r %r' % (var_rows, var_home))
 check('+ off: VARIANCE EXE draws no row or line', not any(n in t for t in off14 for n in (ONEVAR, ONEVAR2, ONEVAR3, 'Search')),
       '-> %r' % off14)
@@ -1435,7 +1469,7 @@ bw_ppy = statistics.NormalDist(float('%.10g' % bw_mu), float('%.10g' % bw_sg)).c
 check('Jun19 Q17(b)(ii) from HOME: Normal (X<=) 35 with (a)\'s mu = %.10g, sigma = %.10g gives P(X<=35) = %s (python NormalDist:'
       ' %.10f; the mark scheme\'s FT range for (c) is p in (0.31, 0.37))' % (bw_mu, bw_sg, bw_p, bw_ppy),
       bw_p == '%.10f' % bw_ppy and 0.31 < bw_ppy < 0.37, '-> %r' % bw_qb)
-check('Jun19 Q17(c) line 1\'s "x out of n" takes the question\'s 3 out of a batch of 13 to Distribution > Binomial (HOME 3, the'
+check('Jun19 Q17(c) line 1\'s "x out of n" takes the question\'s 3 out of a batch of 13 to the label\'s Binomial (HOME 3, the'
       ' first row): fields x and Numtrial, default tail (X<=), as "no more than 3" is', bw_fill == {'x': '3', 'n': '13'}
       and all(l in bw_form for l in ('Binomial', 'x', 'Numtrial', 'p', '(X\x10)')), '-> %r %r' % (bw_m and bw_m.groups(), bw_form))
 bw_bcdf = lambda n, p, k: sum(math.comb(n, i) * p**i * (1 - p)**(n - i) for i in range(k + 1))
@@ -1444,7 +1478,7 @@ bw_w = bw_bcdf(13, Fraction(bw_p), 3) if bw_p else None
 check('Jun19 Q17(c) M1 A1 from HOME: x=3, Numtrial=13, p=%s gives P(X<=3)=%s (python math.comb with that p: %.10f; with the full'
       ' p %.10f; the mark scheme\'s 0.294, FT [0.23, 0.39])' % (bw_p, bw_v, bw_w or 0, bw_bcdf(13, statistics.NormalDist(bw_mu, bw_sg).cdf(35), 3)),
       bw_w is not None and bw_v == '%.10f' % bw_w and 0.23 <= bw_w <= 0.39 and round(float(bw_w), 3) == 0.294, '-> %r' % bw_res)
-check('Jun19 Q17(c) line 2\'s TOOLS > Conditions: X~B(13, %s) and "1. A fixed number of trials, n=13": the M1\'s model, the'
+check('Jun19 Q17(c) line 1\'s TOOLS > Conditions: X~B(13, %s) and "1. A fixed number of trials, n=13": the M1\'s model, the'
       ' line\'s n is the form\'s Numtrial' % bw_p, bw_p and 'X~B(13, %s)' % bw_p in bw_cond and '1. A fixed number of trials, n=13' in bw_cond,
       '-> %r' % bw_cond)
 # 23. Jun19 Q13: Patrick has 30 attempts at a trick each day, P(falls off) = 0.2 each time, B(30, 0.2). "(c) Patrick has 30
@@ -1683,4 +1717,35 @@ q14_me = next((l.split(' = ', 1)[1] for l in mutex_home if l.startswith('P(A or 
 check('Nov21 Q14 line 1 with P(A and B) = 0 gives Mutually exclusive\'s "P(A or B) = %s" (at P(A), P(B) = 0.2, 0.5 and 0.31, 0.6)' % q14_me,
       q14_me and all(val(q14_l2[1], {'P(A and B)': F(0), 'P(A)': a, 'P(B)': b}) == val(q14_me, {'P(A)': a, 'P(B)': b})
                      for a, b in ((F('0.2'), F('0.5')), (F('0.31'), F('0.6')))), '-> %r %r' % (q14_l2, q14_me))
+# 28. Nov21 Q11: "X ~ B(n, p). The mean value of X is 225. The variance of X is 144. Find p. Circle your answer: 0.36, 0.6, 0.64,
+# 0.8": B1 0.36 (np = 225, np(1 - p) = 144). Jun24 Q15 (X ~ B(48, 0.175): (a) the mean, (b) show that the variance is 6.93) and
+# Jun19 Q13(a) (B(30, 0.2): the mean, the variance) take the same route. Written by hand from the papers and mark schemes
+check('Nov21 Q11 the novice\'s keys: HOME CATALOG MEAN lists 1-Variable, the sums row (Jun24 Q14(b)), then the Binomial row; VARIANCE'
+      ' 1-Variable (Jun25 Q17(b)), then the row; DOWN to it, EXE: "%s / %s / %s"' % (BINOM, BINOM2, BINOM3),
+      q11_mr[:3] == [ONEVAR, SUMS, BINOM] and q11_vr[:2] == [ONEVAR, BINOM]
+      and all(l in d for d in (q11_mean, q11_var) for l in (BINOM, BINOM2, BINOM3)), '-> %r %r %r %r' % (q11_mr, q11_vr, q11_mean, q11_var))
+check('+ off: VARIANCE DOWN EXE draws no row or line', not any(n in t for t in off23 for n in (BINOM, BINOM2, BINOM3, 'Search')), '-> %r' % off23)
+# the route the lines name, from HOME: the label's app, its Binomial row, TOOLS, then line 1's Conditions; the line under 8
+q11_at = next((i for i, l in enumerate(q11_cond) if l.startswith('8. Variance np(1-p)=')), -1)
+q11_line = q11_cond[q11_at + 1].strip() if 0 <= q11_at < len(q11_cond) - 1 else ''
+check('Nov21 Q11 line 1\'s route from HOME: Distribution, Binomial (row %d), TOOLS, Conditions (row %d), PGDOWN: "7. Mean np=" and'
+      ' "8. Variance np(1-p)=", then "%s"' % (q11_dist.index('Binomial') + 1 if 'Binomial' in q11_dist else 0,
+      q11_tools.index('Conditions') + 1 if 'Conditions' in q11_tools else 0, q11_line),
+      any(l.startswith('7. Mean np=') for l in q11_cond) and q11_at >= 0 and q11_line.startswith('So 1-p=variance%smean' % DIV),
+      '-> %r' % q11_cond)
+# the line with the question's numbers put in for its words: 1-p first (0.64 is the printed wrong choice), then p
+q11_sub = lambda e: Fraction(eval(e.replace('variance', 'Fraction(144)').replace('mean', 'Fraction(225)').replace(DIV, '/'), {'Fraction': Fraction}))
+q11_parts = dict(p.split('=', 1) for p in q11_line.removeprefix('So ').split(', ')) if q11_line.count('=') == 2 else {}
+q11_q, q11_p = (q11_sub(q11_parts[k]) if k in q11_parts else None for k in ('1-p', 'p'))
+# python, from the stem alone: the printed choices whose n = 225/p is whole and gives np(1-p) = 144
+q11_ok = [c for c in ('0.36', '0.6', '0.64', '0.8') if (225 / Fraction(c)).denominator == 1 and 225 * (1 - Fraction(c)) == 144]
+check('Nov21 Q11 B1: the line with mean 225, variance 144: 1-p = 144 %s 225 = %s (0.64, the trap), p = 1 - 144 %s 225 = %s = 0.36,'
+      ' the mark scheme\'s answer and the only choice (python) with a whole n and np(1-p) = 144' % (DIV, q11_q, DIV, q11_p),
+      q11_q == Fraction(16, 25) and q11_p == Fraction(9, 25) and q11_ok == ['0.36'] and float(q11_p) == 0.36, '-> %r %r' % (q11_parts, q11_ok))
+# the answer back on the screen: n = 225 / 0.36 = 625 and 0.36 typed on the form give the question's mean and variance
+q11_n = 225 / Fraction('0.36')
+check('Nov21 Q11 checked from HOME: n = 225 / 0.36 = %s, p = 0.36 on the form: "7. Mean np=625%s0.36=225", "8. Variance'
+      ' np(1-p)=625%s0.36%s0.64=144" (python: %s, %s)' % (q11_n, TIMES, TIMES, TIMES, q11_n * Fraction('0.36'), q11_n * Fraction('0.36') * Fraction('0.64')),
+      q11_n == 625 and '7. Mean np=625%s0.36=225' % TIMES in q11_chk and '8. Variance np(1-p)=625%s0.36%s0.64=144' % (TIMES, TIMES) in q11_chk
+      and q11_n * Fraction('0.36') == 225 and q11_n * Fraction('0.36') * Fraction('0.64') == 144, '-> %r' % q11_chk)
 print('passed %d of %d' % (passed, total))

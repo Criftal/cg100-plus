@@ -972,9 +972,14 @@ static cat_screen_t const screens[] = {
        line 1 says when it applies (x and n as the form and Conditions name them). The words are only inside a key
        word, glued to "binomial" (its prefixes already find the label): as words of their own they would push Paper
        1/2 commands off N, NO, AT, BA. No atleast (#46's row), independent, number, probability, sample. No room for
-       "no more than a: X<=a" or a "How many of n" line beside the location and the Conditions route */
-    { "Binomial  Distribution", "assumption binomialnomorethanatmost binomialbatches distribution", SC_TOPIC, 0, 0,
-      "x out of n: Distribution > Binomial", "Assumptions: TOOLS > Conditions" },
+       "no more than a: X<=a" or a "How many of n" line beside the location and the Conditions route.
+       Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): "X ~ B(n, p)" and its mean and variance, no other word. MEAN lists the
+       row after 1-Variable and the sums row, VARIANCE after 1-Variable (equal scores keep this order); rmsval() leaves
+       MEAN's page, and on the real OS cpdf() VARIANCE's (neither is AQA 7357). Conditions has both, and the way back to
+       p. "Mean, variance, assumptions: TOOLS > Conditions" is too wide for one line, so the label names the app, as
+       the Normal row's does */
+    { "Binomial  Distribution", "assumption binomialnomorethanatmost binomialbatches distribution mean variance", SC_TOPIC, 0, 0,
+      "x out of n. Its TOOLS > Conditions:", "mean, variance, assumptions" },
     { "Sampling methods", "sample quota stratified systematic opportunity cluster", SC_TOPIC, 0, 0,
       "Statistics, List Editor: TOOLS >", "Sampling (the last row)" },
     /* facts with no screen that shows them without data (Jun23 Q10, Q11). Jun25 Q13: which scatter diagram has
