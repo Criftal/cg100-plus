@@ -3227,6 +3227,11 @@ static void normal_work(int f)
         nw_f(Z[0], zfound); nw_s(" = \x01"); nw_f(X[0], !given(X[0])); nw_s(" - "); nw_f(M, !given(M));
         nw_s("\x02"); nw_f(SG, !given(SG)); nw_s("\x03");
         nw_line("");
+        /* both unknown: times sigma, the "show that" line 346 - mu = 1.96 sigma (Nov21 Q18(b)(i) R1) */
+        if(given(X[0]) && !given(M) && !given(SG) && !zfound) {
+            nw_f(X[0], false); nw_s(" - "); nw_s(form->f[M].name); nw_s(" = "); nw_f(Z[0], false); nw_s(form->f[SG].name);
+            nw_line("");
+        }
         for(int i = 0; i < form->nf; i++)
             if(!given(i) && i != P[0] && (i != Z[0] || zfound)) { nw_s(form->f[i].name); nw_s(" = "); nw_v(nw_val(i)); nw_line(""); }
         if(!given(P[0])) {
