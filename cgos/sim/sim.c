@@ -382,9 +382,35 @@ static void sim_pass(long ms)
     }
     sim_now += ms;
 }
+/* EZ2: a key held down, written "NAME:ms" (RIGHT:1500 is RIGHT held 1.5 s): the press,
+   then, for the cursor keys only (lib/keys.c's key_repeats), a repeat at
+   KEY_REPEAT_FIRST_MS and every KEY_REPEAT_NEXT_MS after while it is held, the clock
+   (cg_ms) moving with them; key_held_ms() says how long it has been held at each
+   repeat. When it is let go, the next key_wait_timeout(ms) times out once (nothing
+   is pressed), as on the calculator, then the script goes on. "RIGHT:1500+" at the end of a
+   script: still held there, the picture is the last repeat's. */
+static int hold_code = -1, held_ms;
+static bool hold_on;            /* "RIGHT:600+": still held when the script ends (the last quick frame is the picture) */
+static uint32_t hold_t0, hold_end, hold_next;
+int key_held_ms(void) { return held_ms; }
+static bool sim_repeats(int k) { return k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT; }
 /* ARR1: the key "BLINK" is the cursor's blink timer firing (its off phase) instead of a key */
 int key_wait_timeout(int ms)
 {
+    if(hold_code >= 0) {
+        /* held: the next repeat if it comes within ms, else nothing; let go: one time-out */
+        bool more = sim_repeats(hold_code) && hold_next <= hold_end;
+        uint32_t due = more ? hold_next : hold_end;
+        if(due > sim_now + (uint32_t)(ms > 0 ? ms : 0)) { sim_now += ms > 0 ? ms : 0; return -1; }
+        if(!more && hold_on && ki >= nkeys) dump();
+        if(!more) {
+            sim_now = hold_end;
+            hold_code = -1;
+            held_ms = 0;
+            if(textlog) fprintf(stderr, "KEY (let go)\n");
+            return -1;
+        }
+    }
     if(!pause_left && ki < nkeys && !strcmp(keys[ki], "BLINK")) { ki++; return -1; }
     if(!pause_left && ki < nkeys && !strncmp(keys[ki], "PAUSE=", 6)) {
         if(textlog) fprintf(stderr, "KEY %s\n", keys[ki]);
@@ -450,6 +476,20 @@ void os_hw_off(void)
 static int sim_key(void)
 {
     cost_report();
+    if(hold_code >= 0) {
+        if(sim_repeats(hold_code) && hold_next <= hold_end) {
+            sim_now = hold_next;
+            held_ms = (int)(hold_next - hold_t0);
+            hold_next += KEY_REPEAT_NEXT_MS;
+            if(textlog) fprintf(stderr, "KEY (repeat %d ms)\n", held_ms);
+            m2_blink_key();
+            return hold_code;
+        }
+        if(sim_now < hold_end) sim_now = hold_end;
+        if(hold_on && ki >= nkeys) dump();
+        hold_code = -1;
+    }
+    held_ms = 0;
     while(ki < nkeys) {
         char const *k = keys[ki++];
         if(!strncmp(k, "wait=", 5)) continue;
@@ -463,8 +503,20 @@ static int sim_key(void)
             continue;
         }
         if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
+        char const *colon = strchr(k, ':');
+        int nlen = colon ? (int)(colon - k) : (int)strlen(k);
         for(unsigned i = 0; i < sizeof names / sizeof *names; i++)
-            if(!strcmp(k, names[i].name)) { m2_blink_key(); return names[i].code; }
+            if((int)strlen(names[i].name) == nlen && !strncmp(k, names[i].name, nlen)) {
+                m2_blink_key();
+                if(colon) {             /* EZ2: held */
+                    hold_code = names[i].code;
+                    hold_t0 = sim_now;
+                    hold_end = sim_now + (uint32_t)atol(colon + 1);
+                    hold_next = sim_now + KEY_REPEAT_FIRST_MS;
+                    hold_on = colon[strlen(colon) - 1] == '+';
+                }
+                return names[i].code;
+            }
         fprintf(stderr, "unknown key %s\n", k);
         exit(2);
     }

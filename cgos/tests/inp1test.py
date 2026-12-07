@@ -69,7 +69,7 @@ def keys_layer():
     codes = dict(kv.split('=') for kv in lines[0].split()[1:])
     times = dict(kv.split('=') for kv in lines[1].split()[1:])
     first, nxt = int(times['first']), int(times['next'])
-    check((first, nxt) == (500, 125), 'repeat delay and rate are 500 / 125 ms: %s' % times)
+    check((first, nxt) == (500, 50), "repeat delay and rate are OS 02.20's 500 / 50 ms (EZ2): %s" % times)
     ev = {}
     for l in lines[2:]:
         p = l.split()
@@ -83,8 +83,10 @@ def keys_layer():
     check(len(t) >= 12 and all(c == K['RIGHT'] for c in keys_of('holdRIGHT')), 'RIGHT held 2 s repeats (%d)' % len(t))
     check(len(t) > 1 and abs(t[1] - t[0] - first) <= 10, 'the first repeat comes %d ms after the press' % (t[1] - t[0] if len(t) > 1 else -1))
     gaps = [b - a for a, b in zip(t[1:], t[2:])]
-    check(gaps and all(abs(g - nxt) <= 10 for g in gaps), 'then one every %d ms: %s' % (nxt, sorted(set(gaps))))
-    check(len(ev['holdDEL']) >= 4 and set(keys_of('holdDEL')) == {K['DEL']}, 'DEL held 1 s repeats: %s' % ev['holdDEL'])
+    # EZ2: the scan is a 16 ms tick, so each gap is within a tick of 50 ms and they average 50 ms
+    check(gaps and all(abs(g - nxt) <= 16 for g in gaps) and abs(sum(gaps) / len(gaps) - nxt) <= 2,
+          'then one every %d ms on average, each within a 16 ms tick: %s, mean %.1f' % (nxt, sorted(set(gaps)), sum(gaps) / max(1, len(gaps))))
+    check(keys_of('holdDEL') == [K['DEL']], 'DEL held 1 s fires once (EZ2: OS 02.20 repeats only the arrows): %s' % ev['holdDEL'][:4])
     # stallRIGHT: the first key's work runs from its press to +800 ms with RIGHT held all through
     s = ev['stallRIGHT']
     check(len(s) >= 2 and s[1][0] - (s[0][0] + 800) >= first - 10,

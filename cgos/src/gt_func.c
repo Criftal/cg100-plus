@@ -410,10 +410,11 @@ static void edit_row(int i, int first)
    with its row still lit (measured). */
 static void graph_tools(void)
 {
-    static popitem_t const tools[8] = { { "View Window", NULL, 0 },
+    /* EZ2: CG100+'s Explore (an 8th row) is gone: holding an arrow pans as fast (gt_graph_key),
+       Graph Solve has the exact points and their Working (TOOLS on a result) */
+    static popitem_t const tools[7] = { { "View Window", NULL, 0 },
         { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
-        { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 },
-        { "Explore", NULL, 0 } };       /* CG100+ (gt_clear.c) */
+        { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
     static popitem_t const gs[9] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
         { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
         { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 },
@@ -423,7 +424,7 @@ static void graph_tools(void)
         { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
         { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
     int t = 0;
-    while((t = popup_list("Tools", tools, os_extras ? 8 : 7, t, gt_behind_graph)) >= 0) {
+    while((t = popup_list("Tools", tools, 7, t, gt_behind_graph)) >= 0) {
         gt_hold_graph();
         if(t == 0) {
             gt_vw_preset = false;
@@ -457,7 +458,6 @@ static void graph_tools(void)
             if(s == 0) gt_nmark = 0;
         }
         if(t == 6) { gt_pan(); gt_graph_full = true; }
-        if(t == 7) { gt_explore(); gt_graph_full = true; }
         return;
     }
 }
@@ -770,7 +770,15 @@ os_next_t gt_run(void)
             continue;
         }
         dupdate();
-        int k = key_wait();
+        int k;
+        if(gt_pan_quick) {
+            /* EZ2: a held arrow's quick frame: nothing within GT_QUIET_MS (the repeats come
+               every 50 ms) means it was let go, and the exact frame is drawn */
+            k = key_wait_timeout(GT_QUIET_MS);
+            gt_pan_quick = false;
+            if(k < 0) continue;
+        }
+        else k = key_wait();
         if(k == K_HOME) { gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }
         /* GT5 (CG100+): SHIFT SETTINGS swaps Degree and Radian on every tab: the
            status bar at once, the graph redrawn (a Trig window becomes the new

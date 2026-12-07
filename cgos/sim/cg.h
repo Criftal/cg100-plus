@@ -19,6 +19,11 @@ enum {
 };
 int key_wait(void);
 int key_wait_timeout(int ms);
+/* EZ2: as lib/cg.h (OS 02.20's repeat, ez2test checks they agree); a key
+   script's "RIGHT:1500" is RIGHT held 1.5 s, sim.c */
+#define KEY_REPEAT_FIRST_MS 500
+#define KEY_REPEAT_NEXT_MS  50
+int key_held_ms(void);
 void key_wait_release(void);
 bool cg_remote_connected(void);
 bool cg_remote_start(void);

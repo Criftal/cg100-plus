@@ -14,7 +14,7 @@ fntest 1870 1870
 stattest2 125 150
 numineqtest 191 193
 recurtest 2650 2669
-cleartest 23 23
+cleartest 28 28
 titletest 40 40
 toktest 547 547
 uxtest 515 515
@@ -72,3 +72,4 @@ tailtest 25 25
 searchtest 444 444
 homesearchtest 47 47
 ez1test 53 53
+ez2test 26 26

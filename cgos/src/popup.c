@@ -29,8 +29,19 @@
 
 void os_clear(void)
 {
-    dclear(OS_BLACK);
-    drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + FR_H - 1, OS_WHITE);
+    /* EZ2: each pixel written once: the panel white by gint's dclear (a DMA fill), then the
+       black border round the frame (4 rows above and below it, 6 columns each side; none in
+       Full Screen). It was the panel black, then the frame white over it (most pixels twice,
+       the second time 2 at a time by the CPU into uncached VRAM): on every full redraw */
+    dclear(OS_WHITE);
+    if(FR_Y > 0) {
+        drect(0, 0, DWIDTH - 1, FR_Y - 1, OS_BLACK);
+        drect(0, FR_Y + FR_H, DWIDTH - 1, DHEIGHT - 1, OS_BLACK);
+    }
+    if(FR_X > 0) {
+        drect(0, FR_Y, FR_X - 1, FR_Y + FR_H - 1, OS_BLACK);
+        drect(FR_X + FR_W, FR_Y, DWIDTH - 1, FR_Y + FR_H - 1, OS_BLACK);
+    }
 }
 
 /* The image's columns left .. left + w - 1 (rows top .. top + h - 1) at frame x, y */

@@ -94,19 +94,33 @@ void keys_update(void);
 bool key_down(int code);       /* held now */
 bool key_pressed(int code);    /* went down since the last keys_update() */
 bool key_released(int code);   /* went up since the last keys_update() */
-/* INP1: Casio's auto-repeat. Only the cursor keys and DEL repeat (key_repeats);
-   after KEY_REPEAT_FIRST_MS held, then every KEY_REPEAT_NEXT_MS. A gap of more
-   than KEY_STALL_MS between two scans (the program was busy) restarts the
-   delay, so a held key never fires a burst after a slow step. The Casio
-   emulator does not repeat held keys, so these are the fx-9860/CG SDK's
-   defaults (Bkey_Set_RepeatTime 20 x 25 ms, 5 x 25 ms): check on the device. */
+/* Casio's auto-repeat, as OS 02.20 does it (EZ2, read from the OS's key
+   interrupt handler at 0x8029AD5C; REPORT-ez2.md):
+   - only the four cursor keys repeat (the handler checks for exactly those
+     matrix places; the mode in which any key repeats, 0x8029B138, is never
+     switched on). DEL, digits, EXE, OK and the menu keys give one press;
+   - the first repeat comes 20 key-scan ticks after the press, then one every
+     2 ticks while the OS waits for a key (every key wait sets this with
+     0x8029B3B4(20, 2) through 0x8025F8FC). A tick is KEYSC's interval,
+     KIUINTERVALREG = 200 (0x8029AB6A): 25 ms, Casio's key tick since the
+     fx-9860 (Bkey_Set_RepeatTime counts in it), so 500 ms, then 50 ms
+     (20 a second). The emulator cannot hold a key: the tick length is the
+     one number still to be timed on the device (DEVICE-TODO.md).
+   A gap of more than KEY_STALL_MS between two scans (the program was busy)
+   restarts the wait (KEY_REPEAT_NEXT_MS once repeating), so a held key never
+   fires a burst after a slow step (INP1). The repeats keep to their 50 ms
+   on average whatever the scan tick (16 ms in CG100+: 48 or 64 ms apart). */
 #define KEY_REPEAT_FIRST_MS 500
-#define KEY_REPEAT_NEXT_MS  125
+#define KEY_REPEAT_NEXT_MS  50
 #define KEY_STALL_MS        100
 bool key_repeats(int code);
 /* Like key_pressed(), and then again and again while the key stays held
    (only for the keys key_repeats() names). For cursors and lists. */
 bool key_repeat(int code);
+/* EZ2: when the last key key_wait() / key_wait_timeout() gave was a repeat,
+   how long (ms) that key has been held since it went down; 0 for a fresh
+   press. Graph&Table pans further the longer an arrow is held. */
+int key_held_ms(void);
 /* Code of a key that was just pressed, or -1. */
 int key_any_pressed(void);
 bool key_any_down(void);

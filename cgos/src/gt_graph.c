@@ -580,15 +580,73 @@ static int row_of(double ry) { return ry < -2000 ? -2000 : ry > 2000 ? 2000 : (i
 
 /* in the Line Style given (measured: Thick and Thin are other widths; Dot is
    a dot every 6th column; Broken draws one of every three steps) */
+/* EZ2: holding an arrow on the Graph tab (gt_pan_quick, set for a repeat by gt_graph_key).
+   Each y= curve's values at its sample columns (every third from CX0) are kept from the
+   frame before; a pan moves the window by whole samples (36 dots = 12 of them), so the
+   columns still on the screen take the value they had (an up or down pan: all of them,
+   the same x) and only the new strip is worked out. The rows come from the values with
+   the new window, so the picture is the whole graph drawn again, only cheaper (on the
+   calculator each value is a formula read and worked out in software floating point).
+   Kept only while nothing but the window changed (gt_content_key); when the arrow is
+   let go, gt_run draws the exact frame (every value worked out again, as Casio's). */
+bool gt_pan_quick;
+#define NSAMP ((GW + 18) / 3 + 2)
+typedef struct { uint32_t key; double x0, ux; int n; double v[NSAMP]; uint8_t ok[NSAMP]; } samp_t;
+static samp_t *samp[NFUNC];
+static struct { int shift, n; bool use; double v[NSAMP]; uint8_t ok[NSAMP]; } sn;   /* the curve being drawn */
+static uint32_t samp_key;           /* gt_content_key() of this frame (draw_graph) */
+static void samp_free(void) { for(int i = 0; i < NFUNC; i++) { free(samp[i]); samp[i] = NULL; } }
+static double samp_ux(void) { return (gt_xmax - gt_xmin) / (GX1 - GX0); }
+static void samp_begin(int i)
+{
+    sn.n = 0;
+    sn.use = false;
+    if(gt_member || i < 0 || i >= NFUNC || OS_SLOW) return;
+    samp_t const *s = samp[i];
+    double ux = samp_ux(), x0 = gt_col_x(CX0);
+    if(!gt_pan_quick || !s || s->key != samp_key || !(fabs(s->ux - ux) <= 1e-12 * fabs(ux))) return;
+    double k = (x0 - s->x0) / (3 * ux);
+    if(!(fabs(k - round(k)) < 1e-6 && fabs(k) < 1e6)) return;
+    sn.shift = (int)round(k);
+    sn.use = true;
+}
+/* sample column x's row (y_row's), from the kept value when there is one */
+static bool samp_row(int i, int x, double *row)
+{
+    int s = (x - CX0) / 3;
+    double v;
+    bool ok;
+    int j = s + sn.shift;
+    if(sn.use && j >= 0 && j < samp[i]->n) { v = samp[i]->v[j]; ok = samp[i]->ok[j]; }
+    else v = gt_fval(i, gt_xmin + (x - GX0) * (gt_xmax - gt_xmin) / (GX1 - GX0), &ok);
+    if(s < NSAMP) { sn.v[s] = v; sn.ok[s] = ok; if(s >= sn.n) sn.n = s + 1; }
+    if(!ok || isnan(v) || fabs(v) > 1e9) return false;
+    *row = GY1 - (v - gt_ymin) / (gt_ymax - gt_ymin) * (GY1 - GY0);
+    return true;
+}
+static void samp_end(int i)
+{
+    if(gt_member || i < 0 || i >= NFUNC || OS_SLOW || !sn.n) return;
+    if(!samp[i] && !(samp[i] = malloc(sizeof *samp[i]))) return;
+    samp_t *s = samp[i];
+    s->key = samp_key;
+    s->ux = samp_ux();
+    s->x0 = gt_col_x(CX0);
+    s->n = sn.n;
+    memcpy(s->v, sn.v, sizeof(double) * sn.n);
+    memcpy(s->ok, sn.ok, sn.n);
+}
+
 static void y_curve(int i, uint16_t c, int style)
 {
     brush = style == GT_THICK ? 2 : style == GT_THIN ? 0 : 1;
     memo_on = true; memo_e = NULL;
     double pr = 0;
     bool have = false;                    /* is there a sample to join to? */
+    samp_begin(i);
     for(int x = CX0; x <= CX1; x += 3) {
         double r = 0;
-        bool ok = y_row(i, x, &r);
+        bool ok = samp_row(i, x, &r);
         int s = (x - CX0) / 3;
         /* Dot, and Settings > Draw Type > Plot, join nothing: a dot at every
            other sample, or at every one */
@@ -618,6 +676,7 @@ static void y_curve(int i, uint16_t c, int style)
         pr = r;
         have = ok;
     }
+    samp_end(i);
     memo_on = false;
     brush = 1;
 }
@@ -656,11 +715,11 @@ static uint32_t key_add(uint32_t h, void const *data, int size)
     while(size-- > 0) h = (h ^ *b++) * 16777619u;
     return h;
 }
-static uint32_t graph_key(void)
+/* EZ2: all the picture is drawn from but the x and y range (the sample cache's key) */
+static uint32_t content_key(void)
 {
     char a[256];
-    double w[11] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl, tmin, tmax, tpitch,
-                     gt_shade_lo, gt_shade_hi };
+    double w[7] = { gt_xscl, gt_yscl, tmin, tmax, tpitch, gt_shade_lo, gt_shade_hi };
     /* (with the tab bar only the numbers under it are left out, see draw_graph:
        the picture is the same with and without it, but for the "x" of an axis
        below the window and for Full Screen) */
@@ -686,10 +745,15 @@ static uint32_t graph_key(void)
     }
     return h;
 }
+static uint32_t graph_key(void)
+{
+    double w[4] = { gt_xmin, gt_xmax, gt_ymin, gt_ymax };
+    return key_add(content_key(), w, sizeof w);
+}
 void gt_graph_keep(bool on)
 {
     keep_on = on;
-    if(!on) { free(kept); kept = NULL; }
+    if(!on) { free(kept); kept = NULL; samp_free(); }
 }
 static bool graph_kept(void)
 {
@@ -705,7 +769,7 @@ static bool graph_kept(void)
 }
 static void graph_save(void)
 {
-    if(!keep_on || OS_SLOW || gt_points_mode || gt_modify.on) return;
+    if(!keep_on || OS_SLOW || gt_points_mode || gt_modify.on || gt_pan_quick) return;     /* (EZ2: a quick frame is not kept) */
     if(!kept) kept = malloc(sizeof(uint16_t) * DWIDTH * DHEIGHT);
     if(!kept) return;
     memcpy(kept, gint_vram, sizeof(uint16_t) * DWIDTH * DHEIGHT);
@@ -719,6 +783,7 @@ static void draw_graph(void)
 {
     if(graph_kept()) goto over;
     eval_wrote = 0;
+    samp_key = content_key();
     os_clear();
     os_status(&img_status_list);
     if(gt_shade_fn >= 0) shade_area();
@@ -1762,7 +1827,17 @@ void gt_graph_key(int k)
 {
     if(k == K_PGUP) { gt_graph_full = false; return; }
     gt_graph_full = true;
-    int dx = k == K_RIGHT ? 36 : k == K_LEFT ? -36 : 0, dy = k == K_UP ? 36 : k == K_DOWN ? -36 : 0;
+    /* EZ2: a held arrow repeats as the OS's (500 ms, then every 50 ms) and each repeat's frame
+       is the quick one (gt_pan_quick, y_curve's kept values). CG100+ (+ on): the longer it
+       is held, the further each step goes: 36 dots (Casio's) for the first second, 72 in
+       the next, then 144: across the screen in about half a second, then twice and four
+       times that, so any part of a graph is a couple of seconds away. A tap is still
+       Casio's 36. (Steps stay whole multiples of 36: the sample columns line up.) */
+    int held = key_held_ms(), step = 36;
+    bool arrow = k == K_RIGHT || k == K_LEFT || k == K_UP || k == K_DOWN;
+    if(arrow && os_extras) step = held >= GT_PAN_FAST_MS ? 144 : held >= GT_PAN_MID_MS ? 72 : 36;
+    gt_pan_quick = arrow && held > 0;
+    int dx = k == K_RIGHT ? step : k == K_LEFT ? -step : 0, dy = k == K_UP ? step : k == K_DOWN ? -step : 0;
     double ux = (gt_xmax - gt_xmin) / (GX1 - GX0), uy = (gt_ymax - gt_ymin) / (GY1 - GY0);
     gt_xmin += dx * ux; gt_xmax += dx * ux;
     gt_ymin += dy * uy; gt_ymax += dy * uy;
@@ -2051,6 +2126,7 @@ static void place_coords(int fi, double x, int col, int cy, char const *t)
 
 /* CG100+: the exact coordinates of the result shown (gt_exact_point), "" where there are none */
 static char gs_xs[24], gs_ys[24];
+static bool gs_no_update;       /* EZ2: drawn under a popup: no frame of its own */
 
 static void show_result(int fi, double x, double y, bool coords, char const *what)
 {
@@ -2097,7 +2173,7 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
     gt_readout(0, at_bottom(198), OS_BLACK, t);
     snprintf(t, sizeof t, "Y=%s", ys);
     gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
-    dupdate();
+    if(!gs_no_update) dupdate();
 }
 
 /* PERF2: the result with its decimals only, while its exact values are worked out */
@@ -2106,6 +2182,7 @@ static double ss_x, ss_y;
 static bool ss_coords;
 static char const *ss_what;
 static void show_decimals(void) { show_result(ss_fi, ss_x, ss_y, ss_coords, ss_what); }
+static void behind_result(void) { gs_no_update = true; show_decimals(); gs_no_update = false; }
 
 /* Ask for a number in the entry dialog; false if cancelled or not a number */
 bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
@@ -2719,6 +2796,17 @@ void gt_gsolve(int kind)
         if(k == K_OK) coords = true;
         if(k == K_RIGHT && cur < n - 1) cur++;
         if(k == K_LEFT && cur > 0) cur--;
+        /* EZ2 (+ on): TOOLS > Show Working on a Root, Maximum, Minimum, Intersection or
+           y-Intercept, as the Tangent Line's and Calculate's TOOLS have it (the method lines
+           Explore's FORMAT gave) */
+        if(k == K_TOOLS && os_extras && kind != 4 && kind < 6) {
+            static popitem_t const it[1] = { { "Show Working", NULL, 0 } };
+            ss_fi = fi; ss_x = xs[cur]; ss_y = ys[cur]; ss_coords = coords; ss_what = names[kind];
+            if(popup_list("Tools", it, 1, 0, behind_result) == 0
+               && !gt_point_working(kind, fi, fb, xs[cur], ys[cur]))
+                popup_message("No exact working", "for this point.", behind_result);
+            exact_of = -1;          /* (the Working used the CAS: the exact values are kept, shown again) */
+        }
     }
     gs_xs[0] = gs_ys[0] = 0;
     gt_label2 = -1;

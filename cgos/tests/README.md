@@ -70,28 +70,19 @@ The calculator is slow and the simulator is not, so speed is measured as cost, n
   (else set popup_art_whole); the screen behind a popup does not change while the popup is open, except the SHIFT/ALPHA mark
   (popup_input looks at keypad_mod); everything draw_graph's picture depends on is in graph_key().
 
-## Explore (G3)
+## Explore's jobs on the Graph tab (EZ2; Explore itself, G3's src/gt_clear.c, is gone)
 
-Graph&Table > Graph tab > Tools > Explore (src/gt_clear.c) is a CG100+ extra, so its tests run without SIM_VANILLA.
+    python3 cgos/tests/cleartest.py [word]    28 checks (run.sh runs this): each of Explore's 23 old views is now a check
+                                              of the route that does the job: Tools without Explore; a held arrow's pan
+                                              (quick frames, then the exact one) ends on the frame the same number of presses
+                                              gives; + and - zoom; Graph Solve's exact points; TOOLS > Show Working on a
+                                              Graph Solve result (Explore's FORMAT Working); Trace; + off stays Casio's
 
-    python3 cgos/tests/cleartest.py           23 fixed views against cleartest_expected.txt, and the cost of 25 keys (first
-                                              plot, pan, zoom, next point, trace) against cleartest_cost.txt (run.sh runs this)
-    python3 cgos/tests/cleartest.py --check   every prefix of every view, normally and with SIM_SLOW=1 (everything plotted
-                                              again on every key): the same pixel for pixel; and each view with every key
-                                              after the first pressed during the plot before it ("!KEY"): the same last frame
-    python3 cgos/tests/cleartest.py --fuzz 300   300 random key sequences in each of 6 function sets, compared the same way
-                                              (COST_SIM=path: a build made with -fsanitize=address,undefined)
-    ~/dev/cg100/venv/bin/python3 cgos/tests/cleartest.py --poi [-v]   the points of interest of 20 function sets against
-                                              SymPy (roots, turning points, y-intercepts, intersections; every exact label's value)
-    python3 cgos/tests/cleartest.py --update --shots DIR   new baselines; LOOK at DIR/*.ppm first
-
-- Simulator: a key written `!KEY` is one that arrives while the key before it is still being worked on (sim_key_poll);
-  `SIM_DEG=1` degrees; `SIM_VARS=A=2,B=0.5` letters' values; `SIM_POI=1` prints the points found (and `WORK` lines when
-  FORMAT opens the Working); `SIM_ST=1` with it prints every kept sample.
-- The rule the fast paths rely on: everything is placed on whole pixels counted from one fixed point (ax, ay, ox, oy), and
-  what is kept per column is a function of the formula and the view alone. Where a kept sample changes after a pan
-  (a bend that came on to the screen, a jump seen now) prepare() marks its columns (touch) and pan() paints them again.
-  Change prepare(), curve() or poi_scan(): run --check and --fuzz 300 (both must say 0 different).
+- Simulator: a key written `RIGHT:1500` is RIGHT held 1.5 s (the press, then OS 02.20's repeats at 500 ms and every
+  50 ms, cursor keys only; key_held_ms() says how long at each; let go, the next key_wait_timeout times out once);
+  `RIGHT:1500+` at the end of a script is still held there. `SIM_DEG=1` degrees; `SIM_VARS=A=2,B=0.5` letters' values.
+- The quick frame relies on y_curve's samples being every third column from CX0 and a pan step a multiple of 36:
+  the columns still on the screen keep their values. Change either: cleartest's pan checks must still say ok.
 
 ## Command tokens (TOK1)
 

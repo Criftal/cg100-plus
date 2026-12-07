@@ -13,8 +13,8 @@ extern uint16_t keys_host_sc[6];
 #define KEYSC ((volatile uint16_t *)0xa44b0000)
 #endif
 
-/* INP1: auto-repeat as Casio's OS does it (cg.h: KEY_REPEAT_FIRST_MS / NEXT_MS).
-   Only the cursor keys and DEL repeat; a digit, EXE, OK or a menu key held down
+/* INP1, EZ2: auto-repeat as Casio's OS 02.20 does it (cg.h: KEY_REPEAT_FIRST_MS / NEXT_MS).
+   Only the four cursor keys repeat; DEL, a digit, EXE, OK or a menu key held down
    gives one press. A scan that comes more than KEY_STALL_MS after the one
    before means the program was busy (a solve, a plot, a file write): a key
    held through it starts its repeat delay again from now instead of firing at
@@ -24,12 +24,14 @@ static uint8_t g_now[12], g_prev[12];
 static int g_rep_code = -1;
 static uint32_t g_rep_at;
 static bool g_rep_fire, g_rep_started;
+static uint32_t g_rep_down;     /* EZ2: when the repeating key went down */
+static bool g_last_rep;         /* EZ2: the last key handed out was a repeat */
 static uint32_t g_last_scan;
 static bool g_scanned;
 
 bool key_repeats(int code)
 {
-    return code == K_UP || code == K_DOWN || code == K_LEFT || code == K_RIGHT || code == K_DEL;
+    return code == K_UP || code == K_DOWN || code == K_LEFT || code == K_RIGHT;
 }
 
 /* remote.c: keys held from the laptop, and the poll that updates them */
@@ -69,6 +71,7 @@ void keys_update(void)
         g_rep_code = key_repeats(pressed) ? pressed : -1;
         g_rep_at = now + KEY_REPEAT_FIRST_MS;
         g_rep_started = false;
+        g_rep_down = now;
     }
     else if(g_rep_code >= 0) {
         if(!in(g_now, g_rep_code))
@@ -79,7 +82,10 @@ void keys_update(void)
         else if((int32_t)(now - g_rep_at) >= 0) {
             g_rep_fire = true;
             g_rep_started = true;
-            g_rep_at = now + KEY_REPEAT_NEXT_MS;
+            /* EZ2: the next one KEY_REPEAT_NEXT_MS after this one was due, so that a
+               16 ms scan keeps 50 ms on average; from now if it is that far behind */
+            g_rep_at += KEY_REPEAT_NEXT_MS;
+            if((int32_t)(now - g_rep_at) >= 0) g_rep_at = now + KEY_REPEAT_NEXT_MS;
         }
     }
 }
@@ -127,16 +133,24 @@ bool key_any_down(void)
     return false;
 }
 
+int key_held_ms(void)
+{
+    return g_last_rep ? (int)(cg_ms() - g_rep_down) : 0;
+}
+
 int key_wait_timeout(int ms)
 {
     uint32_t t0 = cg_ms();
     while(1) {
         keys_update();
         int code = key_any_pressed();
+        g_last_rep = false;
         if(code >= 0)
             return code;
-        if(g_rep_fire)
+        if(g_rep_fire) {
+            g_last_rep = true;
             return g_rep_code;
+        }
         if((int)(cg_ms() - t0) >= ms)
             return -1;
         cg_idle();          /* BAT1: asleep until the clock's next tick */
@@ -148,10 +162,13 @@ int key_wait(void)
     while(1) {
         keys_update();
         int code = key_any_pressed();
+        g_last_rep = false;
         if(code >= 0)
             return code;
-        if(g_rep_fire)
+        if(g_rep_fire) {
+            g_last_rep = true;
             return g_rep_code;
+        }
         cg_idle();
     }
 }

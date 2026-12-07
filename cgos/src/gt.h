@@ -180,13 +180,20 @@ void gt_value_text(double v, char *out, int size);
 extern bool (*gt_value_hook)(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
-void gt_explore(void);              /* gt_clear.c (CG100+): Tools > Explore */
 void gt_eq_solve(int f, void (*under)(void));   /* gt_func.c (CG100+): an Equation row's exact solutions, with the Working */
-/* gt_clear.c (CG100+): a Graph Solve point's exact coordinates as text ("" where there is none) */
+/* gt_exact.c (CG100+): a Graph Solve point's exact coordinates as text ("" where there is none) */
 void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
 extern void (*gt_exact_slow)(void);   /* PERF2: called (once) just before gt_exact_one starts a slow solve */
 void gt_exact_begin(void);     /* PERF2: gt_exact_one for each result of one Graph Solve: the CAS session is kept between them */
 void gt_exact_one(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
+/* EZ2 (gt_graph.c): a held arrow's quick frame is shown (the exact one follows when it is let
+   go: gt_run waits GT_QUIET_MS for the next repeat); held this long, a pan step is 72, then 144 dots */
+extern bool gt_pan_quick;
+#define GT_QUIET_MS 120
+#define GT_PAN_MID_MS 1000
+#define GT_PAN_FAST_MS 2000
+/* EZ2 (gt_exact.c, CG100+): Graph Solve's TOOLS > Show Working on a result; false: no exact working */
+bool gt_point_working(int kind, int fi, int fb, double x, double y);
 extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */
 
 
