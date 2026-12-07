@@ -1033,6 +1033,13 @@ static cat_screen_t const screens[] = {
        events, and EVEN (Paper 1's odd/even proofs) keeps nproof() above it */
     { "\xe6\xc4 \xe6\xc3 ' |  Venn symbols", "union complement probabilityevents", SC_TOPIC, 0, 0,
       "A\xe6\xc4" "B: A and B (both);  A\xe6\xc3" "B: A or B", "A': not A;  P(A|B): P(A given B)" },
+    /* Nov21 Q14: P(A n B) = 0.1, P(A' n B') = 0.2, P(B) = 2P(A), find P(A). Mutually exclusive's "P(A or B) = P(A) + P(B)"
+       is only the P(A and B) = 0 case; nothing said "neither". Line 2 is written to put the given in: 1 - 0.2 = 0.8 =
+       P(A) + 2P(A) - 0.1. The cup first: a letter first (P, A, N, E) would list it above Paper 1 commands. "events" only
+       inside a key word, as the Venn row: EVENTS lists it third, EVEN keeps nproof() second. No "and" or "not" in the
+       label (AND, NOT: Paper 1/2 pages); its "or" lists it first for OR, whose rows only have "or" inside their names */
+    { "\xe6\xc3: P(A or B), neither", "neither union addition twoevents", SC_TOPIC, 0, 0,
+      "P(A or B) = P(A) + P(B) - P(A and B)", "P(A or B) = 1 - P(A' and B'): neither" },
     /* Jun24 Q12: a frequency table typed as data gives IQR 4 (a printed wrong choice), not 3. Casio's Setup row and
        choice by name; the 1-Variable row above it says "data in List 1". The label starts with a digit: "Frequency"
        first would top F (factor(), fnrange(): Paper 1). "interquartile" only inside a word: INTERQUART, QUARTILE list
