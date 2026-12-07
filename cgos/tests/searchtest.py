@@ -191,6 +191,16 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    other way), also typed in Calculate from HOME; and the same rule's data statistics (before the slash) still give Jun24
    Q14(c) (Village A: sums 945000, 2607500000, n 350 -> 2700, 400; Village B 3100, 325) and Jun25 Q20(d) (2000: N(0.41,
    0.07^2), 2010: N(0.36, 0.09^2)) the mark schemes' groups, with "on average" and "spread" in the sentences.
+33. Nov20 Q13 (200 teachers, 109 secondary; (c) "select three different teachers at random ... all three chosen are
+   secondary"), from HOME: CHOSEN lists the counts row first and "2+ picks without replacement" second; WITHOUT, WITHOUTREP,
+   WITHOUT REPLACEMENT, PICKS (No Match / the put-back row before) list it first; REPLACE, REPLACEMENT keep the put-back row
+   first and list it; WITH REPLACEMENT, BACK, PUT BACK keep the put-back row (BACK, PUT BACK never list this one); N, NO, NOT,
+   PUT, DIFFEREN, DIFFERENT, ONE, RANDOM never list it; EXE (DOWN to it by its text); + off: no row. Then the lines: line 1
+   names the question's case ("Different ones") and a of n (109 of 200), line 2's three factors with them give 109/200 x
+   108/199 x 107/198 = 34989/218900 = 0.1598 (python's C(109,3)/C(200,3); the mark scheme's M1 A1, not the refused
+   (109/200)^3), also typed in Calculate from HOME; by counting on 40 random boxes, line 2 is P(all A) for 1-3 picks kept
+   out and the put-back row's P(A) x P(A) for 2 put back, each wrong for the other case. Q13(a), (b): CHOSEN EXE still opens
+   the counts row (18/25, 153/200), GIVEN EXE the Conditional row (47/56, also typed in Calculate).
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -2214,4 +2224,116 @@ check('Jun25 Q20(d) E1 E1: 2000 N(0.41, 0.07^2), 2010 N(0.36, 0.09^2): "%s", "%s
       ' and less varied), with "on average" and "spread" and no "range" or "variety"' % (j25w.get('mean'), j25w.get('SD')),
       j25w == {'mean': '2000 is higher on average', 'SD': '2010 is more spread'} and not any(b in v for v in j25w.values()
       for b in ('range', 'variety')), '-> %r' % j25w)
+# 33. Nov20 Q13 (the paper dated June 2020): 200 teachers; Male 9, 24, 23 and Female 35, 85, 24 (Primary, Secondary,
+# Sixth-form). "(a) A teacher is selected at random. Find the probability that: (i) the teacher is female (ii) the teacher is
+# not a sixth-form teacher. (b) Given that a randomly chosen teacher is male, find the probability that this teacher is not a
+# primary teacher. (c) Diedre wants to select three different teachers at random to be part of a school project. Calculate
+# the probability that all three chosen are secondary teachers." Mark scheme: (a)(i) B1 18/25, (ii) B1 153/200; (b) M1 56
+# (9 + 24 + 23), A1 47/56 (AWRT 0.84); (c) M1 109/200 x 108/199 x 107/198 (PI by the answer), A1 AWRT 0.16, "Do not allow 0.16
+# coming from incorrect working" ((109/200)^3 = 0.1619, the put-back product). Written by hand from the paper and the mark
+# scheme; python's Fraction, math.comb and counting
+Q13T = {'Male': (9, 24, 23), 'Female': (35, 85, 24)}
+Q13K = ('Primary', 'Secondary', 'Sixth-form')
+Q13Q = ('Diedre wants to select three different teachers at random to be part of a school project. Calculate the probability'
+        ' that all three chosen are secondary teachers.')
+NPB = '2+ picks without replacement'
+NPB2, NPB3 = 'Different ones, a of n are A: P(all A)', '= a%sn %s (a-1)%s(n-1) %s (a-2)%s(n-2)...' % (DIV, TIMES, DIV, TIMES, DIV)
+# from HOME: the question's CHOSEN lists the counts row first (Q13(a)'s route) and this row second; AQA's "without replacement"
+# lists it first; REPLACE(MENT) keep the put-back row first. The critique's label words are not in this one, so N, NOT, BACK,
+# PUT BACK, PUT, DIFFEREN, DIFFERENT, ONE never list it (their pages as on #120)
+Q13L = [
+    ('CHOSEN', PCNT, 'first'), ('CHOSEN', NPB, 'second'), ('CHOSE', PCNT, 'first'), ('CHOSE', NPB, 'second'),
+    ('WITHOUT', NPB, 'first'), ('WITHOUTREP', NPB, 'first'), ('WITHOUT REPLACEMENT', NPB, 'first'), ('PICKS', NPB, 'first'),
+    ('REPLACEMENT', ALO, 'first'), ('REPLACEMENT', NPB, 'listed'), ('REPLACE', ALO, 'first'), ('REPLACE', NPB, 'listed'),
+    ('WITH REPLACEMENT', ALO, 'first'), ('RANDOM', PCNT, 'first'), ('RANDOM', NPB, 'not listed'), ('GIVEN', GIVEN, 'first'),
+    ('N', NPB, 'not listed'), ('NO', NPB, 'not listed'), ('NOT', NPB, 'not listed'), ('BACK', ALO, 'listed'),
+    ('BACK', NPB, 'not listed'), ('PUT BACK', ALO, 'listed'), ('PUT BACK', NPB, 'not listed'), ('PUT', NPB, 'not listed'),
+    ('DIFFEREN', NPB, 'not listed'), ('DIFFERENT', NPB, 'not listed'), ('ONE', NPB, 'not listed'), ('SAME', ALO, 'first'),
+]
+with ThreadPoolExecutor(16) as ex:
+    q13w = sorted({w for w, _, _ in Q13L})
+    q13lists = dict(zip(q13w, ex.map(lambda w: rows(run(HSW(w))), q13w)))
+    # the novice's keys: the word, DOWN to the row by its text, EXE
+    q13e = ['CHOSEN', 'WITHOUT', 'WITHOUT REPLACEMENT', 'PICKS', 'REPLACEMENT']
+    q13exe = list(ex.map(lambda w: said(run(HSW(w) + ' DOWN' * (q13lists[w].index(NPB) if NPB in q13lists.get(w, []) else 0)
+                                            + ' EXE')), q13e))
+    q13cnt = said(run(HSW('CHOSEN') + ' EXE'))             # (a): CHOSEN's first row, as before
+    q13giv = said(run(HSW('GIVEN') + ' EXE'))              # (b): the Conditional row
+    q13rep = said(run(HSW('REPLACEMENT') + ' EXE'))        # REPLACEMENT's first row: the put-back row, as before
+    off23 = said(run(SEARCH('WITHOUT') + ' EXE', True))
+for w, row, how in Q13L:
+    r = q13lists[w]
+    ok = {'first': r[:1] == [row], 'second': r[1:2] == [row], 'listed': row in r, 'not listed': row not in r}[how]
+    check('Nov20 Q13 from HOME: search %s: %s %s' % (w, row, how), ok, '-> %r' % r)
+for w, got in zip(q13e, q13exe):
+    check('Nov20 Q13(c) the novice\'s keys: HOME CATALOG %s%s EXE: "%s / %s / %s"' % (w, '' if q13lists[w][:1] == [NPB]
+          else ' DOWN to the row', NPB, NPB2, NPB3), all(l in got for l in (NPB, NPB2, NPB3)), '-> %r' % got)
+check('+ off: WITHOUT EXE draws no row or line', not any(n in t for t in off23 for n in (NPB, NPB2, NPB3, 'Search')), '-> %r' % off23)
+# what the student reads: line 1 names the case by the question's word and says what a and n are; line 2 is the product,
+# one factor a pick, each with one A and one in all fewer than the last (as drawn: the third factor is written)
+q13l = q13exe[0]
+q13c = next((l for l in q13l if l.startswith('Different ones, ')), '')
+q13f = next((l for l in q13l if l.startswith('= ')), '')
+q13fac = q13f[2:].removesuffix('...').split(' %s ' % TIMES) if q13f.endswith('...') else []
+Q13AN = r'(?<![A-Za-z])[an](?![A-Za-z])'      # the letters a and n alone (not inside a word)
+def q13p(fac, a, n):                                   # the line's factors with a and n put in, multiplied
+    sub = lambda e: re.sub(Q13AN, lambda m: str(a if m.group() == 'a' else n), e.replace(DIV, '/'))
+    return functools.reduce(lambda p, e: p * eval(re.sub(r'(\d+)', r'Fraction(\1)', sub(e)), {'Fraction': Fraction}), fac,
+                            Fraction(1)) if fac else None
+q13n = sum(map(sum, Q13T.values()))
+q13a = sum(v[Q13K.index('Secondary')] for v in Q13T.values())
+q13k = {'two': 2, 'three': 3}[re.search(r'select (\w+) different teachers', Q13Q).group(1)]
+q13v = q13p(q13fac[:q13k], q13a, q13n)
+check('Nov20 Q13(c): "%s" is line 1\'s case ("Different ones"), %d of %d teachers are secondary (a of n are A), and "all three'
+      ' chosen are secondary" is P(all A); line 2 has a factor for each of the %d picks' % ('three different teachers', q13a, q13n,
+      q13k), 'three different teachers' in Q13Q and q13c == NPB2 and q13c.endswith('P(all A)') and 'all three chosen are secondary'
+      in Q13Q and (q13a, q13n) == (109, 200) and len(q13fac) >= q13k == 3, '-> %r %r' % (q13c, q13fac))
+q13want = Fraction(math.comb(109, 3), math.comb(200, 3))
+check('Nov20 Q13(c) M1 A1: line 2 with a = 109, n = 200 is 109/200 %s 108/199 %s 107/198 = %s = %.10f (python: C(109,3)/C(200,3)'
+      ' = 34989/218900; the mark scheme\'s AWRT 0.16), not the put-back (109/200)^3 = %.4f it refuses' % (TIMES, TIMES, q13v,
+      float(q13v or 0), float(Fraction(109, 200) ** 3)), q13v == q13want == Fraction(34989, 218900) and round(float(q13v), 2) == 0.16
+      and q13v != Fraction(109, 200) ** 3, '-> %r %r' % (q13f, q13v))
+# what the novice types in Calculate from HOME: line 2's factors with the numbers put in
+q13e2 = TIMES.join(re.sub(Q13AN, lambda m: '%d' % (q13a if m.group() == 'a' else q13n), f) for f in q13fac[:q13k])
+q13e2 = re.sub(r'\((\d+)-(\d+)\)', lambda m: str(int(m.group(1)) - int(m.group(2))), q13e2)
+q13calc = [t for x, y, t in run('HOME OK ' + ' '.join(CK.get(ch, ch) for ch in q13e2) + ' EXE', maths=True)
+           if re.fullmatch(r'\d*\.\d+', t)] if q13fac else []
+check('Nov20 Q13(c) from HOME: %s typed in Calculate gives %s (python: %.10f)' % (q13e2, q13calc[-1] if q13calc else '?',
+      float(q13want)), q13e2 == '109%s200%s108%s199%s107%s198' % (DIV, TIMES, DIV, TIMES, DIV) and bool(q13calc)
+      and abs(float(q13calc[-1]) - float(q13want)) < 1e-9, '-> %r' % q13calc)
+# the two rows side by side, by counting on random boxes (a of n are A, 1 to 3 picks): this row's product is P(all A) when the
+# picks are kept out (different ones), the put-back row's P(A) x P(A) when they are put back, and neither for the other case
+q13put = next((l.split(' = ', 1)[1] for l in q13rep if l.startswith('Put back: P(both A) = ')), '')
+q13both = lambda p: eval(q13put.replace('P(A)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction})
+q13r, ok_kept, ok_back, q13diff = random.Random(1320), bool(q13fac), q13put == 'P(A) %s P(A)' % TIMES, 0
+for _ in range(40):
+    qa, qb = q13r.randint(1, 6), q13r.randint(1, 6)
+    qbox, qn = 'A' * qa + 'B' * qb, qa + qb
+    for k in range(1, min(3, qn) + 1):
+        qkept = [q for q in product(range(qn), repeat=k) if len(set(q)) == k]
+        qpk = Fraction(sum(all(qbox[i] == 'A' for i in q) for q in qkept), len(qkept))
+        qpb = Fraction(sum(all(qbox[i] == 'A' for i in q) for q in product(range(qn), repeat=k)), qn ** k)   # put back
+        ok_kept &= q13p(q13fac[:k], qa, qn) == qpk
+        if k == 2:
+            ok_back = ok_back and q13both(Fraction(qa, qn)) == qpb     # the put-back row's line, counted put back
+            q13diff += ok_back and q13p(q13fac[:2], qa, qn) != qpb and q13both(Fraction(qa, qn)) != qpk
+check('counting: line 2\'s first k factors are P(all A) for k = 1, 2, 3 picks kept out on 40 random boxes; REPLACEMENT EXE\'s'
+      ' put-back row "%s" is P(both A) put back; for 2 picks each row is wrong for the other case on all 40 (%d)' % (ALO3, q13diff),
+      ALO in q13rep and ok_kept and ok_back and q13diff == 40, '-> %r' % q13rep)
+# Q13(a), (b) through the rows the question's other words reach, as before: CHOSEN EXE (the counts row) and GIVEN EXE
+q13pa = next((l.split(' = ', 1)[1].removesuffix(' (everyone)').replace('all of A', 'X') for l in q13cnt if l.startswith('P(A) = ')), '')
+pf = val(q13pa, {'X': Fraction(sum(Q13T['Female'])), 'total': Fraction(q13n)})
+pns = val(q13pa, {'X': Fraction(sum(v[0] + v[1] for v in Q13T.values())), 'total': Fraction(q13n)})
+check('Nov20 Q13(a) B1 B1 from HOME: CHOSEN EXE still opens "%s": female (35 + 85 + 24) %s 200 = %s, not sixth-form (9 + 24 + 35'
+      ' + 85) %s 200 = %s (the mark scheme\'s 18/25, 153/200)' % (PCNT, DIV, pf, DIV, pns), PCNT in q13cnt and pf == Fraction(18, 25)
+      and pns == Fraction(153, 200), '-> %r' % q13cnt)
+q13cond = next((l.split(' = ', 1)[1] for l in q13giv if l.startswith('P(A given B) = ')), '')
+both_ = lambda c: Fraction(c, q13n)                     # the counts row's line 2: number in both / total
+pgm = val(q13cond, {'P(A and B)': both_(Q13T['Male'][1] + Q13T['Male'][2]), 'P(B)': both_(sum(Q13T['Male']))})
+q13bc = [t for x, y, t in run('HOME OK LPAR 2 4 PLUS 2 3 RPAR DIV LPAR 9 PLUS 2 4 PLUS 2 3 RPAR EXE', maths=True)
+         if re.fullmatch(r'\d*\.\d+', t)]
+check('Nov20 Q13(b) M1 A1 from HOME: GIVEN EXE, P(not primary given male) = (47%s200) %s (56%s200) = %s; (24 + 23) %s (9 + 24 + 23)'
+      ' typed in Calculate gives %s (the mark scheme\'s 47/56, AWRT 0.84)' % (DIV, DIV, DIV, pgm, DIV, q13bc[-1] if q13bc else '?'),
+      pgm == Fraction(47, 56) and bool(q13bc) and abs(float(q13bc[-1]) - 47 / 56) < 1e-9 and round(float(pgm), 2) == 0.84,
+      '-> %r %r' % (q13giv, q13bc))
 print('passed %d of %d' % (passed, total))
