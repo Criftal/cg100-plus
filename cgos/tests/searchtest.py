@@ -144,9 +144,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    exclusive's rule.
 28. Nov21 Q11 (X ~ B(n, p), mean 225, variance 144; circle p: 0.36, 0.6, 0.64, 0.8), with Jun24 Q15(a)(b) and Jun19 Q13(a)
    (the mean and variance of a binomial given only as B(n, p)): from HOME, MEAN lists the Binomial row third (1-Variable and
-   Jun24 Q14(b)'s sums row keep first and second), VARIANCE second (1-Variable first: Jun25 Q17(b)), VARI.. and VARIANCES too;
-   ME, MEA, VAR never list it, B keeps it fourth; DOWN to it by its text, EXE: "x out of n. Its TOOLS > Conditions:" / "mean,
-   variance, assumptions"; + off: no row. Then what the lines say, from HOME: Distribution, Binomial, TOOLS, Conditions with
+   Jun24 Q14(b)'s sums row keep first and second), B (the critique's first word) keeps it fourth; ME, MEA, VAR never list it,
+   and VARI.. VARIANCES don't either (no "variance" key: with Casio's Variance() and Population Variance, VARIA's frequencies
+   row would leave the real OS's page); DOWN to it by its text, EXE: "x out of n. Its TOOLS > Conditions:" / "mean, variance,
+   assumptions"; + off: no row. Then what the lines say, from HOME: Distribution, Binomial, TOOLS, Conditions with
    the form's defaults: lines 7 and 8 (np, np(1-p)) and under them "So 1-p=variance/mean, p=1-variance/mean"; the line with the
    question's 225 and 144 gives 1-p = 16/25 (0.64, the printed wrong choice) and p = 9/25 = 0.36, the mark scheme's B1, the
    only choice (python) with a whole n and np(1-p) = 144; the form with n = 225/0.36 = 625 and 0.36 shows mean 225 and
@@ -163,7 +164,8 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    and the mark schemes.
 30. Nov21 Q18(a)(i) (X ~ N(372, 3.5^2), "equal to 372 grams"), Jun19 Q17(b)(i) ("P(X not= 35)"), Jun23 Q14(a) ("not equal
    to 24 500 kg"), Jun19 Q17(a) and Nov21 Q18(b) (Normal's Find items): from HOME, NORMAL (and NORMA) lists the row that names
-   Normal's TOOLS items second, under the Normal row; NOTEQUAL (No Match before) first; N, NO, X, K, Q, EQUAL, STANDARD, MEAN,
+   Normal's TOOLS items on page 1 under the Normal row (second here; third on the real OS, after Casio's Norm()), above
+   Casio's Inverse Normal; NOTEQUAL (No Match before) first; N, NO, X, K, Q, EQUAL, STANDARD, MEAN,
    DISTRIBUTION never list it on page 1; EXE: "=, not=: Normal TOOLS / Conditions: P(X=a) = 0, P(X not= a) = 1 / Find mu and
    sigma; Find x, P, mu or sigma"; + off: no row. Line 1 gives the three B1s (0, 1, 1), as the mark schemes and python (a
    Normal's P(a-h < X < a+h) goes to 0 with h); the lines' items are Normal's TOOLS items, and from HOME each by its text:
@@ -183,7 +185,8 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 32. Nov20 Q12(a) (box plots of CO2 emissions: London 39, 119, 142, 168, 346; North West 13, 118, 129, 155, 356; one comparison
    of central tendency and one of spread), from HOME: TENDENCY and CENTRAL TENDENCY (No Match / circle() before) list the
    Compare row alone, COMPARISON, COMPARISONS, SPREAD first; CENTRAL keeps circle() and circle3() first and second and lists it
-   third, TEND keeps limit() first ("tends to"), CEN Population and circle(), CENTRE never lists it; BOX, MEDIAN, IQR, RANGE
+   third, TEND keeps limit() first ("tends to"), CEN Population first and circle() above it (the real OS has Casio's
+   Percent() between), CENTRE never lists it; BOX, MEDIAN, IQR, RANGE
    keep their first rows and don't list it; EXE (CENTRAL: DOWN to it by its text), also BOX EXE; + off: no row. Then the lines
    with the plot: the statistic after each slash is the box plot's (Med, one of the Box plot row's five names; the IQR from
    the bracket's Q3-Q1 with those names), so London's median 142 > 129 is higher on average and London's IQR 168 - 119 = 49
@@ -409,11 +412,10 @@ LIST = [
     # Jun25 Q17(b): the question's word, its prefixes and plural list 1-Variable first; dtable() (a distribution's table) and
     # cpdf() one row down. VAR..VARIA already had the row first by its label, and keep their page; VARIABLE and VARIED
     # (Paper 1/2's words) too, VARIED (Compare two groups first, above) without the row
-    # Nov21 Q11: the Binomial row second (its key "variance"), above Casio's Variance() and Population Variance (equal scores:
-    # the screens first), so cpdf() (not AQA 7357) leaves the real OS's page 1; dtable() stays
-    ('VARIANCE', ONEVAR, 'first'), ('VARIANCE', DTABLE, 'listed'), ('VARIANCE', BINOM, 'second'), ('VARIAN', ONEVAR, 'first'),   # crif1: Casio's Variance() and Population Variance sit second and third on our main
+    # Nov21 Q11 lists the Binomial row by MEAN, not VARIANCE (below), so cpdf() keeps the real OS's page 1 after Casio's two
+    ('VARIANCE', ONEVAR, 'first'), ('VARIANCE', DTABLE, 'listed'), ('VARIANCE', CPDF, 'listed'), ('VARIAN', ONEVAR, 'first'),   # crif1: Casio's Variance() and Population Variance sit second and third on our main
     ('VARIAN', DTABLE, 'listed'), ('VARIANC', ONEVAR, 'first'), ('VARIANCES', ONEVAR, 'first'),   # crif1: as VARIANCE
-    ('VAR', ONEVAR, 'listed'), ('VAR', 'Variance()  Unbiased Variance', 'first'), ('VAR', FREQT, 'listed'), ('VARI', CMP, 'third'), ('VARIA', FREQT, 'listed'),   # crif1: VAR lists Casio's Variance() first on our main
+    ('VAR', ONEVAR, 'listed'), ('VAR', 'Variance()  Unbiased Variance', 'first'), ('VAR', FREQT, 'listed'), ('VARI', CMP, 'second'), ('VARIA', FREQT, 'listed'),   # crif1: VAR lists Casio's Variance() first on our main
     ('VARIABLE', ONEVAR, 'first'), ('VARIABLE', FREQT, 'second'), ('VARIED', ONEVAR, 'not listed'),
     # Jun25 Q13: the question's word lists the Correlation row (CORRELATION, PMCC above); "scatter" is only inside a key word,
     # so SC, SCA keep vangle() first. The other words of the question (Paper 1/2 routes) never list it, and keep their command
@@ -448,12 +450,13 @@ LIST = [
     ('AD', ORR, 'not listed'), ('TWO', CMP, 'first'), ('TWO', ORR, 'not listed'), ('AND', ORR, 'not listed'), ('NOT', ORR, 'not listed'),
     ('MUTUALLY', ORR, 'not listed'), ('GIVEN', ORR, 'not listed'), ('VENN', ORR, 'not listed'), ('PROBABILIT', ORR, 'not listed'),
     ('INDEPENDE', ORR, 'not listed'),
-    # Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): "X ~ B(n, p)" and its mean and variance list the Binomial row: MEAN third
-    # (1-Variable and Jun24 Q14(b)'s sums row first and second: checked above), the other VARIANCE words second (VARIANCE
-    # above). rmsval() (not AQA 7357) leaves MEAN's page. ME, MEA, VAR never list it (a key word is whole, or 4 letters of
-    # its start); B keeps it fourth (after Binomial Expansions and the two integration forms)
-    ('MEAN', BINOM, 'third'), ('VARIAN', BINOM, 'second'), ('VARIANC', BINOM, 'second'), ('VARIANCES', BINOM, 'second'),
-    ('VARI', BINOM, 'second'), ('ME', BINOM, 'not listed'), ('MEA', BINOM, 'not listed'), ('VAR', BINOM, 'not listed'),
+    # Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): "X ~ B(n, p)" and its mean list the Binomial row: MEAN third (1-Variable and
+    # Jun24 Q14(b)'s sums row first and second: checked above). rmsval() (not AQA 7357) leaves MEAN's page. ME, MEA, VAR never
+    # list it (a key word is whole, or 4 letters of its start); B keeps it fourth (after Binomial Expansions and the two
+    # integration forms). The VARIANCE words don't list it: a "variance" key put it on VARI, VARIA too, and on the real OS
+    # (Casio's Variance() and Population Variance) VARIA's frequencies row (above) went to page 2
+    ('MEAN', BINOM, 'third'), ('VARIAN', BINOM, 'not listed'), ('VARIANC', BINOM, 'not listed'), ('VARIANCES', BINOM, 'not listed'),
+    ('VARI', BINOM, 'not listed'), ('ME', BINOM, 'not listed'), ('MEA', BINOM, 'not listed'), ('VAR', BINOM, 'not listed'),
     ('B', BINOM, 'fourth'),
     # Nov21 Q16 ("The discrete random variable X"), Jun23 Q15(b) ("the probability distribution"): the screen above the typed
     # dtable(). D keeps diff() and dsolve() (Paper 1/2) on page 1 (dsolvec(), 2nd-order: not AQA 7357, goes), DI diff() first;
@@ -464,11 +467,12 @@ LIST = [
     ('TABLE', DTD, 'not listed'), ('PROBABILIT', DTD, 'not listed'), ('FUNCTION', DTD, 'not listed'),
     ('FUNCTION', INVERSE, 'first'),
     # Nov21 Q18(a)(i) "equal to 372", Jun23 Q14(a) "not equal to", Jun19 Q17(b)(i) "P(X not= 35)", Jun19 Q17(a), Nov21 Q18(b):
-    # the row that names Normal's TOOLS items, second under NORMAL, first under NOTEQUAL. Its label has no letter first, no
-    # single letter, mu or sigma (their second bytes read as K, Q), and EQUAL finds it only inside the key word, so N, NO, X,
-    # K, Q and EQUAL keep their page 1 (integrate(), cexample(), dsolve()); STANDARD (Jun22 Q11), MEAN (Jun24 Q14), DISTRIBUTI
-    # (Jun23 Q15(b)) never list it
-    ('NORMAL', NTL, 'second'), ('NORMA', NTL, 'second'), ('NOTEQUAL', NTL, 'first'), ('EQUAL', NTL, 'not listed'),
+    # the row that names Normal's TOOLS items, on NORMAL's page 1 above Casio's Inverse Normal (second here; third on the real
+    # OS, where NORMAL's stem "norm" finds Casio's Norm() first), second under NORMA, first under NOTEQUAL. Its label has no
+    # letter first, no single letter, mu or sigma (their second bytes read as K, Q), and EQUAL finds it only inside the key
+    # word, so N, NO, X, K, Q and EQUAL keep their page 1 (integrate(), cexample(), dsolve()); STANDARD (Jun22 Q11), MEAN
+    # (Jun24 Q14), DISTRIBUTI (Jun23 Q15(b)) never list it
+    ('NORMAL', NTL, 'Inverse Normal Cumul Dist'), ('NORMA', NTL, 'second'), ('NOTEQUAL', NTL, 'first'), ('EQUAL', NTL, 'not listed'),
     ('N', NTL, 'not listed'), ('NO', NTL, 'not listed'), ('X', NTL, 'not listed'), ('K', NTL, 'not listed'), ('Q', NTL, 'not listed'),
     ('STANDARD', NTL, 'not listed'), ('MEAN', NTL, 'not listed'), ('DISTRIBUTION', NTL, 'not listed'),
     # 4. rows that were there keep their place
@@ -709,14 +713,14 @@ with ThreadPoolExecutor(16) as ex:
     q14_union = said(run('HOME CATALOG ' + UNS + to_orr(q14_un) + ' EXE'))
     off22 = said(run(SEARCH('NEITHER') + ' EXE', True))
     q14_eqmenu = [t for x, y, t in sorted(run('HOME 2'), key=lambda r: r[1]) if x == 18 and y >= 60]
-    # Nov21 Q11: the novice's keys, HOME CATALOG MEAN and VARIANCE (the question's only words), DOWN to the Binomial row by its
-    # text (the question's B), EXE. Then what line 1 says, from HOME: Distribution (HOME 3), Binomial (its first row), TOOLS,
-    # Conditions by its text, OK, PGDOWN to the numbers; with the form's defaults (n and p are what the question asks for),
-    # and with n = 625, p = 0.36 typed (the answer checked on the screen)
+    # Nov21 Q11: the novice's keys (critique-nov21-B: B, then MEAN), HOME CATALOG B (the question's B(n, p)) and MEAN (one of
+    # its only words), DOWN to the Binomial row by its text, EXE. Then what line 1 says, from HOME: Distribution (HOME 3),
+    # Binomial (its first row), TOOLS, Conditions by its text, OK, PGDOWN to the numbers; with the form's defaults (n and p
+    # are what the question asks for), and with n = 625, p = 0.36 typed (the answer checked on the screen)
     to_bin = lambda r: ' DOWN' * (r.index(BINOM) if BINOM in r else 0)
-    q11_mr, q11_vr = rows(run('HOME CATALOG ' + MN)), rows(run('HOME CATALOG ' + VR))
-    q11_mean, q11_var = said(run('HOME CATALOG ' + MN + to_bin(q11_mr) + ' EXE')), said(run('HOME CATALOG ' + VR + to_bin(q11_vr) + ' EXE'))
-    off23 = said(run(SEARCH('VARIANCE') + ' DOWN EXE', True))
+    q11_mr, q11_br = rows(run('HOME CATALOG ' + MN)), rows(run('HOME CATALOG ' + LETTER['B']))
+    q11_mean, q11_b = said(run('HOME CATALOG ' + MN + to_bin(q11_mr) + ' EXE')), said(run('HOME CATALOG ' + LETTER['B'] + to_bin(q11_br) + ' EXE'))
+    off23 = said(run(SEARCH('MEAN') + ' DOWN DOWN EXE', True))
     q11_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]
     q11_tools = [t for x, y, t in sorted(run('HOME 3 OK TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     Q11C = 'HOME 3' + ' DOWN' * (q11_dist.index('Binomial') if 'Binomial' in q11_dist else 0) + ' OK%s TOOLS' \
@@ -1461,8 +1465,8 @@ check('Jun25 Q16(c) E1: "%s": the bars\' widths %s are not all equal (the mark s
 # 18. Jun25 Q17: "In a random sample of eight Wednesdays, the number of students who attended is 2 4 3 1 4 5 2 3".
 # (a) the mean, (b) "Find the variance of these eight values": B1 1.5, accept AWRT 1.7; (c) R1 needs (b)'s variance. Written
 # by hand from the paper and the mark scheme; the values from python's statistics module, not from the screens
-check('Jun25 Q17(b) the novice\'s keys: HOME CATALOG VARIANCE lists the 1-Variable row first (the Binomial row, dtable() after it), EXE:'
-      ' its label and both lines', var_rows[0] == ONEVAR and DTABLE in var_rows and BINOM in var_rows and all(l in var_home for l in (ONEVAR, ONEVAR2, ONEVAR3)),   # crif1: Casio's Variance() rows sit between; Nov21 Q11: cpdf() to page 2 on the real OS
+check('Jun25 Q17(b) the novice\'s keys: HOME CATALOG VARIANCE lists the 1-Variable row first (dtable(), cpdf() after it), EXE:'
+      ' its label and both lines', var_rows[0] == ONEVAR and DTABLE in var_rows and CPDF in var_rows and all(l in var_home for l in (ONEVAR, ONEVAR2, ONEVAR3)),   # crif1: Casio's Variance() rows sit between
       '-> %r %r' % (var_rows, var_home))
 check('+ off: VARIANCE EXE draws no row or line', not any(n in t for t in off14 for n in (ONEVAR, ONEVAR2, ONEVAR3, 'Search')),
       '-> %r' % off14)
@@ -1915,11 +1919,11 @@ check('Nov21 Q14 line 1 with P(A and B) = 0 gives Mutually exclusive\'s "P(A or 
 # 28. Nov21 Q11: "X ~ B(n, p). The mean value of X is 225. The variance of X is 144. Find p. Circle your answer: 0.36, 0.6, 0.64,
 # 0.8": B1 0.36 (np = 225, np(1 - p) = 144). Jun24 Q15 (X ~ B(48, 0.175): (a) the mean, (b) show that the variance is 6.93) and
 # Jun19 Q13(a) (B(30, 0.2): the mean, the variance) take the same route. Written by hand from the papers and mark schemes
-check('Nov21 Q11 the novice\'s keys: HOME CATALOG MEAN lists 1-Variable, the sums row (Jun24 Q14(b)), then the Binomial row; VARIANCE'
-      ' 1-Variable (Jun25 Q17(b)), then the row; DOWN to it, EXE: "%s / %s / %s"' % (BINOM, BINOM2, BINOM3),
-      q11_mr[:3] == [ONEVAR, SUMS, BINOM] and q11_vr[:2] == [ONEVAR, BINOM]
-      and all(l in d for d in (q11_mean, q11_var) for l in (BINOM, BINOM2, BINOM3)), '-> %r %r %r %r' % (q11_mr, q11_vr, q11_mean, q11_var))
-check('+ off: VARIANCE DOWN EXE draws no row or line', not any(n in t for t in off23 for n in (BINOM, BINOM2, BINOM3, 'Search')), '-> %r' % off23)
+check('Nov21 Q11 the novice\'s keys: HOME CATALOG MEAN lists 1-Variable, the sums row (Jun24 Q14(b)), then the Binomial row; B'
+      ' (the question\'s B(n, p)) lists it fourth; DOWN to it, EXE: "%s / %s / %s"' % (BINOM, BINOM2, BINOM3),
+      q11_mr[:3] == [ONEVAR, SUMS, BINOM] and q11_br[3:4] == [BINOM]
+      and all(l in d for d in (q11_mean, q11_b) for l in (BINOM, BINOM2, BINOM3)), '-> %r %r %r %r' % (q11_mr, q11_br, q11_mean, q11_b))
+check('+ off: MEAN DOWN DOWN EXE draws no row or line', not any(n in t for t in off23 for n in (BINOM, BINOM2, BINOM3, 'Search')), '-> %r' % off23)
 # the route the lines name, from HOME: the label's app, its Binomial row, TOOLS, then line 1's Conditions; the line under 8
 q11_at = next((i for i, l in enumerate(q11_cond) if l.startswith('8. Variance np(1-p)=')), -1)
 q11_line = q11_cond[q11_at + 1].strip() if 0 <= q11_at < len(q11_cond) - 1 else ''
@@ -1952,9 +1956,9 @@ check('Nov21 Q11 checked from HOME: n = 225 / 0.36 = %s, p = 0.36 on the form: "
 check('Nov21 Q16 the novice\'s keys: HOME CATALOG DISCRETE lists the row first, dtable() second (the typed command was the only'
       ' row); EXE: "%s / %s / %s"' % (DTD, DTD2, DTD3), q16_rows[:2] == [DTD, DTABLE] and all(l in q16_home for l in (DTD, DTD2, DTD3)),
       '-> %r %r' % (q16_rows, q16_home))
-check('Jun23 Q15(b) the novice\'s keys: HOME CATALOG DISTRIBUTI lists Normal, Binomial, the row (row %d), then dtable(); DOWN to'
-      ' it, EXE: the same lines' % (q15_rows.index(DTD) + 1 if DTD in q15_rows else 0),
-      q15_rows[:4] == [NORMAL, BINOM, DTD, DTABLE] and all(l in q15_home for l in (DTD, DTD2, DTD3)), '-> %r %r' % (q15_rows, q15_home))
+check('Jun23 Q15(b) the novice\'s keys: HOME CATALOG DISTRIBUTI lists Normal, Binomial, the row (row %d), above dtable() (page 2 on'
+      ' the real OS, after Casio\'s ChiCD(), FCD()); DOWN to it, EXE: the same lines' % (q15_rows.index(DTD) + 1 if DTD in q15_rows else 0),
+      q15_rows[:3] == [NORMAL, BINOM, DTD] and all(l in q15_home for l in (DTD, DTD2, DTD3)), '-> %r %r' % (q15_rows, q15_home))
 check('+ off: DISCRETE EXE draws no row or line', not any(n in t for t in off24 for n in (DTD, DTD2, DTD3, 'Search')), '-> %r' % off24)
 # line 1's route: the label's app (HOME 3), the row by its number, the screen it names; line 2's words are the columns'
 # headings, and its letters are the questions' own (Jun23: one, k; Nov21: two, c and k)
@@ -2014,8 +2018,10 @@ check('Jun23 Q15(b) M1 A1 M1 A1 from HOME: the table typed (n 0..6), Find %s (sh
 # "(b)(i) Find P(X not= 35)" B1 1. Jun23 Q14: "may be modelled by a normal distribution with mean 24 500 kg and standard
 # deviation 5 200 kg. (a) State the probability that the mass ... on any given day is not equal to 24 500 kg." B1 1.
 # Written by hand from the papers and the mark schemes; python's statistics.NormalDist
-check('Nov21 Q18(a)(i), Jun19 Q17(b)(i) the novice\'s keys: HOME CATALOG NORMAL lists the row second (%r), DOWN to it, EXE:'
-      ' "%s / %s / %s"' % (ntl_rows[:2], NTL, NTL2, NTL3), ntl_rows[:2] == [NORMAL, NTL] and all(l in ntl_home for l in (NTL, NTL2, NTL3)),
+check('Nov21 Q18(a)(i), Jun19 Q17(b)(i) the novice\'s keys: HOME CATALOG NORMAL lists Normal first and the row on page 1 (row %d;'
+      ' the real OS has Casio\'s Norm() between), DOWN to it by its index, EXE: "%s / %s / %s"'
+      % (ntl_rows.index(NTL) + 1 if NTL in ntl_rows else 0, NTL, NTL2, NTL3),
+      ntl_rows[:1] == [NORMAL] and NTL in ntl_rows and all(l in ntl_home for l in (NTL, NTL2, NTL3)),
       '-> %r %r' % (ntl_rows, ntl_home))
 check('Jun23 Q14(a) the novice\'s keys: HOME CATALOG NOTEQUAL (the question\'s "not equal") EXE: the same three lines',
       all(l in neq_home for l in (NTL, NTL2, NTL3)), '-> %r' % neq_home)
@@ -2155,7 +2161,7 @@ HSW = lambda w: 'HOME CATALOG ' + ' '.join('DOT' if c == ' ' else LETTER[c] for 
 Q12L = [
     ('TENDENCY', CMP, 'first'), ('CENTRAL TENDENCY', CMP, 'first'), ('COMPARISON', CMP, 'first'), ('COMPARISONS', CMP, 'first'),
     ('SPREAD', CMP, 'first'), ('CENTRAL', CIRCLE, 'first'), ('CENTRAL', CIRCLE3, 'second'), ('CENTRAL', CMP, 'third'),
-    ('TEND', LIMIT, 'first'), ('CEN', POPN, 'first'), ('CEN', CIRCLE, 'second'), ('CENTRE', CIRCLE, 'first'), ('CENTRE', CMP, 'not listed'),
+    ('TEND', LIMIT, 'first'), ('CEN', POPN, 'first'), ('CEN', CIRCLE, CMP), ('CENTRE', CIRCLE, 'first'), ('CENTRE', CMP, 'not listed'),
     ('BOX', BOXP, 'first'), ('MEDIAN', ONEVAR, 'first'), ('MEDIAN', CMP, 'not listed'), ('IQR', ONEVAR, 'first'),
     ('IQR', CMP, 'not listed'), ('RANGE', FNRANGE, 'first'), ('RANGE', CMP, 'not listed'),
 ]
@@ -2170,8 +2176,10 @@ with ThreadPoolExecutor(16) as ex:
     off22 = said(run(SEARCH('TENDENCY') + ' EXE', True))
 for w, row, how in Q12L:
     r = q12lists[w]
-    ok = {'first': r[:1] == [row], 'second': r[1:2] == [row], 'third': r[2:3] == [row], 'not listed': row not in r}[how]
-    check('Nov20 Q12(a) from HOME: search %s: %s %s' % (w, row, how), ok, '-> %r' % r)
+    ok = {'first': r[:1] == [row], 'second': r[1:2] == [row], 'third': r[2:3] == [row], 'not listed': row not in r}.get(how,
+         row in r and (how not in r or r.index(row) < r.index(how)))     # a row it must be above, as LIST's
+    check('Nov20 Q12(a) from HOME: search %s: %s %s' % (w, row, how if how in ('first', 'second', 'third', 'not listed') else 'above ' + how),
+          ok, '-> %r' % r)
 for w, got in zip(q12e, q12exe):
     check('Nov20 Q12(a) the novice\'s keys: HOME CATALOG %s%s EXE: "%s / %s / %s"' % (w, ' DOWN to the row' if w == 'CENTRAL'
           else '', CMP, CMP2, CMP3), all(l in got for l in (CMP, CMP2, CMP3)), '-> %r' % got)

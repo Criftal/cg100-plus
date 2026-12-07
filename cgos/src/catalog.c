@@ -982,15 +982,16 @@ static cat_screen_t const screens[] = {
        1/2 commands off N, NO, AT, BA. No atleast (#46's row), independent, number, probability, sample. No room for
        "no more than a: X<=a" or a "How many of n" line beside the location and the Conditions route.
        Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): "X ~ B(n, p)" and its mean and variance, no other word. MEAN lists the
-       row after 1-Variable and the sums row, VARIANCE after 1-Variable (equal scores keep this order); rmsval() leaves
-       MEAN's page, and on the real OS cpdf() VARIANCE's (neither is AQA 7357). Conditions has both, and the way back to
-       p. "Mean, variance, assumptions: TOOLS > Conditions" is too wide for one line, so the label names the app, as
-       the Normal row's does.
+       row after 1-Variable and the sums row (equal scores keep this order; rmsval() leaves MEAN's page), B fourth.
+       No "variance": a key word is found by its first 4 letters, so VARI, VARIA listed this row too, and on the real
+       OS (Casio's Variance(), Population Variance) VARIA's frequencies row left the page. Conditions has both, and
+       the way back to p. "Mean, variance, assumptions: TOOLS > Conditions" is too wide for one line, so the label
+       names the app, as the Normal row's does.
        Nov20 Q18(a): "boxes of 30", "exactly 5", "fewer than 15", "at least 20", the binomial not named: glued to "binomial"
        too, so EXACTLY, FEWERTHAN, BOXES (No Match before) list it, and last: ATLEAST keeps #46's row first, FEWER solve(),
        BOX the Box plot row */
     { "Binomial  Distribution", "assumption binomialnomorethanatmost binomialbatches binomialexactlyfewerthanatleast binomialboxes "
-      "distribution mean variance", SC_TOPIC, 0, 0,
+      "distribution mean", SC_TOPIC, 0, 0,
       "x out of n. Its TOOLS > Conditions:", "mean, variance, assumptions" },
     /* Nov21 Q16 "The discrete random variable X has the probability function", Jun23 Q15(b) "the probability
        distribution": the screen for both is Distribution's 9th row, found only by browsing; DISCRETE listed only the
