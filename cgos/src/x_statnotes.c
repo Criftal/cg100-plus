@@ -966,9 +966,19 @@ void sn_which_test(void (*behind)(void))
     popitem_t const it[3] = { { "Proportion or probability", NULL, 0 }, { "Mean (Normal)", NULL, 0 },
         { "Correlation (pmcc)", NULL, 0 } };
     reset();
+    static char const *const top[3] = { "Binomial Test", "1-Sample Z Test", "Correlation (pmcc)" };
     int r = popup_list("Tools > Which Test?", it, 3, 0, behind);
-    if(r == 0) { say(W_BIN); show("Which Test?", "Binomial Test"); }
-    if(r == 1) { say(W_Z); say(W_ZVAR); show("Which Test?", "1-Sample Z Test"); }
-    if(r == 2) { say(W_R); say(W_RDEC); say(W_RH1); say(W_RYES); say(W_RNO); show("Which Test?", "Correlation (pmcc)"); }
+    if(r == 0) say(W_BIN);
+    if(r == 1) { say(W_Z); say(W_ZVAR); }
+    if(r == 2) { say(W_R); say(W_RDEC); say(W_RH1); say(W_RYES); say(W_RNO); }
+    if(r >= 0 && r < 3) {
+        /* what the level means, as Assumptions says it, here too: a question may ask it with no numbers to run a test
+           on (AQA Jun19 Q16(c)). A blank, not the form's Level: that is always set (0.05 by default, kept between
+           runs), and (b)'s 5% test would leave "5%" on screen under (c)'s 10% */
+        say(HD_LEVEL);
+        sets(1, "__");
+        say(T_LEVEL);
+        show("Which Test?", top[r]);
+    }
     reset();
 }

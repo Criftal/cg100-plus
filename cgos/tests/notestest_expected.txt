@@ -746,23 +746,31 @@ Flaws to look for:
 title: Which Test?
 top: Binomial Test
 1. On this form: Tools > Binomial Test
+Significance level:
+2. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-prop-jun22q19 (a3 Jun22 Q19)
 title: Which Test?
 top: Binomial Test
 1. On this form: Tools > Binomial Test
+Significance level:
+2. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-mean-jun23q14b (a3 Jun23 Q14b)
 title: Which Test?
 top: 1-Sample Z Test
 1. On this form: 2nd row > Z Test > 1-Sample Z Test
 2. Data: Variable; \xe6Q = standard deviation = \x86variance
+Significance level:
+3. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-mean-jun22q17 (a3 Jun22 Q17)
 title: Which Test?
 top: 1-Sample Z Test
 1. On this form: 2nd row > Z Test > 1-Sample Z Test
 2. Data: Variable; \xe6Q = standard deviation = \x86variance
+Significance level:
+3. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-pmcc (AQA 7357 O1: r and a critical value or p given)
 title: Which Test?
@@ -772,6 +780,8 @@ top: Correlation (pmcc)
 3. H\xe5\xd1: \xe6P<0 if it says negative (1-tailed), \xe6P>0 positive (1-tailed), \xe6P\x110 any correlation (2-tailed)
 4. Reject H\xe5\xd0: Sufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
 5. Do not reject H\xe5\xd0: Insufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
+Significance level:
+6. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-pmcc-up (UP to the last row)
 title: Which Test?
@@ -781,6 +791,8 @@ top: Correlation (pmcc)
 3. H\xe5\xd1: \xe6P<0 if it says negative (1-tailed), \xe6P>0 positive (1-tailed), \xe6P\x110 any correlation (2-tailed)
 4. Reject H\xe5\xd0: Sufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
 5. Do not reject H\xe5\xd0: Insufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
+Significance level:
+6. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-pmcc-jun24q16 (a3 Jun24 Q16)
 title: Which Test?
@@ -790,20 +802,36 @@ top: Correlation (pmcc)
 3. H\xe5\xd1: \xe6P<0 if it says negative (1-tailed), \xe6P>0 positive (1-tailed), \xe6P\x110 any correlation (2-tailed)
 4. Reject H\xe5\xd0: Sufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
 5. Do not reject H\xe5\xd0: Insufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
+Significance level:
+6. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-prop-on-1prop (form on 1-Prop Z Test: AQA tests a proportion with the binomial)
 title: Which Test?
 top: Binomial Test
 1. On this form: Tools > Binomial Test
+Significance level:
+2. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-mean-on-t (form on 1-Sample t Test: AQA gives sigma, so Z)
 title: Which Test?
 top: 1-Sample Z Test
 1. On this form: 2nd row > Z Test > 1-Sample Z Test
 2. Data: Variable; \xe6Q = standard deviation = \x86variance
+Significance level:
+3. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-prop-on-binomial (from the Binomial Test form)
 title: Which Test?
 top: Binomial Test
 1. On this form: Tools > Binomial Test
+Significance level:
+2. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
+
+## wt-level-jun19q16c (a3 Jun19 Q16c)
+title: Which Test?
+top: 1-Sample Z Test
+1. On this form: 2nd row > Z Test > 1-Sample Z Test
+2. Data: Variable; \xe6Q = standard deviation = \x86variance
+Significance level:
+3. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
