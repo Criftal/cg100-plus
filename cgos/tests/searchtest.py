@@ -99,14 +99,15 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    (e) 0.38 x 0.12 = 0.0456 not= 0.07, as the mark scheme and as counting 100 outcomes.
 22. Jun19 Q17(c) (brownies baked in batches of 13; P(no more than 3 of a batch are under 35 g), the binomial not named):
    NOMORETHAN, MORE, MORETHAN, ATMOST, BATCH, BATCHES list the Binomial row first (No Match before); the words are only
-   inside a key word, so N, NO, AT, BA keep their Paper 1/2 commands on page 1, ATLEAST and INDEPENDE never list it and
-   BINOMIAL keeps it second; EXE (and BINOMIAL DOWN EXE), also from HOME; + off: no row. From HOME: (b)(ii)'s p from
-   Normal (X<=) 35 with (a)'s mu and sigma (python from P(X < 30) = 0.1, P(X > 32.5) = 0.8), then line 1's "x out of n" with
-   3 out of 13 on Binomial's x and Numtrial (default tail X<=) gives P(X<=3) = 0.2938686736 as python's math.comb, the
-   mark scheme's 0.294; line 1's TOOLS > Conditions then shows X~B(13, p) and n=13 (the M1's model).
+   inside a key word, so N, NO, AT, BA keep their Paper 1/2 commands on page 1, INDEPENDE never lists it, ATLEAST lists it
+   second, after #46's row (Nov20 Q18(a)(iii), 31), and BINOMIAL keeps it second; EXE (and BINOMIAL DOWN EXE), also from
+   HOME; + off: no row. From HOME: (b)(ii)'s p from Normal (X<=) 35 with (a)'s mu and sigma (python from P(X < 30) = 0.1,
+   P(X > 32.5) = 0.8), then line 1's "x out of n" with 3 out of 13 on Binomial's x and Numtrial (default tail X<=) gives
+   P(X<=3) = 0.2938686736 as python's math.comb, the mark scheme's 0.294; line 1's TOOLS > Conditions then shows
+   X~B(13, p) and n=13 (the M1's model).
 23. Jun19 Q13(c)(i) (30 attempts a day, P(fall) = 0.2, B(30, 0.2); P(at least 5 falls on each of 5 days)): EACH, EAC list
    the Independent events row first (No Match before); "each" is only inside a key word, so EA keeps parea() first and
-   linmodel() on page 1, E keeps expand() first; INDEPENDE, BOTH, EVENT as before, ATLEAST keeps #46's row alone, EVERY
+   linmodel() on page 1, E keeps expand() first; INDEPENDE, BOTH, EVENT as before, ATLEAST never lists it, EVERY
    (Jun22 Q15's "every 100th"), CONSECUTIV, DAYS never list it; EXE, also from HOME; + off: no row. From HOME: (b)(ii)'s
    P(X>=5) from Binomial (Tail (X>=) by its text, x 5, Numtrial 30, p 0.2) as python's 1 - P(X<=4) (math.comb); line 1's
    rule "and so on" for the question's 5 days, five factors typed in Calculate, gives 0.2291402504 as python with that p
@@ -169,6 +170,16 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    Conditions with 372, 3.5 says the same for X~N(372, 3.5^2); Find mu and sigma with Jun19 Q17(a)'s values (the second P
    "greater than", picked by its text) gives mu 37.28, sigma 5.683, and with Nov21 Q18(b)(ii)'s 339.55, 3.289; Find x, P, mu
    or sigma with Nov21 Q18(b)(i)'s gives z = 1.96: python's NormalDist and the mark schemes' ranges.
+31. Nov20 Q18(a) (shirts with defects packed in boxes of 30 at random; P(exactly 5 with a colour defect), P(fewer than 15
+   with a sewing defect), P(at least 20 without a fabric defect); the binomial not named), from HOME: EXACTLY, FEWERTHAN,
+   BOXES (No Match before) list the Binomial row first; ATLEAST lists it second (#46's row first), FEWER after solve(), BOX
+   after the Box plot row, EXACT after solve() and trigexact(); E, EX, F, FE, AT, BO, PROBABILIT never list it, and keep
+   their first rows; NOMORETHAN, BINOMIAL as before; EXE (DOWN to it by its text for ATLEAST, FEWER); + off: no row. Then
+   what the lines say, from HOME: line 1's "x out of n" with the question's counts out of a box of 30 on the label's
+   Distribution > Binomial (by its text), the Tail row by the question's word ((X=) for exactly, "(X<) fewer than", (X>=)
+   for at least), p from the question's table, (iii)'s from "do not have" with the "1 = P(A) + P(A')" row's 1 - P(A) typed
+   in Calculate (0.7): P(X=5) = 0.1047284747, P(X<15) = P(X<=14) = 0.8246309465, P(X>=20) = 0.7303703863, as python's
+   math.comb with exact fractions, in the mark scheme's ranges.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -389,15 +400,16 @@ LIST = [
     ('COEFFICIEN', PMCC, 'not listed'), ('COEFFICIEN', BINTERM, 'first'),
     # Jun19 Q17(c): the question's count words ("no more than 3", "batches of 13"; AQA's "at most" too), typed as one word,
     # list the Binomial row first. They are only inside a key word, so N, NO, AT, BA keep their Paper 1/2 commands on page 1;
-    # ATLEAST keeps #46's row alone, INDEPENDE Independent events first, BINOMIAL Binomial Expansions first and this row second
+    # ATLEAST keeps #46's row first and lists this one second (Nov20 Q18(a)(iii): 31), INDEPENDE Independent events first,
+    # BINOMIAL Binomial Expansions first and this row second
     ('NOMORETHAN', BINOM, 'first'), ('MORE', BINOM, 'listed'), ('MORETHAN', BINOM, 'first'), ('ATMOST', BINOM, 'first'),   # crif1: our main's solve() has the key word more (inequalities), so it stays first
-    ('BATCH', BINOM, 'first'), ('BATCHES', BINOM, 'first'), ('BINOMIAL', BINOM, 'second'), ('ATLEAST', BINOM, 'not listed'),
+    ('BATCH', BINOM, 'first'), ('BATCHES', BINOM, 'first'), ('BINOMIAL', BINOM, 'second'), ('ATLEAST', BINOM, 'second'),
     ('INDEPENDE', BINOM, 'not listed'), ('N', 'nproof()  Proof: Odd, Even', 'listed'), ('N', BINOM, 'not listed'),   # crif1: our main's N page
     ('NO', 'Norm()  Vector Norm', 'listed'), ('NO', BINOM, 'not listed'), ('AT', 'statpts()  Stationary Points', 'listed'),   # crif1: our main's NO page
     ('AT', BINOM, 'not listed'), ('BA', 'Binomial Probability', 'first'), ('BA', 'Hypergeometric Probability', 'listed'),   # crif1: our main's BA page
     # Jun19 Q13(c)(i): "on each of the 5 days" lists the Independent events row first. "each" is only inside a key word, so EA
-    # keeps its Paper 1/2 commands (parea() first, linmodel() still on page 1) and E expand() first; ATLEAST keeps #46's row
-    # alone; EVERY (Jun22 Q15's "every 100th adult": sampling), CONSECUTIV (Paper 1/2's integers, terms), DAYS never list it
+    # keeps its Paper 1/2 commands (parea() first, linmodel() still on page 1) and E expand() first; ATLEAST never lists
+    # it; EVERY (Jun22 Q15's "every 100th adult": sampling), CONSECUTIV (Paper 1/2's integers, terms), DAYS never list it
     ('EACH', INDEP, 'first'), ('EAC', INDEP, 'first'), ('EA', 'parea()  Parametric Area', 'first'),
     ('EA', 'meanval()  Mean Value of f', 'listed'), ('EA', INDEP, 'not listed'), ('E', 'expand()  Expand', 'first'),   # crif1: our main's EA page (CellMean() takes the last place)
     ('ATLEAST', INDEP, 'not listed'), ('EVERY', INDEP, 'not listed'), ('CONSECUTIV', INDEP, 'not listed'), ('DAYS', INDEP, 'not listed'),
@@ -2023,4 +2035,84 @@ check('Nov21 Q18(b)(ii) B1 M1 A1 A1 from HOME: line 2\'s %s, 346 with 0.975, 336
       ' %.4f, mu %.10g, sigma %.10g; the mark scheme\'s 340 and 3.29)' % (nt_items[1], nt_mu18, nt_sg18, nt_z1, nt_z2, nt_m18, nt_s18),
       nt_mu18 is not None and nt_sg18 is not None and math.isclose(nt_mu18, nt_m18, rel_tol=1e-8) and math.isclose(nt_sg18, nt_s18, rel_tol=1e-8)
       and round(nt_mu18) == 340 and round(nt_sg18, 2) == 3.29 and -1.1 <= nt_z2 <= -1.08, '-> %r' % nt_q18b)
+# 31. Nov20 Q18 (the paper dated June 2020): "Of the shirts with defects, the proportion of each type of defect is as shown":
+# Colour 0.25, Fabric 0.30, Sewing 0.40, Sizing 0.05. "Shirts with defects are packed in boxes of 30 at random. (a) Find the
+# probability that: (i) a box contains exactly 5 shirts with a colour defect (ii) a box contains fewer than 15 shirts with a
+# sewing defect (iii) a box contains at least 20 shirts which do not have a fabric defect." Mark scheme: (i) M1 B(30, 0.25)
+# (PI by the answer), A1 AWRT 0.105; (ii) M1 B(30, 0.40) or P(X < 15) = P(X <= 14) (PI by the answer), A1 AWRT 0.825; (iii) B1
+# B(30, 0.70) (PI by the answer), M1 1 - P(X <= 19), A1 AWFW [0.73, 0.7304]. Written by hand from the paper and the mark
+# scheme; python's math.comb and Fraction. The binomial is never named: the question's own words find the row
+Q18N = 'Shirts with defects are packed in boxes of 30 at random.'
+Q18T = {'colour': '0.25', 'fabric': '0.30', 'sewing': '0.40', 'sizing': '0.05'}
+Q18A = ['a box contains exactly 5 shirts with a colour defect', 'a box contains fewer than 15 shirts with a sewing defect',
+        'a box contains at least 20 shirts which do not have a fabric defect']
+SOLVE, TRIGX, FIXPT = 'solve()  Solve Exact', 'trigexact()  Exact sin, cos, tan', 'Fixed-Point Iteration  Equation'
+# from HOME (HOME CATALOG, the novice's keys): the question's words list the row; the letters before them and the other
+# routes' words keep their first rows (the words are only inside a key word, so the row comes last)
+Q18L = [
+    ('EXACTLY', BINOM, 'first'), ('FEWERTHAN', BINOM, 'first'), ('BOXES', BINOM, 'first'), ('ATLEAST', ALO, 'first'),
+    ('ATLEAST', BINOM, 'second'), ('FEWER', SOLVE, 'first'), ('FEWER', BINOM, 'second'), ('BOX', BOXP, 'first'),
+    ('BOX', BINOM, 'second'), ('EXACT', SOLVE, 'first'), ('EXACT', TRIGX, 'second'), ('EXACT', BINOM, 'third'),
+    ('NOMORETHAN', BINOM, 'first'), ('BINOMIAL', BINTERM, 'first'), ('BINOMIAL', BINOM, 'second'),
+    ('E', 'expand()  Expand', 'first'), ('E', BINOM, 'not listed'), ('EX', SOLVE, 'first'), ('EX', BINOM, 'not listed'),
+    ('F', FIXPT, 'first'), ('F', BINOM, 'not listed'), ('FE', SOLVE, 'first'), ('FE', BINOM, 'not listed'),
+    ('AT', ALO, 'first'), ('AT', BINOM, 'not listed'), ('BO', BOXP, 'first'), ('BO', BINOM, 'not listed'),
+    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', BINOM, 'not listed'),
+]
+HS = lambda w: 'HOME CATALOG ' + ' '.join(LETTER[c] for c in w)
+with ThreadPoolExecutor(16) as ex:
+    q18w = sorted({w for w, _, _ in Q18L})
+    q18lists = dict(zip(q18w, ex.map(lambda w: rows(run(HS(w))), q18w)))
+    # the novice's keys: the word, DOWN to the row by its text, EXE
+    q18e = ['EXACTLY', 'FEWERTHAN', 'BOXES', 'ATLEAST', 'FEWER']
+    q18exe = list(ex.map(lambda w: said(run(HS(w) + ' DOWN' * (q18lists[w].index(BINOM) if BINOM in q18lists.get(w, []) else 0)
+                                            + ' EXE')), q18e))
+    off21 = said(run(SEARCH('EXACTLY') + ' EXE', True))
+    # what the lines say, from HOME: the label's Distribution (HOME 3), its Binomial row by its text, the Tail row (OK)
+    q18_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 50]
+    Q18D = 'HOME 3' + ' DOWN' * (q18_dist.index('Binomial') if 'Binomial' in q18_dist else 0) + ' OK'
+    q18_form = said(run(Q18D))
+    q18_tails = [t for x, y, t in sorted(run(Q18D + ' OK'), key=lambda r: r[1]) if x == 127 and t.startswith('(')]
+    # "1 = P(A) + P(A')" (PROBABILIT, DOWN to it by its text, EXE): (iii)'s "do not have a fabric defect" is 1 - P(A),
+    # typed in Calculate from HOME
+    q18_prob = rows(run(HS('PROBABILIT')))
+    q18_tot = said(run(HS('PROBABILIT') + ' DOWN' * (q18_prob.index(TOT1) if TOT1 in q18_prob else 0) + ' EXE'))
+    q18_not = [t for x, y, t in run('HOME OK 1 MINUS %s EXE' % bw_keys(Q18T['fabric']), maths=True) if re.fullmatch(r'\d+(\.\d+)?', t)]
+    q18n = int(re.search(r'boxes of (\d+)', Q18N).group(1))
+    q18x = [re.search(r'(?:exactly|fewer than|at least) (\d+) shirts .*?(\w+) defect$', a).groups() for a in Q18A]
+    q18p = [Fraction(Q18T[q18x[0][1]]), Fraction(Q18T[q18x[1][1]]), 1 - Fraction(Q18T[q18x[2][1]])]
+    q18want = ['(X=)', 'fewer than', '(X\x12)']       # the Tail row each part's word picks: exactly, fewer than, at least
+    q18k = [next((str(i + 1) for i, t in enumerate(q18_tails) if w in t), '0') for w in q18want]
+    q18typed = [q18p[0], q18p[1], Fraction(q18_not[-1]) if q18_not else Fraction(0)]
+    q18res = list(ex.map(lambda i: bw_flat(run(Q18D + ' OK %s DOWN DOWN %s EXE %s EXE %s EXE NEXTTAB' % (q18k[i],
+                         bw_keys(q18x[i][0]), bw_keys(str(q18n)), bw_keys('%g' % float(q18typed[i]))))), range(3)))
+for w, row, how in Q18L:
+    r = q18lists[w]
+    ok = {'first': r[:1] == [row], 'second': r[1:2] == [row], 'third': r[2:3] == [row], 'not listed': row not in r}[how]
+    check('Nov20 Q18(a) from HOME: search %s: %s %s' % (w, row, how), ok, '-> %r' % r)
+for w, got in zip(q18e, q18exe):
+    check('Nov20 Q18(a) the novice\'s keys: HOME CATALOG %s%s EXE: "%s / %s / %s"' % (w, '' if w in ('EXACTLY', 'FEWERTHAN', 'BOXES')
+          else ' DOWN to the row', BINOM, BINOM2, BINOM3), all(l in got for l in (BINOM, BINOM2, BINOM3)), '-> %r' % got)
+check('+ off: EXACTLY EXE draws no row or line', not any(n in t for t in off21 for n in (BINOM, BINOM2, BINOM3, 'Search')), '-> %r' % off21)
+check('Nov20 Q18(a) line 1\'s "x out of n" takes the question\'s counts out of a box of %d to the label\'s Distribution (HOME 3),'
+      ' Binomial (row %d): fields x, Numtrial, p; Tail rows for the words: %s' % (q18n, q18_dist.index('Binomial') + 1 if 'Binomial'
+      in q18_dist else 0, ', '.join('%s %s' % kw for kw in zip(q18k, q18want))), BINOM2.startswith('x out of n') and q18n == 30
+      and all(l in q18_form for l in ('Binomial', 'x', 'Numtrial', 'p')) and '0' not in q18k, '-> %r %r' % (q18_form, q18_tails))
+q18pmf = lambda n, p, k: math.comb(n, k) * p**k * (1 - p)**(n - k)
+q18py = [q18pmf(30, q18p[0], 5), sum(q18pmf(30, q18p[1], k) for k in range(15)), sum(q18pmf(30, q18p[2], k) for k in range(20, 31))]
+q18got = [next((m.group(1) for m in (re.fullmatch(pat, l) for l in res) if m), '') for pat, res in
+          zip((r'P\(X=5\)=(0\.\d+)', r'P\(X<15\)=P\(X\x1014\)=(0\.\d+)', r'P\(X\x1220\)=(0\.\d+)'), q18res)]
+check('Nov20 Q18(a)(i) M1 A1 from HOME: Tail (X=) ("exactly", row %s), x=%s, Numtrial=30, p=%g (colour) gives P(X=5)=%s (python'
+      ' math.comb, exact: %.10f; the mark scheme\'s AWRT 0.105)' % (q18k[0], q18x[0][0], float(q18p[0]), q18got[0], q18py[0]),
+      q18x[0] == ('5', 'colour') and q18got[0] == '%.10f' % q18py[0] and round(float(q18py[0]), 3) == 0.105, '-> %r' % q18res[0])
+check('Nov20 Q18(a)(ii) M1 A1 from HOME: Tail "(X<) fewer than" (row %s), x=%s, Numtrial=30, p=%g (sewing) gives P(X<15)=P(X%s14)'
+      '=%s, the M1\'s form (python, exact: %.10f; the mark scheme\'s AWRT 0.825)' % (q18k[1], q18x[1][0], float(q18p[1]), LE, q18got[1], q18py[1]),
+      q18x[1] == ('15', 'sewing') and q18got[1] == '%.10f' % q18py[1] and round(float(q18py[1]), 3) == 0.825, '-> %r' % q18res[1])
+check('Nov20 Q18(a)(iii) p for "do not have a fabric defect": the "1 = P(A) + P(A\')" row (PROBABILIT, row %d) says "1 - P(A)";'
+      ' 1 - %s typed in Calculate from HOME gives %s (python: %g, the B1\'s B(30, 0.70))' % (q18_prob.index(TOT1) + 1 if TOT1 in
+      q18_prob else 0, Q18T['fabric'], q18_not[-1] if q18_not else '?', float(q18p[2])), TOT3 in q18_tot and TOT3.endswith('1 - P(A)')
+      and q18x[2] == ('20', 'fabric') and q18typed[2] == q18p[2] == Fraction(7, 10), '-> %r %r' % (q18_tot, q18_not))
+check('Nov20 Q18(a)(iii) B1 A1 from HOME: Tail (X%s) ("at least", row %s), x=%s, Numtrial=30, p=%g gives P(X%s20)=%s (python, exact:'
+      ' 1 - P(X<=19) = 1 - %.10f = %.10f; the mark scheme\'s AWFW [0.73, 0.7304])' % (GE, q18k[2], q18x[2][0], float(q18p[2]), GE, q18got[2],
+      1 - q18py[2], q18py[2]), q18got[2] == '%.10f' % q18py[2] and 0.73 <= float(q18py[2]) <= 0.7304, '-> %r' % q18res[2])
 print('passed %d of %d' % (passed, total))
