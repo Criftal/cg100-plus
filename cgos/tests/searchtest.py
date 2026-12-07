@@ -768,7 +768,7 @@ with ThreadPoolExecutor(16) as ex:
     nt_cond2 = bw_flat(run(nt_key(nt_items[0], ' DOWN DOWN DOWN DOWN 3 7 2 EXE 3 DOT 5 EXE') + ' PGDOWN'))
     NT2 = nt_key(nt_items[1], '') + ' 3 0 EXE 0 DOT 1 EXE DOWN 3 2 DOT 5 EXE OK'
     nt_gt = [t for x, y, t in sorted(run(NT2), key=lambda r: r[1]) if x == 67 and y >= 72]
-    nt_gtk = next((i + 1 for i, t in enumerate(nt_gt) if t.endswith('greater than')), 0)
+    nt_gtk = next((i + 1 for i, t in enumerate(nt_gt) if ': greater than' in t), 0)      # "greater than, exceeds"
     nt_q17 = bw_flat(run(NT2 + ' %d 0 DOT 8 EXE NEXTTAB' % nt_gtk))
     nt_q18b = bw_flat(run(nt_key(nt_items[1], '') + ' 3 4 6 EXE 0 DOT 9 7 5 EXE DOWN 3 3 6 EXE 0 DOT 1 4 EXE NEXTTAB'))
     nt_q18a = bw_flat(run(nt_key(nt_items[2], '') + ' 3 4 6 EXE 0 DOT 9 7 5 EXE NEXTTAB'))
