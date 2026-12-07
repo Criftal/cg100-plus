@@ -8,6 +8,7 @@ A case with a 'pre' part runs that first in the same SIM_STORE folder (Statistic
 Distribution). Then: with SIM_VANILLA=1 no Tools menu shows any of the five rows, and with the extras on
 each one does. Which Test? (AQA 7357's three tests only) also: its popup's rows, the routes its lines name
 followed on the form, the pmcc comparison for H1: rho<0 on one row, the tail beside each H1 (1-tailed / 2-tailed),
+what the significance level means on every page, with no data and with a blank for the number (Jun19 Q16(c)),
 and no non-AQA test (K-S, Wilcoxon, Spearman) behind any of its choices. Sampling
 also: the words on the prompts of Systematic, Simple Random and Stratified, and nothing of them with the + off.
 
@@ -131,6 +132,10 @@ CASES = [
     ('wt-prop-on-1prop', 'os', HT0 + ' DOWN OK 1 3 TOOLS DOWN OK 1', 'form on 1-Prop Z Test: AQA tests a proportion with the binomial', None),
     ('wt-mean-on-t', 'os', HT0 + ' DOWN OK 2 1 TOOLS DOWN OK 2', 'form on 1-Sample t Test: AQA gives sigma, so Z', None),
     ('wt-prop-on-binomial', 'os', HT0 + ' TOOLS 3 TOOLS DOWN OK 1', 'from the Binomial Test form', None),
+    # the novice's keys from HOME (Jun19 Q16(c): "with reference to the 10% significance level", no numbers): the search
+    # row's "level: Which Test?", the question's "mean"; the default form has no data. "Significance level:" and its
+    # line with 10 in the blanks are the E1 E1 ("a 10% chance of rejecting null hypothesis in error")
+    ('wt-level-jun19q16c', 'os', WT + ' DOWN OK', 'a3 Jun19 Q16c', None),
 ]
 
 # the Tools menus with a new row: app, keys, the row
@@ -163,6 +168,14 @@ WT_CHECKS = [
     # DOWN: one line on, as the novice reads on to rows 4-5
     # crif1: on our screen row 2 wraps once more ("=0" on its own line): two lines on
     ('wt-pmcc-tails-jun19q15', WT + ' DOWN DOWN OK DOWN DOWN', ('negative (1-tailed),', 'positive (1-tailed),', 'correlation (2-tailed)')),
+    # Jun19 Q16(c), the novice's keys from HOME: the level's line is on the first screen of the page (no scrolling), each
+    # part drawn whole (it wraps after "when it is")
+    ('wt-level-jun19q16c-drawn', WT + ' DOWN OK',
+     ('Significance level:', r'__%: a __% chance of rejecting H\xe5\xd0 when it is', 'true (in error)')),
+    # a blank, not the form's Level: after a run at Level 0.1 (Jun19 Q16(b)'s numbers), back on the Setup tab, the page
+    # still says __% (Level is kept between runs, so an earlier question's 5% would be on screen under (c)'s 10%)
+    ('wt-level-blank-after-run', HT0 + ' DOWN DOWN OK 2 DOWN OK 1 DOWN 7 8 DOT 9 EXE 2 5 EXE 8 0 DOT 4 EXE 9 1 8 EXE 0 DOT 1 EXE'
+     ' NEXTTAB PREVTAB TOOLS DOWN OK 2', (r'__%: a __% chance of rejecting H\xe5\xd0 when it is',)),
 ]
 
 # Sampling's prompts say which number is which (critique Jun22 Q15(b): Systematic's "N:" and "n:" were guessed), the

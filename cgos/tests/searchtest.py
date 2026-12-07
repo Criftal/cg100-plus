@@ -119,12 +119,13 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    14 + 38 = 52 of the 50 low-exercise teachers (14/50 + 38/50 = 26/25 > 1), as the mark scheme and as counting 120 teachers
    built from the table (at least 2 of the 50 have both).
 25. Jun19 Q16(c) (at the 10% significance level H0 is rejected; with reference to the 10% level, why there may be no change):
-   from HOME, LEVEL and SIGNIFICAN EXE give the Hypothesis Test row, line 2 now "Hypothesis Test; level: Assumptions"; + off:
+   from HOME, LEVEL and SIGNIFICAN EXE give the Hypothesis Test row, line 2 now "Hypothesis Test; level: Which Test?"; + off:
    no row. Then as the lines say, from HOME: Statistics, Setup tab, top row > Hypothesis Test (by its text), a 1-Sample Z Test
    with (b)'s numbers and the question's 10% as Level (the Level row found by its text) rejects H0 (p as python's NormalDist,
-   < 0.1); Assumptions, the place line 2 names, is on the Results tab's TOOLS, not the Setup tab's; there it says "6. 10%: a
-   10% chance of rejecting H0 when it is true (in error)", the mark scheme's E1 E1 ("a 10% chance of rejecting null
-   hypothesis in error").
+   < 0.1). (c) has no numbers: Which Test?, the place line 2 names, is on the Setup tab's TOOLS, whose default form gives "No
+   data"; its row for the question's "mean" (by its text) ends "Significance level: / 3. __%: a __% chance of rejecting H0
+   when it is true (in error)", with the question's 10 the mark scheme's E1 E1 ("a 10% chance of rejecting null hypothesis
+   in error"). After the run, the Results tab's TOOLS > Assumptions says it with the 10: "6. 10%: a 10% chance ...".
 26. Jun19 Q10 (a scatter diagram of seven crosses falling almost on a line: moderate or strong, positive or negative): from
    HOME, CORRELATIO lists the Correlation row first, EXE: line 2 "Near 1, -1: strong (line); 0: scattered"; STRONG, MODERATE
    (the options' words) find nothing, the question's word is the way in; + off: no row. The crosses as read from the paper
@@ -211,8 +212,8 @@ said = lambda d: [t for x, y, t in d]
 
 NORMAL, BINOM, HYP = 'Normal  Distribution', 'Binomial  Distribution', 'Hypothesis Test'
 # the route to the test (Statistics, Setup tab, top row > Hypothesis Test); Jun19 Q16(c), from the mark scheme ("a 10% chance
-# of rejecting null hypothesis in error"): the level's meaning is on a result's TOOLS > Assumptions, which the line names
-HYP2, HYP3 = 'Statistics, Setup tab: top row >', 'Hypothesis Test; level: Assumptions'
+# of rejecting null hypothesis in error"): the level's meaning is on the form's TOOLS > Which Test?, which the line names
+HYP2, HYP3 = 'Statistics, Setup tab: top row >', 'Hypothesis Test; level: Which Test?'
 ONEVAR, SAMP = 'Mean, SD, quartiles  1-Variable', 'Sampling methods'
 PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional: P(A given B)'
 # Jun19 Q14(b), written from the mark scheme (14 + 38 = 52 > 50): mutually exclusive means nobody in both
@@ -641,7 +642,15 @@ with ThreadPoolExecutor(16) as ex:
     lv_res = bw_flat(run(LVK + ' NEXTTAB'))
     lv_set_tools = [t for x, y, t in sorted(run(LVS + ' TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     lv_tools = [t for x, y, t in sorted(run(LVK + ' NEXTTAB TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
-    lv_ass = bw_flat(run(LVK + ' NEXTTAB TOOLS' + ' DOWN' * (lv_tools.index(lv_place) if lv_place in lv_tools else 0) + ' OK PGDOWN'))
+    lv_ass = bw_flat(run(LVK + ' NEXTTAB TOOLS' + ' DOWN' * (lv_tools.index('Assumptions') if 'Assumptions' in lv_tools else 0) + ' OK PGDOWN'))
+    # (c) itself has no numbers: the default form run ("No data"); the place line 2 names on the Setup tab's TOOLS, by its
+    # text; its row for the question's "mean" (a row whose first word is a word of the question), by its text
+    lv_nodata = said(run(LVS + ' NEXTTAB'))
+    lv_q0 = 'Another test is performed to determine whether the mean amount of fat purchased per person has changed'
+    LVW = LVS + ' TOOLS' + ' DOWN' * (lv_set_tools.index(lv_place) if lv_place in lv_set_tools else 0) + ' OK'
+    lv_wrows = [t for x, y, t in sorted(run(LVW), key=lambda r: r[1]) if x == 67 and y >= 72]
+    lv_wk = next((k for k, t in enumerate(lv_wrows) if t.split()[0].lower() in lv_q0.lower().split()), -1)
+    lv_wt = bw_flat(run(LVW + ' DOWN' * max(lv_wk, 0) + ' OK'))
     # Jun19 Q10: the novice's keys, HOME CATALOG CORRELATIO (the question's "correlation") and EXE (co_home above); the
     # options' words STRONG and MODERATE. Then a cross-check from HOME: the crosses typed in Statistics (List 1 x, List 2 y),
     # Setup tab's calculation 2-Variable, Results tab, TOOLS > Comment > Correlation
@@ -1718,7 +1727,7 @@ H0 = 'H\xe5\xd0'                                   # H with Casio's subscript 0,
 check('Jun19 Q16(c) the novice\'s keys: HOME CATALOG LEVEL (the question\'s "10%% significance level") EXE: "%s / %s / %s"'
       % (HYP, HYP2, HYP3), all(l in lv_home for l in (HYP, HYP2, HYP3)), '-> %r' % lv_home)
 check('Jun19 Q16(c) from HOME, SIGNIFICAN EXE: the same lines, line 2 names the level\'s place: "%s"' % HYP3,
-      all(l in sig_home for l in (HYP, HYP2, HYP3)) and (lv_test, lv_place) == (HYP, 'Assumptions'), '-> %r' % sig_home)
+      all(l in sig_home for l in (HYP, HYP2, HYP3)) and (lv_test, lv_place) == (HYP, 'Which Test?'), '-> %r' % sig_home)
 lv_z = (80.4 - 78.9) / (25.0 / math.sqrt(918))            # (b)'s numbers; mu not= 78.9, two tails
 lv_p = 2 * (1 - statistics.NormalDist().cdf(lv_z))
 lv_scr = {l.split('=')[0]: l.split('=', 1)[1] for l in lv_res if re.fullmatch(r'[zp]=-?\d+\.\d+', l)}
@@ -1728,16 +1737,29 @@ check('Jun19 Q16(c) from HOME as lines 1 and 2 say: Statistics, Setup tab, top r
                                           '%g' % float(lv_lvl), lv_k, lv_scr.get('z'), lv_scr.get('p'), '%g' % float(lv_lvl), lv_z, lv_p),
       lv_lvl == Fraction(1, 10) and abs(float(lv_scr.get('z', 0)) - lv_z) < 5e-9 and abs(float(lv_scr.get('p', 1)) - lv_p) < 5e-9
       and lv_p < lv_lvl and 'Reject H0' in lv_res, '-> %r' % lv_res)
-check('Jun19 Q16(c): the place line 2 names, %s, is on the Results tab\'s TOOLS (%r), not the Setup tab\'s (%r)'
-      % (lv_place, lv_tools, lv_set_tools), lv_place and lv_place in lv_tools and lv_place not in lv_set_tools)
-lv_after = lv_ass[lv_ass.index('Significance level:') + 1:] if 'Significance level:' in lv_ass else []
-# line 6 only: it wraps, so join up to the next numbered line or heading (the statnotes stack's #20 puts
-# "If a different sample were used:" / "7. ..." straight after it)
-lv_end = next((k for k, l in enumerate(lv_after) if k and (re.match(r'\d+\. ', l) or l.endswith(':'))), len(lv_after))
-lv_line = re.sub(r' +', ' ', ' '.join(lv_after[:lv_end])).strip()        # the line wraps after "when it is"
+check('Jun19 Q16(c): the place line 2 names, %s, is on the Setup tab\'s TOOLS (%r), where (c) has no numbers: the default form'
+      ' run gives "No data"' % (lv_place, lv_set_tools), lv_place and lv_place in lv_set_tools and 'No data' in lv_nodata,
+      '-> %r' % lv_nodata)
+def lv_level_line(page):
+    """the line after "Significance level:", joined up to the next numbered line or heading (it wraps after "when it is";
+    on Assumptions the statnotes stack's #20 puts "If a different sample were used:" / "7. ..." straight after it)"""
+    after = page[page.index('Significance level:') + 1:] if 'Significance level:' in page else []
+    end = next((k for k, l in enumerate(after) if k and (re.match(r'\d+\. ', l) or l.endswith(':'))), len(after))
+    return re.sub(r' +', ' ', ' '.join(after[:end])).strip()
 lv_ms = 'There is a 10% chance of rejecting null hypothesis in error'
-check('Jun19 Q16(c) E1 E1 from HOME: Results tab TOOLS > %s, PGDOWN: "Significance level: / %s": the mark scheme\'s "%s" (its'
-      ' %d%% the question\'s, H0 the null hypothesis, "when it is true (in error)" the Type I error)' % (lv_place, lv_line, lv_ms, lv_pc),
+lv_wline = lv_level_line(lv_wt)
+lv_wfill = re.sub(r'^\d+\. ', '', lv_wline).replace('__', str(lv_pc))       # the question's 10 in the blanks
+check('Jun19 Q16(c) E1 E1 from HOME with no data: Setup tab TOOLS > %s > %s (the question\'s "mean", row %d): "Significance'
+      ' level: / %s"; with the question\'s %d in the blanks "%s", the mark scheme\'s "%s" (H0 the null hypothesis, "when it is'
+      ' true (in error)" the Type I error); a blank, not the form\'s Level (0.05)'
+      % (lv_place, lv_wrows[lv_wk] if lv_wk >= 0 else None, lv_wk + 1, lv_wline, lv_pc, lv_wfill, lv_ms),
+      lv_wt[:2] == ['Which Test?', '1-Sample Z Test'] and re.fullmatch(r'\d+\. __%: a __% chance of rejecting ' + H0
+                                                                       + r' when it is true \(in error\)', lv_wline)
+      and lv_wfill == '%d%%: a %d%% chance of rejecting %s when it is true (in error)' % (lv_pc, lv_pc, H0)
+      and '%d%% chance of rejecting' % lv_pc in lv_ms and lv_ms.endswith('in error'), '-> %r %r' % (lv_wrows, lv_wt))
+lv_line = lv_level_line(lv_ass)
+check('Jun19 Q16(c) after the run, the same sentence with the level put in: Results tab TOOLS > Assumptions (%r), PGDOWN:'
+      ' "Significance level: / %s": the mark scheme\'s "%s" (its %d%% the question\'s)' % (lv_tools, lv_line, lv_ms, lv_pc),
       lv_ass[:1] == ['Assumptions'] and lv_line == '6. %d%%: a %d%% chance of rejecting %s when it is true (in error)' % (lv_pc, lv_pc, H0)
       and '%d%% chance of rejecting' % lv_pc in lv_ms and lv_ms.endswith('in error'), '-> %r' % lv_ass)
 check('+ off: LEVEL EXE draws no row or line', not any(n in t for t in off20 for n in (HYP, HYP2, HYP3, 'Search')), '-> %r' % off20)
