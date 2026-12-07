@@ -1060,6 +1060,15 @@ static cat_screen_t const screens[] = {
        BACK (the question's) finds it only inside "putback", so PLACES keeps Casio's decimal places row */
     { "At least 1 = 1 - P(none); same type", "atleast sametype replace replacement putback", SC_TOPIC, 0, 0,
       "Same type: P(both A) + P(both B)", "Put back: P(both A) = P(A) \xa9 P(A)" },
+    /* Nov20 Q13(c): "three different teachers", 109 of 200 secondary: picks kept out, so 109/200 x 108/199 x 107/198
+       (the mark scheme refuses (109/200)^3, the put-back line's). After the row above, so equal scores keep it and the
+       counts row first (CHOSEN: counts, then this). The label starts with a digit and has no "not", "back", "different"
+       or "ones": they would push integrate() (N), implicit() (DIFFEREN) and paramdiff() (DIFFERENT) off page 1, and
+       list it above fnrange() (NOT), the put-back row (BACK) and leastn() (ONE). "different" goes on line 1, with what
+       a and n are; three factors, so the third pick is not left to the dots. No "notputback" key: PUT BACK would lose
+       the put-back row */
+    { "2+ picks without replacement", "chosen withoutreplacement", SC_TOPIC, 0, 0,
+      "Different ones, a of n are A: P(all A)", "= a\xb9n \xa9 (a-1)\xb9(n-1) \xa9 (a-2)\xb9(n-2)..." },
     /* Jun24 Q13, Q18(a): (A u C) n B, P[(G n H)'], P(H | G') give no word to search. Casio's own cap and cup (E6 C4,
        E6 C3), as the paper prints them; in words they lead to the counts and Conditional rows (0.79, 7/61). No
        intersection, not, set, notation (vmeet(), fnrange(): Paper 1/2) or region (binomtest()) in the keys, and no
