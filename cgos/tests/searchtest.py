@@ -126,6 +126,15 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    (page 12), r by python's statistics.correlation (-0.99): they fall (line 1: r<0) and lie on a line (line 2: strong), so of
    the four options the lines pick strong negative, the mark scheme's B1; the 2-Variable Comment from HOME on the crosses
    says "Strong negative correlation" too (its Strong is |r| >= 0.7).
+27. Nov21 Q14 (P(A n B) = 0.1, P(A' n B') = 0.2, P(B) = 2P(A); (a) P(A), (b) P(B | A), (c) independent?): from HOME, EVENTS
+   (the question's only word) lists Independent events, the Venn row, then the addition rule's row; UNION lists it under the
+   Venn row; NEITHER, ADDITION, TWOEVENTS first, OR above factor(); P, A, B, N, NE, E, O, U, UN, UNI, AD, TWO, AND, NOT and the
+   Jun19/Jun23/Jun24/Jun25 routes' words (MUTUALLY, GIVEN, VENN, PROBABILIT, INDEPENDE) never list it; EXE, also from HOME;
+   + off: no row. Q14 worked through the lines: the givens in the Venn row's words, (a) 1 - 0.2 = 0.8 = P(A) + 2P(A) - 0.1,
+   typed into Equation > Solver from HOME: A=0.3; (b) the Conditional row with A and B swapped, 0.1 / 0.3 = 1/3 (Calculate's
+   FORMAT gives the 1/3 the mark scheme needs); (c) 0.3 x 0.6 = 0.18 not= 0.1, not independent, as the mark scheme, python
+   (the only P(A) whose Venn regions leave 0.2 outside) and counting 10 outcomes; line 1 with P(A and B) = 0 is Mutually
+   exclusive's rule.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -213,6 +222,10 @@ ALO2, ALO3 = 'P(at least one A) = 1 - P(no A)', 'Same type: P(both A) + P(both B
 CAP, CUP, FNRANGE, BINOMT = '\xe6\xc4', '\xe6\xc3', 'fnrange()  Range on Interval', 'binomtest()  Binomial Test'
 VSYM = '%s %s \' |  Venn symbols' % (CAP, CUP)
 VSYM2, VSYM3 = 'A%sB: A and B (both);  A%sB: A or B' % (CAP, CUP), "A': not A;  P(A|B): P(A given B)"
+# Nov21 Q14, written from the mark scheme (P(A u B) = P(A) + P(B) - P(A n B), P(A u B) = 0.8 from P(A' n B') = 0.2): the
+# addition rule and "neither", with the paper's A' kept and its cap and cup in the Venn row's words
+ORR = '%s: P(A or B), neither' % CUP
+ORR2, ORR3 = 'P(A or B) = P(A) + P(B) - P(A and B)', "P(A or B) = 1 - P(A' and B'): neither"
 # Jun24 Q12: a frequency table; Casio's Setup row "1Var Freq" and its choice "List" by name (read from the Setup screen)
 FREQT, FREQT2, FREQT3 = '1-Variable: frequencies in List 2', 'Setup tab: 1Var Freq > List > 2,', 'then Results tab: TOOLS > Comment'
 # Jun24 Q18: a table of probabilities; its total for the counts row, and the complement for (a)(ii)'s 1 - P(G n H). Jun25
@@ -333,6 +346,17 @@ LIST = [
     ('EACH', INDEP, 'first'), ('EAC', INDEP, 'first'), ('EA', 'parea()  Parametric Area', 'first'),
     ('EA', 'meanval()  Mean Value of f', 'listed'), ('EA', INDEP, 'not listed'), ('E', 'expand()  Expand', 'first'),   # crif1: our main's EA page (CellMean() takes the last place)
     ('ATLEAST', INDEP, 'not listed'), ('EVERY', INDEP, 'not listed'), ('CONSECUTIV', INDEP, 'not listed'), ('DAYS', INDEP, 'not listed'),
+    # Nov21 Q14: the question's "two events" lists the addition rule's row third (Independent events and the Venn row keep first
+    # and second, EVEN keeps nproof() second: "events" is only inside a key word); UNION under the Venn row; NEITHER, ADDITION,
+    # TWOEVENTS first; OR above factor() (whose names only have "or" inside them). The label starts with Casio's cup and has no
+    # "and" or "not", so the letters' and Paper 1/2 words' pages, and the other probability routes, never list it
+    ('EVENTS', ORR, 'third'), ('EVENT', ORR, 'third'), ('UNION', ORR, 'second'), ('NEITHER', ORR, 'first'),
+    ('ADDITION', ORR, 'first'), ('TWOEVENTS', ORR, 'first'), ('OR', ORR, 'factor()  Factorize'), ('EVEN', VSYM, ORR),
+    ('P', ORR, 'not listed'), ('A', ORR, 'not listed'), ('B', ORR, 'not listed'), ('N', ORR, 'not listed'), ('NE', ORR, 'not listed'),
+    ('E', ORR, 'not listed'), ('O', ORR, 'not listed'), ('U', ORR, 'not listed'), ('UN', ORR, 'not listed'), ('UNI', ORR, 'not listed'),
+    ('AD', ORR, 'not listed'), ('TWO', CMP, 'first'), ('TWO', ORR, 'not listed'), ('AND', ORR, 'not listed'), ('NOT', ORR, 'not listed'),
+    ('MUTUALLY', ORR, 'not listed'), ('GIVEN', ORR, 'not listed'), ('VENN', ORR, 'not listed'), ('PROBABILIT', ORR, 'not listed'),
+    ('INDEPENDE', ORR, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
@@ -366,6 +390,7 @@ POP = [
     ('NOMORETHAN', [BINOM, BINOM2, BINOM3]), ('MORETHAN', [BINOM, BINOM2, BINOM3]), ('ATMOST', [BINOM, BINOM2, BINOM3]),            # Jun19 Q17(c)
     ('BATCH', [BINOM, BINOM2, BINOM3]),
     ('EACH', [INDEP, INDEP2, INDEP3]),                                                                                          # Jun19 Q13(c)(i)
+    ('NEITHER', [ORR, ORR2, ORR3]), ('ADDITION', [ORR, ORR2, ORR3]), ('TWOEVENTS', [ORR, ORR2, ORR3]),                         # Nov21 Q14
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -542,6 +567,17 @@ with ThreadPoolExecutor(16) as ex:
     q10_typed = lambda vs: ' '.join(' '.join(str(v)) + ' EXE' for v in vs)
     q10_com = bw_flat(run('HOME 4 RIGHT LEFT %s RIGHT %s LEFT%s NEXTTAB PGUP PGUP OK 1 DOWN OK 2 NEXTTAB TOOLS 1 2'
                           % (q10_typed(x for x, y in q10_pts), q10_typed(y for x, y in q10_pts), ' UP' * len(q10_pts))))
+    # Nov21 Q14: the novice's keys, HOME CATALOG EVENTS (the question's "two events"), DOWN to the Venn row and to the addition
+    # rule's row by their text, EXE; UNION (the Venn row's key) the same; INDEPENDE ((c)'s "independent events") and GIVEN
+    # ((b)'s "|", "given" in the Venn row) EXE are indep_home and given_home. The Equation menu (HOME 2) read for its Solver row
+    EVS, UNS = (' '.join(LETTER[c] for c in w) for w in ('EVENTS', 'UNION'))
+    q14_ev, q14_un = rows(run('HOME CATALOG ' + EVS)), rows(run('HOME CATALOG ' + UNS))
+    to_orr = lambda r: ' DOWN' * (r.index(ORR) if ORR in r else 0)
+    q14_venn = said(run('HOME CATALOG ' + EVS + to_row(q14_ev) + ' EXE'))
+    q14_home = said(run('HOME CATALOG ' + EVS + to_orr(q14_ev) + ' EXE'))
+    q14_union = said(run('HOME CATALOG ' + UNS + to_orr(q14_un) + ' EXE'))
+    off22 = said(run(SEARCH('NEITHER') + ' EXE', True))
+    q14_eqmenu = [t for x, y, t in sorted(run('HOME 2'), key=lambda r: r[1]) if x == 18 and y >= 60]
 
 for w, row, how in LIST:
     r = lists[w]
@@ -1554,4 +1590,84 @@ check('Jun19 Q10 cross-check from HOME: the crosses in Statistics, 2-Variable, T
       q10_com[:1] == ['Comment: Correlation'] and q10_cr and abs(float(q10_cr) - q10_r) < 5e-5
       and any(l.endswith('Strong negative correlation') for l in q10_com), '-> %r' % q10_com[:4])
 check('+ off: CORRELATIO EXE draws no row or line', not any(n in t for t in off21 for n in (PMCC, PMCC2, PMCC3, 'Search')), '-> %r' % off21)
+# 27. Nov21 Q14: "A and B are two events such that P(A n B) = 0.1, P(A' n B') = 0.2, P(B) = 2P(A). (a) Find P(A)": B1 uses
+# P(A u B) = P(A) + P(B) - P(A n B) with 0.1 in, B1 uses P(A u B) = 0.8, M1 puts P(B) = 2P(A) in, A1 P(A) = 0.3. "(b) Find
+# P(B | A)": M1 0.1 / their P(A), A1F 1/3 (0.3 recurring allowed, not 0.33...). "(c) Determine if A and B are independent
+# events": R1 0.3 x 0.6 = 0.18 not= 0.1. Written by hand from the paper (page 20) and the mark scheme; the student's working
+# below uses only what the screens say
+check('Nov21 Q14 the novice\'s keys: HOME CATALOG EVENTS lists Independent events, the Venn row, then the row (row %d); DOWN to'
+      ' the Venn row EXE and to the row EXE: their labels and lines' % (q14_ev.index(ORR) + 1 if ORR in q14_ev else 0),
+      q14_ev[:3] == [INDEP, VSYM, ORR] and all(l in q14_venn for l in (VSYM, VSYM2, VSYM3))
+      and all(l in q14_home for l in (ORR, ORR2, ORR3)), '-> %r %r %r' % (q14_ev, q14_venn, q14_home))
+check('Nov21 Q14 HOME CATALOG UNION: the Venn row first, the row second (row %d), DOWN EXE: the same lines'
+      % (q14_un.index(ORR) + 1 if ORR in q14_un else 0), q14_un[:2] == [VSYM, ORR] and all(l in q14_union for l in (ORR, ORR2, ORR3)),
+      '-> %r %r' % (q14_un, q14_union))
+check('+ off: NEITHER EXE draws no row or line', not any(n in t for t in off22 for n in (ORR, ORR2, ORR3, 'Search')), '-> %r' % off22)
+# the givens in the screen's words: the paper's cap (U+2229) is Casio's E6 C4, which the Venn row calls "and"; A' as printed
+q14_say = lambda e: e.replace('∩', ' %s ' % sym.get(CAP, '?')).replace('∪', ' %s ' % sym.get(CUP, '?'))
+q14_giv = {q14_say(k): F(v) for k, v in (('P(A∩B)', '0.1'), ("P(A'∩B')", '0.2'))}
+check('Nov21 Q14 the givens in the Venn row\'s words: P(A n B) = "P(A and B)", P(A\' n B\') = "P(A\' and B\')", as the row\'s lines'
+      ' write them', sorted(q14_giv) == sorted(['P(A and B)', "P(A' and B')"]) and 'P(A and B)' in ORR2 and "P(A' and B')" in ORR3,
+      '-> %r' % q14_giv)
+# (a): line 2 (its words after the last ": " say what it is) with the given put in, then line 1 with P(A and B) and that value
+q14_l2 = next((l.split(' = ', 1) for l in q14_home if l.startswith('P(A or B) = P(')), ['', ''])
+q14_l3 = next((l.split(' = ', 1) for l in q14_home if l.startswith('P(A or B) = 1')), ['', ''])
+q14_rhs3, q14_what = q14_l3[1].rsplit(': ', 1) if ': ' in q14_l3[1] else (q14_l3[1], '')
+q14_or = val(q14_rhs3, q14_giv) if q14_rhs3 else None
+q14_w1 = '%g = %s' % (q14_or, q14_l2[1].replace('P(A and B)', '%g' % q14_giv['P(A and B)'])) if q14_or is not None and q14_l2[1] else ''
+check('Nov21 Q14(a) B1 B1: line 2, %s: P(A or B) = 1 - 0.2 = 0.8; line 1 with 0.1: "0.8 = P(A) + P(B) - 0.1" (the mark scheme\'s'
+      ' P(A u B) = 0.8 and its rule with 0.1 in)' % q14_what, q14_l2[0] == q14_l3[0] == 'P(A or B)' and q14_what == 'neither'
+      and q14_or == F(4, 5) and q14_w1 == '0.8 = P(A) + P(B) - 0.1', '-> %r %r' % (q14_or, q14_w1))
+# M1: the question's P(B) = 2P(A) put in; A1: the equation typed into Equation > Solver (HOME 2, its Solver row by its text),
+# P(A) written as the letter A (ALPHA XTT); the result's A=... line
+q14_w2 = q14_w1.replace('P(B)', '2P(A)')
+q14_eq = q14_w2.replace('P(A)', 'A').replace(' ', '')
+Q14K = {'.': 'DOT', '=': 'SHIFT LPAR', 'A': 'ALPHA XTT', '+': 'PLUS', '-': 'MINUS'}
+q14_keys = 'HOME 2' + ' DOWN' * (q14_eqmenu.index('Solver') if 'Solver' in q14_eqmenu else 0) + ' OK ' \
+           + ' '.join(Q14K.get(c, c) for c in q14_eq) + ' EXE NEXTTAB'
+q14_sol = bw_flat(run(q14_keys)) if q14_eq else []
+q14_pa = next((F(m.group(1)) for m in (re.fullmatch(r'A=(\d*\.?\d+)', l) for l in q14_sol) if m), None)
+# python, the mark scheme's other route (a Venn diagram): the four regions for P(A) = k/1000, A only P(A) - 0.1, B only
+# 2P(A) - 0.1, both 0.1; the P(A) whose regions are all >= 0 and leave 0.2 outside
+q14_py = [F(k, 1000) for k in range(1001) if F(k, 1000) - F(1, 10) >= 0 and 2 * F(k, 1000) - F(1, 10) >= 0
+          and 1 - (F(k, 1000) - F(1, 10)) - (2 * F(k, 1000) - F(1, 10)) - F(1, 10) == F(1, 5)]
+check('Nov21 Q14(a) M1 A1: "0.8 = P(A) + 2P(A) - 0.1"; typed from HOME into Equation > Solver (row %d) as %s: A=%s (python: only'
+      ' P(A) = 3/10 leaves 0.2 outside A and B)' % (q14_eqmenu.index('Solver') + 1 if 'Solver' in q14_eqmenu else 0, q14_eq, q14_pa),
+      q14_w2 == '0.8 = P(A) + 2P(A) - 0.1' and q14_pa == F(3, 10) and q14_py == [F(3, 10)]
+      and val(q14_l2[1], {'P(A and B)': F(1, 10), 'P(A)': q14_pa, 'P(B)': 2 * q14_pa}) == q14_or, '-> %r %r %r' % (q14_eq, q14_sol, q14_py))
+# (b): P(B | A) in the Venn row's words is "P(B given A)"; the Conditional row is written for A given B, so its A and B swap.
+# P(B and A) is the given P(A and B). Typed in Calculate from HOME, then Casio's FORMAT (the answer as a fraction)
+q14_b = 'P(B|A)'.replace(bar[0], ' %s ' % bar[1])
+q14_rule = next((l for l in given_home if l.startswith('P(A given B) = ')), '').translate(str.maketrans('AB', 'BA'))
+q14_lhs, q14_rhs = q14_rule.split(' = ', 1) if ' = ' in q14_rule else ('', '')
+q14_pb = val(q14_rhs, {'P(B and A)': q14_giv['P(A and B)'], 'P(A)': q14_pa}) if q14_lhs == q14_b else None
+q14_calc = [t for x, y, t in run('HOME OK 0 DOT 1 DIV 0 DOT 3 EXE', maths=True) if re.fullmatch(r'\d*\.\d+', t)]
+q14_frac = [t for x, y, t in run('HOME OK 0 DOT 1 DIV 0 DOT 3 EXE FORMAT', maths=True) if re.fullmatch(r'\(\d+\)%s\(\d+\)' % DIV, t)]
+check('Nov21 Q14(b) M1 A1F: P(B given A) = P(B and A) %s P(A) = 0.1 %s 0.3 = 1/3 (the Conditional row, A and B swapped; python'
+      ' 1/10 over 3/10); Calculate from HOME %s, FORMAT %s: the 1/3 the mark scheme wants' % (DIV, DIV, q14_calc, q14_frac),
+      q14_b == 'P(B given A)' and q14_rhs == 'P(B and A)%sP(A)' % DIV and q14_pb == F(1, 3) == F(1, 10) / F(3, 10)
+      and q14_calc and abs(float(q14_calc[-1]) - 1 / 3) < 1e-9 and q14_frac[-1:] == ['(1)%s(3)' % DIV], '-> %r %r' % (q14_rule, q14_pb))
+# (c): the Independent events row with P(A) from (a) and P(B) = 2P(A) (the question); the row's words for "not equal"
+q14_ind = next((l.removesuffix(SOON).split(' = ', 1) for l in indep_home if l.startswith('P(A and B) = ')), ['', ''])
+q14_prod = val(q14_ind[1].replace(TIMES, '*'), {'P(A)': q14_pa, 'P(B)': 2 * q14_pa}) if q14_pa is not None and q14_ind[1] else None
+q14_not = any('not equal' in l and l.endswith('not independent') for l in indep_home)
+q14_c = [t for x, y, t in run('HOME OK 0 DOT 3 MUL 0 DOT 6 EXE', maths=True) if re.fullmatch(r'\d*\.\d+', t)]
+check('Nov21 Q14(c) R1: P(A) %s P(B) = 0.3 %s 0.6 = 0.18 (Calculate from HOME: %s) not= P(A and B) = 0.1, so not independent'
+      ' (the row\'s words)' % (TIMES, TIMES, q14_c), q14_ind[0] == 'P(A and B)' and q14_prod == F(9, 50) and q14_c[-1:] == ['0.18']
+      and q14_prod != q14_giv['P(A and B)'] and q14_not, '-> %r %r' % (q14_ind, q14_prod))
+# counting: 10 equally likely outcomes in the four regions (A only 2, both 1, B only 5, neither 2)
+q14_out = [set(r) for r, n in (('A', 2), ('AB', 1), ('B', 5), ('', 2)) for _ in range(n)]
+q14_cnt = lambda f: F(sum(bool(f(o)) for o in q14_out), len(q14_out))
+check('counting 10 outcomes: P(A and B) = 1/10, P(A\' and B\') = 2/10, P(B) = 6/10 = 2 x 3/10, as the question; P(A or B) = 8/10,'
+      ' P(A) = 3/10, B in 1 of the 3 in A, 3/10 x 6/10 not= 1/10, as the lines give',
+      q14_cnt(lambda o: o == {'A', 'B'}) == q14_giv['P(A and B)'] and q14_cnt(lambda o: not o) == q14_giv["P(A' and B')"]
+      and q14_cnt(lambda o: 'B' in o) == 2 * q14_cnt(lambda o: 'A' in o) and q14_cnt(bool) == q14_or and q14_cnt(lambda o: 'A' in o) == q14_pa
+      and F(sum('B' in o for o in q14_out if 'A' in o), sum('A' in o for o in q14_out)) == q14_pb and q14_cnt(lambda o: 'A' in o) * q14_cnt(lambda o: 'B' in o) == q14_prod != F(1, 10),
+      '-> %r' % len(q14_out))
+# the two rows agree: line 1 with P(A and B) = 0 is Mutually exclusive's "P(A or B) = P(A) + P(B)" (Jun19 Q14(b), Jun23 Q11,
+# Jun25 Q19(a) use that row, found by MUTUALLY: checked above)
+q14_me = next((l.split(' = ', 1)[1] for l in mutex_home if l.startswith('P(A or B) = ')), '')
+check('Nov21 Q14 line 1 with P(A and B) = 0 gives Mutually exclusive\'s "P(A or B) = %s" (at P(A), P(B) = 0.2, 0.5 and 0.31, 0.6)' % q14_me,
+      q14_me and all(val(q14_l2[1], {'P(A and B)': F(0), 'P(A)': a, 'P(B)': b}) == val(q14_me, {'P(A)': a, 'P(B)': b})
+                     for a, b in ((F('0.2'), F('0.5')), (F('0.31'), F('0.6')))), '-> %r %r' % (q14_l2, q14_me))
 print('passed %d of %d' % (passed, total))
