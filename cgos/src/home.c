@@ -21,6 +21,7 @@
    hands it to the loader (exit code 0x40 + its place in the loader's list), which starts
    it and comes back to CG100+ when it ends. */
 #include "os.h"
+#include "theme.h"
 #include "osfont.h"
 #include <stdlib.h>
 #include <string.h>
@@ -44,12 +45,25 @@ static uint16_t *add_icon[MAX_ADDINS][2]; /* unselected, selected */
 #define TOTAL_ROWS ((CELLS + COLS - 1) / COLS)
 #define MAX_SCROLL (TOTAL_ROWS - ROWS)
 
+/* THEME1: the lit tile (rows 5-42 of the cell, x 6-85, its corners rounded
+   over 3 rows: measured) takes the theme's selection colours; its name under
+   it stays on the page */
+static void lit_tile(int x, int y)
+{
+    theme_sel_rect(x + 6, y + 8, x + 85, y + 39);
+    for(int i = 0; i < 3; i++) {
+        theme_sel_rect(x + 9 - i, y + 5 + i, x + 82 + i, y + 5 + i);
+        theme_sel_rect(x + 9 - i, y + 42 - i, x + 82 + i, y + 42 - i);
+    }
+}
+
 static void draw_addin(int k, int x, int y, bool selected)
 {
     uint16_t const *src = add_icon[k][selected];
     for(int r = 0; r < 44; r++)
         memcpy(gint_vram + DWIDTH * (y + r) + x, src + 92 * r, 92 * 2);
     drect(x, y + 44, x + CELL_W - 1, y + CELL_H - 1, selected ? OS_BLACK : OS_WHITE);
+    if(selected) lit_tile(x, y);
     int len = (int)strlen(add_name[k]);
     char t[17];
     memcpy(t, add_name[k], len + 1);
@@ -83,6 +97,7 @@ static void draw_cell(int i, int x, int y, bool selected)
 {
     if(selected) {
         dsubimage(x, y, &img_home_sel, CELL_W * i, 0, CELL_W, CELL_H, DIMAGE_NONE);
+        lit_tile(x, y);
         return;
     }
     bopti_image_t const *img = i < 8 ? &img_home_u0 : i < 16 ? &img_home_u1 : &img_home_u2;

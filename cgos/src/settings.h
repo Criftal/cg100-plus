@@ -49,6 +49,8 @@ enum {
     SI_GEO_ANGLE, SI_ANGLEUNIT, SI_LENUNIT, SI_GEO_GRID, SI_GRIDSPACE, SI_GEO_AXES,
     /* not a row: Display > Engineer Symbol */
     SI_ENG,
+    /* THEME1: System > Display Settings > Theme (index into theme.c's palettes) */
+    SI_THEME,
     SI_COUNT
 };
 

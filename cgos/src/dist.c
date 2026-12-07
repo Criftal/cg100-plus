@@ -24,6 +24,7 @@
    above the bottom edge, and it goes on to the sides, up to row 72 and down
    to the tab bar (or the bottom edge), showing more of the plane. */
 #include "os.h"
+#include "theme.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "eval.h"
@@ -45,7 +46,6 @@ extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
 bool keypad_type(cursor_t *c, int k);
 
 #define BLUE  0x001f
-#define CYAN  0x07ff
 #define NEG   ((char)0x87)
 
 //--- The distributions -------------------------------------------------------
@@ -290,7 +290,7 @@ static void draw_select(void)
     for(int k = 0; k < 3; k++) {
         int i = ltop + k, y = 48 + 48 * k;
         bool s = (i == cur);
-        if(s) bar(0, y, at_right(378), y + 47, OS_BLACK);
+        if(s) { bar(0, y, at_right(378), y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47); }
         if(i >= D_COUNT) {
             put_text(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, xq_dist_name(i - D_COUNT));
             xq_dist_icon(i - D_COUNT, at_right(304), y, s);
@@ -912,13 +912,13 @@ static void draw_graph(void)
         if(g > gx1 + w.xstep) break;
         int c = gcol(&w, g);
         if(c < cl || c > cr) continue;
-        for(int y = 72; y <= w.bottom; y++) gpx(&w, c, y, CYAN);
+        for(int y = 72; y <= w.bottom; y++) gpx(&w, c, y, theme_grid_colour());
     }
     for(int i = 1; i < 60 && grid_mode != 1; i++) {
         int r = grow(&w, i * w.ystep);
         if(r < 72) break;
         if(grid_mode == 2)
-            for(int x = cl; x <= cr; x++) gpx(&w, x, r, CYAN);
+            for(int x = cl; x <= cr; x++) gpx(&w, x, r, theme_grid_colour());
         else                    /* On: dots where the lines would cross */
             for(int j = 0; j < 200; j++) {
                 double g = (first + j) * w.xstep;

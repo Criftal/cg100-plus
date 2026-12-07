@@ -21,7 +21,7 @@
    OS (needed for files), starts the millisecond clock, waits for the launch
    key to be released. If it returns false, return from main() at once.
    Hold DEL while launching for a safe start (no page pinning). */
-bool cg_init(void);
+bool cg_init(void);   /* false at once in CASIO's Exam Mode (exam.h) */
 /* Set true before cg_init() to list each start-up step on screen: if the
    add-in dies while starting, the last line names the step. */
 extern bool cg_trace;

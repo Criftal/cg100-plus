@@ -11,7 +11,14 @@
                       panel instead of the OS's 384x216 area (SIM_FULL implies it).
      SIM_X=<number>   variable x before the app starts (Equation's Solver).
      SIM_TEXTLOG=1    the strings drawn, on stderr (see __wrap_os_text below).
-     RESTART (a key)  leave to a fresh start of the app from anywhere. */
+     SIM_THEME=<n|name>  a theme (theme.c), as if chosen in Display Settings;
+                      SIM_THEMECHECK=1 SIM_THEMELOG=<file>: frames in Casio's
+                      colours, the themed frame checked (theme_check)
+     RESTART (a key)  leave to a fresh start of the app from anywhere.
+     SIM_EXAM=1|on    the calculator is in CASIO's Exam Mode: cg_init() refuses, the
+                      sim exits 1 at once with nothing drawn (EXAMLOCK; also "off" =
+                      entered and left, "unknown" = a state the OS never writes,
+                      "full" = no free slot). Unset or 0: never in Exam Mode. */
 #define FXPRINTF_IMPL
 #include "fxprintf.h"
 #include <stdarg.h>
@@ -19,6 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <setjmp.h>
+#include <math.h>
 static jmp_buf restart;
 #define OS_PRESENT_IMPL
 #include "cg.h"
@@ -32,6 +40,7 @@ static jmp_buf restart;
 #include "cas.h"
 #include "vars.h"
 #include "settings.h"
+#include "theme.h"
 
 uint16_t gint_vram[DWIDTH * DHEIGHT];
 
@@ -237,7 +246,7 @@ static long pz_wakes, pz_frames, pz_rects, pz_rectpx;
 static long long pz_ins0;
 static bool pauselog;
 #define SIM_PAUSE (-100)
-void dupdate(void) { cost_frames++; pz_frames++; }
+void dupdate(void) { cost_frames++; pz_frames++; if(theme_cur) theme_frame(); /* THEME1: as the calculator's (theme.c) */ }
 void cg_update_rect(int x0, int y0, int x1, int y1) { pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); }
 void cg_tick_ms(int ms) { (void)ms; }
 void cg_idle(void) {}
@@ -305,8 +314,113 @@ int file_write_part(char const *n, int offset, void const *d, int size, int tota
     return size;
 }
 
+/* THEME1: SIM_THEMECHECK. Two neighbouring pixels that differ in Casio's colours are
+   checked in the theme when they are on the same surface (the page, a bar's rows, a lit
+   row; dimmed dots and the grid are not checked, nor the edge between two surfaces):
+   - text on its surface (the page's white or light-blue fill with ink, blue, grey or a
+     graph colour; a bar's or lit row's black with white or a colour): WCAG contrast at
+     least Casio's own or 4.5, whichever is less;
+   - anything else (strokes that touch, icons, pictures): when Casio's two colours are
+     clearly apart (CIE76 dE >= 20), the theme's must be apart too: dE >= 10 for two
+     colours with a meaning (ink, grey, blue, graph colours), 3 inside a picture (an
+     icon's two shades may come closer, as long as they still show: a just-noticeable
+     difference is about 2.3; Mono's greys bring an orange and a brown of the same
+     lightness to 3.2).
+   A frame that breaks this gets a line in SIM_THEMELOG: how many pairs, the worst. */
+static double th_lin(int v) { double x = v / 255.0; return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4); }
+static void th_rgb(uint16_t c, double *o)
+{
+    int r = c >> 11, g = (c >> 5) & 63, b = c & 31;
+    o[0] = th_lin(r << 3 | r >> 2); o[1] = th_lin(g << 2 | g >> 4); o[2] = th_lin(b << 3 | b >> 2);
+}
+static double th_lum(uint16_t c) { double v[3]; th_rgb(c, v); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }
+static double th_cr(uint16_t a, uint16_t b)
+{
+    double x = th_lum(a), y = th_lum(b);
+    return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+}
+static double th_f(double t) { return t > 0.008856 ? cbrt(t) : 7.787 * t + 16.0 / 116; }
+static double th_de(uint16_t a, uint16_t b)
+{
+    double p[3], q[3], L[2][3];
+    th_rgb(a, p); th_rgb(b, q);
+    for(int k = 0; k < 2; k++) {
+        double *v = k ? q : p;
+        double X = th_f((0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2]) / 0.95047);
+        double Y = th_f(0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]);
+        double Z = th_f((0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / 1.08883);
+        L[k][0] = 116 * Y - 16; L[k][1] = 500 * (X - Y); L[k][2] = 200 * (Y - Z);
+    }
+    return sqrt((L[0][0] - L[1][0]) * (L[0][0] - L[1][0]) + (L[0][1] - L[1][1]) * (L[0][1] - L[1][1])
+                + (L[0][2] - L[1][2]) * (L[0][2] - L[1][2]));
+}
+static bool th_role(uint16_t c)
+{
+    static uint16_t const r[] = { 0xffff, 0x0000, 0x001f, 0xf800, 0x07e0, 0xf81f, 0x07ff, 0xffe0, 0x8410, 0x7412, 0x967f };
+    for(unsigned i = 0; i < sizeof r / sizeof r[0]; i++) if(r[i] == c) return true;
+    return false;
+}
+/* 0 the page, 1 a lit row, 2 a bar's rows, 3 dimmed, 4 the grid */
+static int th_class(uint16_t raw, int y)
+{
+    if(raw == TH_T_DIM) return 3;
+    if(raw == TH_T_GRID) return 4;
+    if(raw == TH_T_SEL || raw == TH_T_SEL_INK) return 1;
+    return theme_bar_row(y) ? 2 : 0;
+}
+static bool th_surface(uint16_t c, int cls) { return cls ? c == 0x0000 : (c == 0xffff || c == 0x967f); }
 static int sim_argc;
 static char **sim_argv;
+static void theme_check(uint16_t const *raw, uint16_t const *shown)
+{
+    char const *log = getenv("SIM_THEMELOG");
+    long bad = 0;
+    double worst = 99;
+    uint16_t wa = 0, wb = 0, wA = 0, wB = 0;
+    int wx = 0, wy = 0, wt = 0;
+    for(int y = FR_Y; y < FR_Y + FR_H; y++)
+        for(int x = FR_X; x < FR_X + FR_W; x++)
+            for(int d = 0; d < 2; d++) {
+                int X = x + (d == 0), Y = y + (d == 1);
+                if(X >= FR_X + FR_W || Y >= FR_Y + FR_H) continue;
+                uint16_t ra = raw[DWIDTH * y + x], rb = raw[DWIDTH * Y + X];
+                uint16_t a = theme_untag(ra), b = theme_untag(rb);
+                if(a == b) continue;
+                int ca = th_class(ra, y), cb = th_class(rb, Y);
+                if(ca != cb || ca >= 3) continue;
+                uint16_t A = shown[DWIDTH * y + x], B = shown[DWIDTH * Y + X];
+                bool sa = th_surface(a, ca), sb = th_surface(b, cb);
+                if(sa && sb) continue;
+                double got, need;
+                int text = 0;
+                if((sa || sb) && th_role(sa ? b : a)) {
+                    double cl = th_cr(a, b);
+                    need = cl < 4.5 ? cl : 4.5;
+                    got = th_cr(A, B);
+                    text = 1;
+                }
+                else {
+                    if(th_de(a, b) < 20) continue;
+                    need = th_role(a) && th_role(b) ? 10 : 3;    /* two meanings / a picture's shades */
+                    got = th_de(A, B);
+                }
+                if(got + 1e-9 >= need) continue;
+                bad++;
+                if(got / need < worst) { worst = got / need; wa = a; wb = b; wA = A; wB = B; wx = x - FR_X; wy = y - FR_Y; wt = text; }
+            }
+    if(!bad || !log) return;
+    FILE *f = fopen(log, "a");
+    if(!f) return;
+    if(wt) fprintf(f, "%s pairs=%ld worst text %04x/%04x -> %04x/%04x contrast %.2f -> %.2f at %d,%d |", palettes[theme_cur].name,
+                   bad, wa, wb, wA, wB, th_cr(wa, wb), th_cr(wA, wB), wx, wy);
+    else fprintf(f, "%s pairs=%ld worst edge %04x/%04x -> %04x/%04x dE %.1f -> %.1f at %d,%d |", palettes[theme_cur].name,
+                 bad, wa, wb, wA, wB, th_de(wa, wb), th_de(wA, wB), wx, wy);
+    fprintf(f, " %s", getenv("SIM_APP") ? getenv("SIM_APP") : "");
+    for(int i = 1; i < sim_argc; i++) fprintf(f, " %s", sim_argv[i]);
+    fprintf(f, "\n");
+    fclose(f);
+}
+
 static void dump(void)
 {
     /* SIM_HASHLOG=<file>: a line per run, the keys and a number made from the
@@ -326,10 +440,25 @@ static void dump(void)
     }
     bool panel = getenv("SIM_PANEL") || getenv("SIM_FULL");
     int w = panel ? DWIDTH : OS_W, h = panel ? DHEIGHT : OS_H, x0 = panel ? 0 : OS_X, y0 = panel ? 0 : OS_Y;
+    /* THEME1: the display gets the palette's colours (theme.c, as the calculator's
+       dupdate); SIM_THEMECHECK=1: the frame is written in Casio's colours (tags
+       undone), so a suite run in a theme still compares with the real OS, and
+       the themed frame is checked (theme_check) */
+    static uint16_t shown[DWIDTH * DHEIGHT];
+    uint16_t const *fb = gint_vram;
+    if(theme_cur) {
+        theme_frame();
+        for(int y = 0; y < DHEIGHT; y++) theme_row(shown + DWIDTH * y, gint_vram + DWIDTH * y, 0, DWIDTH, y);
+        if(getenv("SIM_THEMECHECK")) {
+            theme_check(gint_vram, shown);
+            for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag(gint_vram[i]);
+        }
+        else fb = shown;
+    }
     printf("P6\n%d %d\n255\n", w, h);
     for(int y = 0; y < h; y++)
         for(int x = 0; x < w; x++) {
-            uint16_t c = gint_vram[(y0 + y) * DWIDTH + x0 + x];
+            uint16_t c = fb[(y0 + y) * DWIDTH + x0 + x];
             putchar((c >> 11) << 3); putchar(((c >> 5) & 63) << 2); putchar((c & 31) << 3);
         }
     exit(0);
@@ -524,6 +653,35 @@ static int sim_key(void)
     return 0;
 }
 
+/* EXAMLOCK: lib/sys.c's cg_init() asks lib/exam.c first; the sim fakes the OS's
+   Exam Mode log in flash (SIM_EXAM, see the top) and asks the same code. */
+#include "../../lib/exam.c"
+static uint8_t sim_exam_log[CG_EXAM_SLOTS * CG_EXAM_SLOT];
+static void sim_exam_record(int slot, unsigned state)
+{
+    uint8_t *s = sim_exam_log + slot * CG_EXAM_SLOT;
+    s[0] = 0x0f; s[1] = 0xff;               /* committed */
+    s[2] = state >> 8; s[3] = state & 0xff;
+    s[4] = 0; s[5] = 2;                     /* kind 2 */
+}
+bool cg_init(void)
+{
+    char const *e = getenv("SIM_EXAM");
+    if(e && !*e) e = NULL;
+    memset(sim_exam_log, 0xff, sizeof sim_exam_log);
+    if(e && (!strcmp(e, "1") || !strcmp(e, "on")))
+        sim_exam_record(0, 0x95ff);
+    else if(e && !strcmp(e, "off"))
+        sim_exam_record(0, 0x95ff), sim_exam_record(1, 0x9505);
+    else if(e && !strcmp(e, "unknown"))
+        sim_exam_record(0, 0x1234);
+    else if(e && !strcmp(e, "full"))
+        for(int i = 0; i < CG_EXAM_SLOTS; i++) sim_exam_record(i, 0x9505);
+    else if(e && strcmp(e, "0"))
+        { fprintf(stderr, "SIM_EXAM: 1, on, off, unknown, full or 0\n"); exit(2); }
+    return cg_exam_allowed((char const *)m2_os + 0x20020, sim_exam_log);
+}
+
 int main(int argc, char **argv)
 {
     static uint8_t os[12 << 20];
@@ -532,6 +690,10 @@ int main(int argc, char **argv)
     if(!f) { perror(img); return 1; }
     fread(os, 1, sizeof os, f); fclose(f);
     m2_os = os;
+    if(!cg_init()) {                /* EXAMLOCK: as on the calculator, before anything */
+        fprintf(stderr, "cg_init: refused (Exam Mode, or an OS without a proved check)\n");
+        return 1;
+    }
     /* GT5: a fresh CG100+ starts in Degree; the suites' frames were scraped
        from the real OS in Radian, so tests/run.sh sets SIM_RAD (only the
        default: saved settings still win) */
@@ -542,6 +704,21 @@ int main(int argc, char **argv)
     pauselog = getenv("SIM_PAUSELOG") != NULL;
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_VANILLA")) os_extras = false;
+    if(getenv("SIM_THEME")) {
+        /* THEME1: SIM_THEME=<number or name> ("dark", "solarized-light"): as if chosen in
+           System > Display Settings > Theme */
+        char const *t = getenv("SIM_THEME");
+        int n = atoi(t);
+        for(int i = 0; i < theme_count; i++) {
+            char a[32], b[32]; int la = 0, lb = 0;
+            for(char const *p = palettes[i].name; *p && la < 31; p++) if(*p != ' ') a[la++] = *p | 0x20;
+            for(char const *p = t; *p && lb < 31; p++) if(*p != ' ' && *p != '-' && *p != '_') b[lb++] = *p | 0x20;
+            a[la] = b[lb] = 0;
+            if(!strcmp(a, b)) n = i;
+        }
+        set_v[SI_THEME] = n;
+        theme_set(n);
+    }
     /* the angle unit, for tests (cleartest.py); set_v too: a Settings menu writes it back */
     if(getenv("SIM_DEG")) { ev_angle = ANGLE_DEG; set_v[SI_ANGLE] = 0; }
     for(char const *sv = getenv("SIM_VARS"); sv && sv[0] >= 'A' && sv[0] <= 'Z' && sv[1] == '='; ) {     /* SIM_VARS=A=2,B=0.5 */
@@ -553,6 +730,22 @@ int main(int argc, char **argv)
     if(getenv("SIM_X")) { ev_vars[26].d = atof(getenv("SIM_X")); ev_vars[26].exact = false; }
     if(getenv("SIM_ANS")) ev_ans = ev_real(atof(getenv("SIM_ANS")));       /* UX8: Ans before the app starts */
     if(getenv("SIM_ABI")) ev_complex = 1;          /* UX3: Complex Mode a+bi (sim --cas) */
+    if(argc > 1 && !strcmp(argv[1], "--palettes")) {
+        /* THEME1: the palettes and the settings record's layout, for tests/themetest.py */
+        printf("SI_COUNT %d SI_THEME %d THEMES %d\n", SI_COUNT, SI_THEME, theme_count);
+        for(int i = 0; i < theme_count; i++) {
+            palette_t const *p = &palettes[i];
+            printf("PAL %d|%s|bg=%04x ink=%04x bar=%04x bar_ink=%04x sel=%04x sel_ink=%04x accent=%04x muted=%04x hi=%04x "
+                   "dim=%04x bezel=%04x red=%04x green=%04x magenta=%04x cyan=%04x yellow=%04x\n", i, p->name,
+                   p->bg, p->ink, p->bar, p->bar_ink, p->sel, p->sel_ink, p->accent, p->muted, p->hi, p->dim, p->bezel,
+                   p->red, p->green, p->magenta, p->cyan, p->yellow);
+        }
+        printf("TAGS %04x %04x %04x %04x %04x\n", TH_T_DIM, TH_T_SEL, TH_T_SEL_INK, TH_T_INK, TH_T_GRID);
+        theme_set(1);
+        for(int i = 1; i < theme_count; i++) { theme_set(i); printf("GRID %d %04x\n", i, theme_map(TH_T_GRID, false)); }
+        theme_set(0);
+        return 0;
+    }
     if(argc > 1 && !strcmp(argv[1], "--width")) {
         /* NOV1FIX2: each stdin line's width in the menu font (Casio codes as bytes): tests/nov1fix2test.py checks
            that every Math ERROR reason fits its box */

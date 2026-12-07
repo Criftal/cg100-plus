@@ -8,6 +8,7 @@
    apart, their text from y 54; thin brackets at 10 outside the columns, from
    y 54; the lit entry's bar from y 51, 21 rows. */
 #include "os.h"
+#include "theme.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "eval.h"
@@ -134,7 +135,10 @@ static void window_draw(win_t *w)
         for(int j = 0; j < nc; j++) {
             int r = w->top + i, c = w->left + j;
             bool lit = r == w->r && c == w->c;
-            if(lit) bar(COL_X(j), ROW_Y(i) - 3, COL_X(j) + COL_W - 1, ROW_Y(i) + 17);
+            if(lit) {
+                bar(COL_X(j), ROW_Y(i) - 3, COL_X(j) + COL_W - 1, ROW_Y(i) + 17);
+                theme_sel_rect(FR_X + COL_X(j), FR_Y + ROW_Y(i) - 3, FR_X + COL_X(j) + COL_W - 1, FR_Y + ROW_Y(i) + 17);
+            }
             if(w->sym) {
                 /* HOMES2: the cell as typed, cut to its column */
                 char lt[48] = "";

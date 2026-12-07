@@ -11,6 +11,7 @@
    (Graph&Table's full graph); the arrows move the window 36 columns or
    rows. */
 #include "recur_graph.h"
+#include "theme.h"
 #include "settings.h"
 #include <gint/display.h>
 
@@ -352,8 +353,8 @@ void rg_split(void)
         for(int i = 0; i < n && n <= 200; i++) {
             int at = dir ? full_y((k + i) * s) : half_x((k + i) * s);
             if(grid) {
-                if(dir) for(int x = GX0; x <= HX1; x++) part(x, at, 0x07ff);
-                else for(int y = GY0; y < 168; y++) part(at, y, 0x07ff);
+                if(dir) for(int x = GX0; x <= HX1; x++) part(x, at, theme_grid_colour());
+                else for(int y = GY0; y < 168; y++) part(at, y, theme_grid_colour());
             }
         }
         for(int i = 0; i < n && n <= 200; i++) {

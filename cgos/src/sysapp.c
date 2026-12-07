@@ -6,6 +6,8 @@
 #include "os.h"
 #include "osfont.h"
 #include "sys_assets.h"
+#include "theme.h"
+#include "settings.h"
 
 extern bopti_image_t img_sys_status;
 void calc_save_settings(void);
@@ -69,7 +71,10 @@ static void draw_manager(void)
         int y = 48 + 24 * (i - top);
         bool hl = i == sel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        if(hl) drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+        }
         if(icon_of[i] >= 0) icon(icon_of[i], y, hl);
         os_text(FR_X + 36, FR_Y + y, OSF_MATH, fg, names[i]);
         chevron(y, fg);
@@ -78,10 +83,12 @@ static void draw_manager(void)
 }
 
 /* System Manager > Display Settings: the OS has one item, Backlight Level;
-   CG100+ adds Full Screen under it */
-#define PROWS 2
+   CG100+ adds Full Screen under it, and Theme (THEME1: shown with CG100+'s
+   additions, so the vanilla page is as before) */
+#define PROWS_ALL 3
+#define PROWS (os_extras ? 3 : 2)
 static int psel;
-static char const *const pnames[PROWS] = { "Backlight Level", "Full Screen" };
+static char const *const pnames[PROWS_ALL] = { "Backlight Level", "Full Screen", "Theme" };
 
 void popup_toggle(int x, int y, bool on, uint16_t c);
 
@@ -141,11 +148,38 @@ static void draw_display(void)
         int y = 48 + 24 * i;
         bool hl = i == psel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        if(hl) drect(FR_X, FR_Y + y, FR_X + at_right(382), FR_Y + y + 23, OS_BLACK);
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + at_right(382), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(382), FR_Y + y + 23);
+        }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, pnames[i]);
         if(i == 0) chevron(y, fg);
-        else popup_toggle(at_right(344), y + 4, os_full_screen, fg);
+        else if(i == 1) popup_toggle(at_right(344), y + 4, os_full_screen, fg);
+        else {
+            /* the theme's name before the chevron, as Power Properties' values end */
+            char const *v = palettes[theme_cur].name;
+            os_text(FR_X + at_right(352) - os_text_width(OSF_MATH, v), FR_Y + y, OSF_MATH, fg, v);
+            chevron(y, fg);
+        }
     }
+}
+
+/* THEME1: Display Settings > Theme: Casio's list popup (as Settings > Angle:
+   the current one checked, scrolls past 5), the pick shown at once and saved */
+static void theme_page(void)
+{
+    popitem_t it[16];
+    int n = theme_count < 16 ? theme_count : 16;
+    for(int i = 0; i < n; i++) {
+        it[i].label = palettes[i].name;
+        it[i].value = NULL;
+        it[i].flags = POP_CHECK_ANY | (i == theme_cur ? POP_CHECK : 0);
+    }
+    int p = popup_list("Theme", it, n, theme_cur, draw_display);
+    if(p < 0 || p == theme_cur) return;
+    set_v[SI_THEME] = p;
+    theme_set(p);
+    calc_save_settings();
 }
 
 static os_next_t display_page(void)
@@ -165,6 +199,8 @@ static os_next_t display_page(void)
             os_full_screen = !os_full_screen;
             calc_save_settings();
         }
+        if((k == K_OK || k == K_EXE || k == K_RIGHT) && psel == 2)
+            theme_page();
     }
 }
 
@@ -196,7 +232,10 @@ static void draw_power(void)
         bool hl = i == wsel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         char const *v = i == 0 ? off_names[choice(os_off_ms(), off_ms, 2)] : dim_names[choice(os_dim_ms(), dim_ms, 3)];
-        if(hl) drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47, OS_BLACK);
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47);
+        }
         os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, wnames[i]);
         os_text(FR_X + at_right(360) - os_text_width(OSF_MATH, v), FR_Y + y + 24, OSF_MATH, fg, v);
         if(hl) chevron(y + 24, fg);

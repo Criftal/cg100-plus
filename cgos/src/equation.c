@@ -22,6 +22,7 @@
    root) with the value ending at x1 + 1, brackets at x 39 and x1 + 7; the
    selected value exactly at the bottom right (ending at x 384). */
 #include "equation.h"
+#include "theme.h"
 #include "catalog.h"
 #include "vars.h"
 #include "eqapp.h"
@@ -79,6 +80,12 @@ static int res_top;             /* first row in view */
 void eq_bar(int x0, int y0, int x1, int y1, uint16_t c)
 {
     drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, c);
+}
+
+/* THEME1: a lit row or cell takes the theme's selection colours */
+static void eq_sel(int x0, int y0, int x1, int y1)
+{
+    theme_sel_rect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1);
 }
 
 int eq_put(int x, int y, osfont_t f, uint16_t c, char const *s)
@@ -295,7 +302,8 @@ static void draw_type(void)
         int k = ttop + r, y = 48 + 48 * r;
         bool s = (k == tsel);
         /* UX9: with the extras' scroll bar the lit row stops short of it, so that it shows from the first screen */
-        if(s) eq_bar(0, y, at_right(378), y + 47, OS_BLACK);
+        if(s) { eq_bar(0, y, at_right(378), y + 47, OS_BLACK);
+                eq_sel(0, y, nt > 3 ? at_right(375) : at_right(378), y + 47); }
         eq_put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, k < 3 ? type_names[k] : xq_type_name(k - 3));
         if(k < 3) part(at_right(295), y, &img_eq_icons, 0, 48 * (k + (s ? 3 : 0)), 84, 48);
         else xq_type_icon(k - 3, at_right(295), y, s);
@@ -358,7 +366,7 @@ static void draw_number(void)
         int i = ntop + k, y = 96 + 24 * k;
         bool s = (i == nsel);
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
-        if(s) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+        if(s) { eq_bar(0, y, at_right(378), y + 23, OS_BLACK); eq_sel(0, y, at_right(378), y + 23); }
         char label[96];
         if(type == TYPE_SIMUL) {
             snprintf(label, sizeof label, "%d", i + 2);
@@ -427,7 +435,7 @@ static void header(void)
 static void draw_cell(int x0, int y, value_t const *v, bool show_plus, bool sel, char const *after)
 {
     uint16_t fg = sel ? OS_WHITE : OS_BLACK;
-    if(sel) eq_bar(x0, y - 3, x0 + 81, y + 17, OS_BLACK);
+    if(sel) { eq_bar(x0, y - 3, x0 + 81, y + 17, OS_BLACK); eq_sel(x0, y - 3, x0 + 81, y + 17); }
     char s[24];
     cell_text(fabs(v->d), 6, s, sizeof s);
     if(v->d < 0) eq_put(x0, y, OSF_MENU, fg, "-");
@@ -712,7 +720,7 @@ static void draw_result(void)
         }
         else eq_put(26, y, OSF_MENU, OS_BLACK, "\xe5\x43");
         bool s = (i == res_sel);
-        if(s) eq_bar(51, y - 3, x1, y + 17, OS_BLACK);
+        if(s) { eq_bar(51, y - 3, x1, y + 17, OS_BLACK); eq_sel(51, y - 3, x1, y + 17); }
         char text[48];
         root_text(&re, &im, text, sizeof text);
         eq_put(x1 + 1 - os_text_width(OSF_MENU, text), y, OSF_MENU, s ? OS_WHITE : OS_BLACK, text);

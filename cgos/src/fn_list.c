@@ -6,6 +6,7 @@
      list (the same length, else Dimension ERROR) or list with number;
    - a list answer goes to List Ans; an empty list variable is "No Data". */
 #include "fn_list.h"
+#include "theme.h"
 #include "vars.h"
 #include "matrix_ui.h"
 #include "os.h"
@@ -761,7 +762,8 @@ static void win_draw(ev_mat_t const *m, int r, int *top)
         int k = *top + i, y = 54 + 24 * i;
         snprintf(t, sizeof t, "%d", k + 1);
         os_text(FR_X + 36 - os_text_width(OSF_MENU, t), FR_Y + y, OSF_MENU, OS_BLACK, t);
-        if(k == r) drect(FR_X + 48, FR_Y + y - 3, FR_X + 119, FR_Y + y + 17, OS_BLACK);
+        if(k == r) { drect(FR_X + 48, FR_Y + y - 3, FR_X + 119, FR_Y + y + 17, OS_BLACK);
+                     theme_sel_rect(FR_X + 48, FR_Y + y - 3, FR_X + 119, FR_Y + y + 17); }
         vars_element_text(m->v[k].d, t, sizeof t);
         os_text(FR_X + 120 - os_text_width(OSF_MENU, t), FR_Y + y, OSF_MENU, k == r ? OS_WHITE : OS_BLACK, t);
     }

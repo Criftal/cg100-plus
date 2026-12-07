@@ -248,6 +248,16 @@ def run(keys, vanilla=False, maths=False):
 
 rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x == 44 and y >= 72]   # the search list
 said = lambda d: [t for x, y, t in d]
+def unwrap(d):
+    """imp1: the rows of a popup top to bottom (a row's pieces joined), a row drawn at x 20 (the indent a long line wraps
+    to) joined back onto the row above: a line's words whatever font measures the wrap (Criftal's stand-in font fits lines
+    on one row that the real OS 02.20 font wraps)"""
+    out = []
+    for y in sorted({y for x, y, t in d}):
+        r = sorted((x, t) for x, yy, t in d if yy == y)
+        if r[0][0] == 20 and out: out[-1] += ''.join(t for x, t in r)
+        else: out.append(''.join(t for x, t in r))
+    return out
 
 NORMAL, BINOM, HYP = 'Normal  Distribution', 'Binomial  Distribution', 'Hypothesis Test'
 # the route to the test (Statistics, Setup tab, top row > Hypothesis Test); Jun19 Q16(c), from the mark scheme ("a 10% chance
@@ -731,8 +741,10 @@ with ThreadPoolExecutor(16) as ex:
     q11_tools = [t for x, y, t in sorted(run('HOME 3 OK TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     Q11C = 'HOME 3' + ' DOWN' * (q11_dist.index('Binomial') if 'Binomial' in q11_dist else 0) + ' OK%s TOOLS' \
            + ' DOWN' * (q11_tools.index('Conditions') if 'Conditions' in q11_tools else 0) + ' OK PGDOWN'
-    q11_cond = bw_flat(run(Q11C % ''))
-    q11_chk = bw_flat(run(Q11C % ' DOWN DOWN DOWN 6 2 5 EXE 0 DOT 3 6 EXE'))
+    # imp1: unwrap, not bw_flat: on the real OS font "So 1-p=variance/mean, " wraps before "p=...", and line 8 with 625,
+    # 0.36 before "=144"
+    q11_cond = unwrap(run(Q11C % ''))
+    q11_chk = unwrap(run(Q11C % ' DOWN DOWN DOWN 6 2 5 EXE 0 DOT 3 6 EXE'))
     # Nov21 Q16: the novice's keys, HOME CATALOG DISCRETE (the stem's first word) EXE; Jun23 Q15(b): HOME CATALOG DISTRIBUTI
     # ("the probability distribution"), DOWN to the row by its text, EXE. Then what the lines say, from HOME: Distribution
     # (HOME 3), DOWN to the row line 1 numbers, OK; each question's x and P(X=x) typed into the two columns (letters with
@@ -752,7 +764,11 @@ with ThreadPoolExecutor(16) as ex:
     # Nov21 Q16's function, worked out here: P(X=x) = c(7 - 2x) for x = 0..3 (7c, 5c, 3c, c), k for x = 4
     q16_tab = [(x, ('%dc' % (7 - 2 * x)).replace('1c', 'c')) for x in range(4)] + [(4, 'k')]
     q16_res = run(DTK + ' ' + dt_typed(q16_tab) + ' DOWN DOWN 3 EXE DOWN NEXTTAB', maths=True)
-    q16_work = said(run(DTK + ' ' + dt_typed(q16_tab) + ' DOWN DOWN 3 EXE DOWN NEXTTAB TOOLS EXE'))
+    # imp1: the Working read to its end (PGDOWN) with wrapped lines joined: on the real OS font its last two lines each wrap,
+    # and "then Equation > Simultaneous (c as X, k as Y)" is below the first screen
+    q16_w1 = unwrap(run(DTK + ' ' + dt_typed(q16_tab) + ' DOWN DOWN 3 EXE DOWN NEXTTAB TOOLS EXE'))
+    q16_w2 = unwrap(run(DTK + ' ' + dt_typed(q16_tab) + ' DOWN DOWN 3 EXE DOWN NEXTTAB TOOLS EXE PGDOWN'))
+    q16_work = q16_w1 + [l for l in q16_w2 if l not in q16_w1]
     # Jun23 Q15(b)'s table as printed (n = 0..5, "6 or more" typed as 6)
     q15_tab = [(0, '0.14'), (1, '0.37'), (2, '0.9k'), (3, '0.25'), (4, '0.4k'), (5, '1.7k'), (6, '0')]
     q15_shapes = [t for x, y, t in sorted(run(DTK + ' ' + dt_typed(q15_tab) + ' DOWN OK'), key=lambda r: r[1]) if x == 67 and y >= 72]

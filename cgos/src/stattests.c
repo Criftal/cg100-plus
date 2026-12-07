@@ -6,6 +6,7 @@
    df (n is also the proportion tests' n and n1, and x their x1). Results are
    stat.c's six lines from row 48. maths: statdist.c. */
 #include "os.h"
+#include "theme.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "eval.h"
@@ -1315,9 +1316,9 @@ static void draw_axes(void)
            y1 = floor((gw.row0 + GDY - 27) / gw.ys / gw.ystep);
     if(x1 - x0 > 60 || y1 - y0 > 60) return;
     for(double i = x0; i <= x1; i++)
-        for(int y = 27; y <= bottom; y++) gpx(gcol(i * gw.xstep), y, 0x07ff);
+        for(int y = 27; y <= bottom; y++) gpx(gcol(i * gw.xstep), y, theme_grid_colour());
     for(double i = y0; i <= y1; i++)
-        for(int x = 3; x <= at_right(381); x++) gpx(x, grid_row(i * gw.ystep), 0x07ff);
+        for(int x = 3; x <= at_right(381); x++) gpx(x, grid_row(i * gw.ystep), theme_grid_colour());
     for(int y = 27; y <= bottom; y++) gpx(ax, y, OS_BLACK);
     for(int x = 3; x <= at_right(381); x++) gpx(x, ay, OS_BLACK);
     for(double i = x0; i <= x1; i++) {
@@ -1411,11 +1412,11 @@ static void draw_plot(uint16_t col)
     int right = at_right(381);
     for(double v = ceil((gw.row0 - 191) / ys / step); v * step <= (gw.row0 - 27) / ys; v++) {
         int r = (int)floor(gw.row0 - v * step * ys);
-        for(int x = 3; x <= right; x++) gpx(x, r, 0x07ff);
+        for(int x = 3; x <= right; x++) gpx(x, r, theme_grid_colour());
         for(int x = 3; x <= 5; x++) gpx(x, r, OS_BLACK);
     }
     for(int i = 0; i < ip->ka; i++)
-        for(int y = 27; y <= plot_bottom(); y++) gpx(gcol(ip->a[i]), y, 0x07ff);
+        for(int y = 27; y <= plot_bottom(); y++) gpx(gcol(ip->a[i]), y, theme_grid_colour());
     for(int j = 0; j < ip->kb; j++)
         for(int i = 0; i < ip->ka; i++) {
             int x = gcol(ip->a[i]), y = (int)floor(gw.row0 - ip->mean[i][j] * ys);

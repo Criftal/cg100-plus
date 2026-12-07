@@ -15,6 +15,7 @@
    the cell's value in full at the bottom right, as a fraction where a
    fraction went into it. */
 #include "recur_graph.h"
+#include "theme.h"
 #include "apps.h"
 #include "vars.h"
 #include "settings.h"
@@ -468,6 +469,7 @@ static void draw_sequences(void)
         if(s) {
             int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > bot ? bot : L + downs[i] + 2;
             drect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1);
         }
         if(!part && filled && !ed && rc_seq[seq].on) colour_box(L, seq, s);
         char name[16];
@@ -500,6 +502,7 @@ static void draw_sequences(void)
     bool hs = editing < 0 && fsel == -1;
     os_strip(23, hs ? &img_gt_header_sel : &img_gt_header, OS_SPLIT);
     drect(FR_X, FR_Y + 24, FR_X + 185, FR_Y + 46, hs ? OS_BLACK : OS_WHITE);
+    if(hs) theme_sel_rect(FR_X, FR_Y + 24, FR_X + 185, FR_Y + 46);
     /* "un+1(u1)": the type and, where it has one, its first term */
     char tn[64];
     int tl = snprintf(tn, sizeof tn, "%s", type_labels[rc_type]);

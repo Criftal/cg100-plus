@@ -10,6 +10,7 @@
 #include "numfmt.h"
 #include "osfont.h"
 #include "badges.h"
+#include "theme.h"
 #include <stddef.h>
 #include <string.h>
 #ifdef M2_HOST
@@ -28,7 +29,7 @@ int32_t set_gridspace = 100;
 
 //--- The items -----------------------------------------------------------------------
 
-enum { T_TOG, T_LIST, T_DISP, T_FRAC, T_X10, T_FMT, T_COL, T_SKETCH, T_VALUE };
+enum { T_TOG, T_LIST, T_DISP, T_FRAC, T_X10, T_FMT, T_COL, T_SKETCH, T_VALUE, T_THEME };
 /* opts: the options, '\n' between them; "Long=Short" when the main list
    shows a shorter name */
 typedef struct { char const *label; char const *opts; uint8_t type; } sdef_t;
@@ -87,6 +88,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_GRIDSPACE]  = { "Grid Space", NULL, T_VALUE },
     [SI_GEO_AXES]   = { "Axes", "On\nOff\nScale", T_LIST },
     [SI_ENG]        = { "Engineer Symbol", NULL, T_TOG },
+    [SI_THEME]      = { "Theme", NULL, T_THEME },
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -157,6 +159,7 @@ static int count_opts(int item)
     case T_COL:    return POPUP_COLOURS;
     case T_SKETCH: return 5;
     case T_VALUE:  return 256;
+    case T_THEME:  return theme_count;
     }
     int n = 1;
     for(char const *s = defs[item].opts; *s; s++) n += *s == '\n';
@@ -253,9 +256,11 @@ void calc_load_settings(void)
         os_backlight = c.backlight <= 34 ? c.backlight : 0;
         set_exactlog = c.exactlog == 1;
         pull();
+        theme_set(0);
         return;
     }
     cfg_t *c = &u.c;
+    theme_set(0);                   /* THEME1: Light until a file says otherwise */
     if(got != (int)sizeof(cfg_t) || c->magic != CFG_MAGIC || c->version != CFG_VERSION
        || c->count > SI_COUNT || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
        || c->gridspace < 1 || c->gridspace > 100000)
@@ -267,6 +272,7 @@ void calc_load_settings(void)
     os_full_screen = c->full;
     os_backlight = c->backlight;
     push();
+    theme_set(set_v[SI_THEME]);     /* THEME1: a file from before themes has no value: Light */
 }
 
 //--- Drawing ----------------------------------------------------------------------

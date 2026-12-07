@@ -1,5 +1,6 @@
 /* cg: start-up, clock, memory. */
 #include "cg.h"
+#include "exam.h"
 #include "tlb/tlb.h"
 
 #include <gint/clock.h>
@@ -179,6 +180,11 @@ extern void __printf_enable_fp(void);
 
 bool cg_init(void)
 {
+    /* EXAMLOCK: in CASIO's Exam Mode, or on an OS whose Exam Mode log is not
+       proved, return to the OS at once: nothing drawn, no OS call, no heap or
+       UTLB change (exam.h). Flash reads only. */
+    if(!cg_exam_allowed((char const *)0x80020020, (uint8_t const *)CG_EXAM_LOG))
+        return false;
     __printf_enable_fp();
     /* No OS call, heap or UTLB change before this check. */
     if(!supported()) {

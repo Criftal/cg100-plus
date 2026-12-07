@@ -204,6 +204,18 @@ def last_screen(log, at=False):
     last = log[log.rfind('\nKEY ') + 1:] if '\nKEY ' in log else log
     return [l.split(' ', 1 if at else 3)[-1] for l in last.splitlines() if re.match(r'^TEXT -?\d+ -?\d+ ', l)]
 
+def unwrapped(seen):
+    """imp1: last_screen(log, True)'s rows with a row's pieces joined and a row drawn at x 20 (the indent a long line
+    wraps to) joined back onto the row above: a line's words whatever font measures the wrap (Criftal's stand-in font
+    fits on one row what the real OS 02.20 font wraps)"""
+    out, prev = [], None
+    for s in seen:
+        x, y, t = s.split(' ', 2)
+        if y == prev or (x == '20' and out): out[-1] += t
+        else: out.append(t)
+        prev = y
+    return out
+
 def text_of(log):
     """the last list the viewer showed: its title, then its rows"""
     lines = log.splitlines()
@@ -277,7 +289,7 @@ def main():
             seen = last_screen(run('os', keys, store), want is not WT_ROWS)
         if want is WT_ROWS: good = want[0] in seen and seen[seen.index(want[0]):] == want
         elif isinstance(want, str): good = any(want in s for s in seen)
-        elif isinstance(want, tuple): good = all(any(w in s for s in seen) for w in want)
+        elif isinstance(want, tuple): good = all(any(w in s for s in seen + unwrapped(seen)) for w in want)   # imp1: wraps
         else: good = all(w in seen for w in want)
         if verbose: print(name, seen)
         if good: checks += 1

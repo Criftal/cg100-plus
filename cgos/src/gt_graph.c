@@ -10,6 +10,7 @@
    around it; labels, sketches and pointers go there too. G-Solve, Zoom and
    the View Window still work on the window alone. */
 #include "gt.h"
+#include "theme.h"
 
 
 int gt_shade_fn = -1, gt_shade_fn2 = -1;     /* ∫dx: down to the axis, or to graph 2 */
@@ -805,11 +806,11 @@ static void draw_graph(void)
         int ny = ticks_in(vy0, vy1, gt_yscl, &l0);
         for(int i = 0; i < nt; i++) {
             int x = gt_sx((k0 + i) * gt_xscl);
-            if(dots) for(int j = 0; j < ny; j++) dot3(x, gt_sy((l0 + j) * gt_yscl), 0x07ff);
-            else for(int y = PY0; y <= PY1; y++) plot(x, y, 0x07ff);
+            if(dots) for(int j = 0; j < ny; j++) dot3(x, gt_sy((l0 + j) * gt_yscl), theme_grid_colour());
+            else for(int y = PY0; y <= PY1; y++) plot(x, y, theme_grid_colour());
         }
         for(int j = 0; !dots && j < ny; j++)
-            for(int x = PX0; x <= PX1; x++) plot(x, gt_sy((l0 + j) * gt_yscl), 0x07ff);
+            for(int x = PX0; x <= PX1; x++) plot(x, gt_sy((l0 + j) * gt_yscl), theme_grid_colour());
     }
     /* axes and ticks */
     int ax = gt_sy(0), ay = gt_sx(0);

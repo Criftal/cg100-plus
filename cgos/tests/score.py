@@ -2,8 +2,10 @@
 """Read each suite's output (out/<suite>.txt), print its score and compare it
 with baseline.txt ("suite passed total"). Exit 1 if any suite got worse.
     score.py --update suite...   writes the scores as the new baseline."""
+import os
 import re
 import sys
+OUT = os.environ.get('SCORE_OUT', 'out')      # THEME1: themeall.sh scores out-<theme>/
 args = [a for a in sys.argv[1:] if a != '--update']
 base = {}
 for line in open('baseline.txt'):
@@ -12,7 +14,7 @@ for line in open('baseline.txt'):
         base[p[0]] = (int(p[1]), int(p[2]))
 bad = False
 for n in args:
-    text = open('out/%s.txt' % n).read()
+    text = open('%s/%s.txt' % (OUT, n)).read()
     m = re.findall(r'(?:passed|exact:)\s+(\d+) of (\d+)', text)
     if not m:
         print('%-10s NO SCORE (see out/%s.txt): %s' % (n, n, text.strip().splitlines()[-1:] or ''))

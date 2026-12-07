@@ -21,6 +21,7 @@
 
    Evaluation and the exact display rules: eval.c. */
 #include "os.h"
+#include "theme.h"
 #include "printed.h"
 #include "osfont.h"
 #include "math2d.h"
@@ -137,7 +138,8 @@ static void draw_list_tab(void)
         int i = top + k, y = 48 + 24 * k;
         bool s = (i == sel);
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
-        if(s) drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+        if(s) { drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+                theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23); }
         char name[12];
         if(i == VARS_ANS) snprintf(name, sizeof name, "%sAns", pre);
         else snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
@@ -732,7 +734,8 @@ static void list_row(entry_t *h, int y, int up, int down, int w, bool lit)
 {
     if(h->rscroll > list_scroll_max(w)) h->rscroll = list_scroll_max(w);
     int s = h->rscroll, L = y + up, y0 = y < 23 ? 23 : y, y1 = y + up + down + 2 > BOTTOM ? BOTTOM : y + up + down + 2;
-    if(lit && y0 <= y1) drect(FR_X, FR_Y + y0, FR_X + LIST_END, FR_Y + y1, OS_BLACK);
+    if(lit && y0 <= y1) { drect(FR_X, FR_Y + y0, FR_X + LIST_END, FR_Y + y1, OS_BLACK);
+                          theme_sel_rect(FR_X, FR_Y + y0, FR_X + LIST_END, FR_Y + y1); }
     m2_clip_x(0, LIST_END);
     m2_whole_chars = true;                  /* (a character is drawn when it starts on the row: x 0 to 359) */
     if(lit) m2_draw_color(h->res, -s, L, OS_WHITE);
@@ -846,8 +849,10 @@ static void draw_screen(void)
                     part.n = b - a;
                     int pw, pu, pd;
                     m2_measure(&part, &pw, &pu, &pd);
-                    if(sel == 2 * i + j)
+                    if(sel == 2 * i + j) {
                         drect(FR_X + RIGHT - pw, FR_Y + y, FR_X + RIGHT - 1, FR_Y + y + 23, OS_BLACK);
+                        theme_sel_rect(FR_X + RIGHT - pw, FR_Y + y, FR_X + RIGHT - 1, FR_Y + y + 23);
+                    }
                     if(sel == 2 * i + j) m2_draw_color(&part, RIGHT - pw, y, OS_WHITE);
                     else m2_draw(&part, RIGHT - pw, y, NULL);
                     y += 21 + GAP;
@@ -866,7 +871,8 @@ static void draw_screen(void)
                         int y0 = y, y1 = y + pu + pd + 2;
                         if(y0 < 23) y0 = 23;
                         if(y1 > BOTTOM) y1 = BOTTOM;
-                        if(y0 <= y1) drect(FR_X + RIGHT - pw, FR_Y + y0, FR_X + RIGHT - 1, FR_Y + y1, OS_BLACK);
+                        if(y0 <= y1) { drect(FR_X + RIGHT - pw, FR_Y + y0, FR_X + RIGHT - 1, FR_Y + y1, OS_BLACK);
+                                       theme_sel_rect(FR_X + RIGHT - pw, FR_Y + y0, FR_X + RIGHT - 1, FR_Y + y1); }
                         m2_draw_color(&part, RIGHT - pw, y + pu, OS_WHITE);
                     }
                     else m2_draw(&part, RIGHT - pw, y + pu, NULL);
@@ -891,8 +897,10 @@ static void draw_screen(void)
                 int y0 = y, y1 = y + up + down + 2;
                 if(y0 < 23) y0 = 23;
                 if(y1 > BOTTOM) y1 = BOTTOM;
-                if(y0 <= y1)
+                if(y0 <= y1) {
                     drect(FR_X + x, FR_Y + y0, FR_X + x + w - 1, FR_Y + y1, OS_BLACK);
+                    theme_sel_rect(FR_X + x, FR_Y + y0, FR_X + x + w - 1, FR_Y + y1);
+                }
                 m2_draw_color(e, x, y + up, OS_WHITE);
             }
             else {
@@ -925,7 +933,8 @@ static void draw_screen(void)
     if(sel == 2 * nhist && sel >= 0 && !m2_empty(line)) {        /* the input line, highlighted */
         int y0 = y, y1 = y + up + down + 2;
         if(y1 > BOTTOM) y1 = BOTTOM;
-        if(y0 <= y1) drect(FR_X, FR_Y + y0, FR_X + w - 1, FR_Y + y1, OS_BLACK);
+        if(y0 <= y1) { drect(FR_X, FR_Y + y0, FR_X + w - 1, FR_Y + y1, OS_BLACK);
+                       theme_sel_rect(FR_X, FR_Y + y0, FR_X + w - 1, FR_Y + y1); }
         m2_draw_color(line, 0, y + up, OS_WHITE);
     }
     else draw_typing(line, y + up, w, sel < 0 && edit < 0);

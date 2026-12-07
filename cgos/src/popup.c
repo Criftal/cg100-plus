@@ -18,6 +18,7 @@
 #include "fmt_labels.h"
 #include "err_assets.h"
 #include "settings.h"
+#include "theme.h"
 
 
 #define ITEM0   72
@@ -33,6 +34,7 @@ void os_clear(void)
        black border round the frame (4 rows above and below it, 6 columns each side; none in
        Full Screen). It was the panel black, then the frame white over it (most pixels twice,
        the second time 2 at a time by the CPU into uncached VRAM): on every full redraw */
+    theme_sel_drop();           /* THEME1: a lit row drawn before is gone */
     dclear(OS_WHITE);
     if(FR_Y > 0) {
         drect(0, 0, DWIDTH - 1, FR_Y - 1, OS_BLACK);
@@ -101,16 +103,27 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
 void popup_dim(void)
 {
     m2_blink_drop();            /* INP2: nothing blinks behind a popup */
+    theme_sel_drop();           /* THEME1: nor is a row behind it lit */
+    uint16_t dot = theme_dim_colour();
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */
     for(int y = 24; y < FR_H; y++) {
         uint16_t *row = gint_vram + DWIDTH * (FR_Y + y) + FR_X;
         for(int x = y & 1; x < FR_W; x += 2)
-            row[x] = OS_BLACK;
+            row[x] = dot;
     }
 }
 
 #define POP_ROWS 5
+
+/* THEME1: a list row's bar (popup coordinates: x 31-346, rows y-4 .. y+21,
+   corners cut) takes the theme's selection colours */
+static void lit_row(int y)
+{
+    theme_sel_rect(OS_X + 31, OS_Y + y - 3, OS_X + 346, OS_Y + y + 20);
+    theme_sel_rect(OS_X + 32, OS_Y + y - 4, OS_X + 345, OS_Y + y - 4);
+    theme_sel_rect(OS_X + 32, OS_Y + y + 21, OS_X + 345, OS_Y + y + 21);
+}
 
 static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c);
 /* The settings switch (26 x 15), on or off */
@@ -347,6 +360,7 @@ list:;
                 for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++)
                     row[x] = OS_BLACK;
             }
+            lit_row(y);
         }
         else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1) {
             for(int x = 32; x <= 344; x += 2)
@@ -372,7 +386,8 @@ list:;
                     if((b[r * nb + i / 8] >> (7 - i % 8)) & 1) px(TEXT_X + dx + i, y + r, fg);
         }
         else if(it->label[0] == '\x03') {      /* a colour swatch and its name */
-            swatch(TEXT_X + dx, y, popup_colours[(it->label[1] - '0') % POPUP_COLOURS], fg);
+            uint16_t fill = popup_colours[(it->label[1] - '0') % POPUP_COLOURS];
+            swatch(TEXT_X + dx, y, s && fill == OS_BLACK ? theme_ink_colour() : fill, fg);
             os_text(OS_X + TEXT_X + dx + 34, OS_Y + y, OSF_MENU, fg, it->label + 2);
         }
         else os_text(OS_X + TEXT_X + bx, OS_Y + y, OSF_MENU, fg, it->label);
@@ -709,11 +724,13 @@ void popup_frame(int y, int h)
 
 void popup_row(int y, bool sel, bool dotted, bool checked)
 {
-    if(sel)
+    if(sel) {
         for(int r = y - 4; r <= y + 21; r++) {
             bool edge = (r == y - 4 || r == y + 21);
             for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++) px(x, r, OS_BLACK);
         }
+        lit_row(y);
+    }
     else if(dotted)
         for(int x = 32; x <= 344; x += 2) px(x, y + 21, OS_BLACK);
     if(checked)

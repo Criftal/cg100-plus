@@ -18,6 +18,7 @@
    spread, and a graph keeps its scale and fills the larger plot. The pop_
    helpers draw on top of popups, in the popup's own centred coordinates. */
 #include "os.h"
+#include "theme.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
@@ -1513,12 +1514,12 @@ static void frame(bool grid, double ystep, bool labels, bool yname)
     for(int i = 0; grid && i < nx; i++) {
         int c = gcol((x0 + i) * xstep);
         if(c >= 3 && c <= PX1)
-            for(int y = 27; y <= PY1; y++) px(c, y, CYAN);
+            for(int y = 27; y <= PY1; y++) px(c, y, theme_grid_colour());
     }
     for(int i = 0; grid && i < ny; i++) {
         int r = grow((y0 + i) * ystep);
         if(r >= 27 && r <= PY1)
-            for(int x = 3; x <= PX1; x++) px(x, r, CYAN);
+            for(int x = 3; x <= PX1; x++) px(x, r, theme_grid_colour());
     }
     int yax = ax < 3 ? 2 : ax;      /* ST3 (measured after a pan): off the left edge, its ticks and name stay at the edge */
     for(int y = 27; y <= PY1; y++) gpx(ax, y, OS_BLACK);
@@ -1582,7 +1583,7 @@ static void box(int x0, int y0, int x1, int y1, uint16_t c)
             if(x == x0 || x == x1 || y == y0 || y == y1) gpx(x, y, OS_BLACK);
             else if(!((x + y) & 1)) {   /* the grid stays on top */
                 if(!(x >= 0 && x < FR_W && y >= 0 && y < FR_H
-                     && gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] == CYAN))
+                     && gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] == theme_grid_colour()))
                     gpx(x, y, c);
             }
         }
