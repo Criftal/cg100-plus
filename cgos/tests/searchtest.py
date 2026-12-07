@@ -204,6 +204,10 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    (109/200)^3), also typed in Calculate from HOME; by counting on 40 random boxes, line 2 is P(all A) for 1-3 picks kept
    out and the put-back row's P(A) x P(A) for 2 put back, each wrong for the other case. Q13(a), (b): CHOSEN EXE still opens
    the counts row (18/25, 153/200), GIVEN EXE the Conditional row (47/56, also typed in Calculate).
+34. Nov20 Q17(a)(i) (X "is normally distributed with mean 8 hours and standard deviation 1.5 hours"; "Find P(X not= 8)"), from
+   HOME: NORMALLY, the stem's word, lists the Normal row first and item 30's row second (the Normal row only before), on the real
+   OS too; the novice's keys HOME CATALOG NORMALLY DOWN EXE give its three lines, and line 1's P(X not= a) = 1 is the mark
+   scheme's B1 1 (python: N(8, 1.5^2), 1 - P(8-h < X < 8+h) -> 1). NORMAL, NORMA, NOTEQUAL, EQUAL keep item 30's places.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -475,6 +479,8 @@ LIST = [
     ('NORMAL', NTL, 'Inverse Normal Cumul Dist'), ('NORMA', NTL, 'second'), ('NOTEQUAL', NTL, 'first'), ('EQUAL', NTL, 'not listed'),
     ('N', NTL, 'not listed'), ('NO', NTL, 'not listed'), ('X', NTL, 'not listed'), ('K', NTL, 'not listed'), ('Q', NTL, 'not listed'),
     ('STANDARD', NTL, 'not listed'), ('MEAN', NTL, 'not listed'), ('DISTRIBUTION', NTL, 'not listed'),
+    # Nov20 Q17(a)(i) "is normally distributed": NORMALLY, the stem's word, lists the row under the Normal row (both images)
+    ('NORMALLY', NTL, 'second'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
@@ -761,6 +767,10 @@ with ThreadPoolExecutor(16) as ex:
     ntl_rows = rows(run('HOME CATALOG ' + NRM))
     ntl_home = said(run('HOME CATALOG ' + NRM + ' DOWN' * (ntl_rows.index(NTL) if NTL in ntl_rows else 0) + ' EXE'))
     neq_home = said(run('HOME CATALOG ' + NEQ + ' EXE'))
+    # Nov20 Q17(a)(i): the novice's keys, HOME CATALOG NORMALLY (the stem's "is normally distributed") DOWN EXE
+    NLY = ' '.join(LETTER[c] for c in 'NORMALLY')
+    nly_rows = rows(run('HOME CATALOG ' + NLY))
+    nly_home = said(run('HOME CATALOG ' + NLY + ' DOWN EXE'))
     off25 = said(run(SEARCH('NOTEQUAL') + ' EXE', True))
     nt_app = NTL.split(': ', 1)[1].split()[0] if ': ' in NTL else ''
     nt_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]
@@ -2040,6 +2050,16 @@ check('Jun19 Q17(b)(i) B1: P(X%s35) with line 1\'s P(X%sa) = %s is 1 (python wit
       nt_ne == 1 and nt_eq == 0 and nt_zero(nt_b, 35), '-> %r' % ntl_home)
 check('Jun23 Q14(a) B1: "not equal to 24 500 kg" with line 1 from NOTEQUAL is 1 (python: N(24500, 5200^2), 1 - P(24500-h < X <'
       ' 24500+h) -> 1; the mark scheme\'s 1)', NTL2 in neq_home and nt_ne == 1 and nt_zero(nt_c, 24500), '-> %r' % neq_home)
+# Nov20 Q17: "The lifetime of Zaple smartphone batteries, X hours, is normally distributed with mean 8 hours and standard
+# deviation 1.5 hours. (a)(i) Find P(X not= 8)" B1 1. Written by hand from the paper and the mark scheme
+check('Nov20 Q17(a)(i) the novice\'s keys: HOME CATALOG NORMALLY (the stem\'s "normally distributed") lists Normal first and the'
+      ' row second, DOWN EXE: "%s / %s / %s"' % (NTL, NTL2, NTL3),
+      nly_rows[:2] == [NORMAL, NTL] and all(l in nly_home for l in (NTL, NTL2, NTL3)), '-> %r %r' % (nly_rows, nly_home))
+nly_m = next((m for m in (re.fullmatch(r'Conditions: P\(X=a\) = (\d+), P\(X%sa\) = (\d+)' % NE, l) for l in nly_home) if m), None)
+nt_z = statistics.NormalDist(8, 1.5)
+check('Nov20 Q17(a)(i) B1: P(X%s8) with line 1\'s P(X%sa) = %s (from NORMALLY) is 1 (python: N(8, 1.5^2), 1 - P(8-h < X < 8+h) = %s'
+      ' -> 1; the mark scheme\'s 1)' % (NE, NE, nly_m.group(2) if nly_m else '?', ', '.join('%.6g' % (1 - v) for v in nt_lim(nt_z, 8))),
+      bool(nly_m) and int(nly_m.group(2)) == 1 and int(nly_m.group(1)) == 0 and nt_zero(nt_z, 8), '-> %r' % nly_home)
 check('the lines\' items %r are Normal\'s TOOLS items (%s: HOME 3, row %d, TOOLS %r)' % (nt_items, nt_app, nt_dist.index(nt_app) + 1 if nt_app in nt_dist else 0, nt_tools),
       nt_app == 'Normal' and all(i in nt_tools for i in nt_items) and len(nt_items) == 3, '-> %r' % nt_tools)
 check('line 1\'s route from HOME: Normal with Nov21\'s 372, 3.5, TOOLS > %s: "X~N(372, 3.5%s)" and the same fact (P(X=a)=0 and'

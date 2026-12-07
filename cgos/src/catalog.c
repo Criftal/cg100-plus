@@ -968,8 +968,11 @@ static cat_screen_t const screens[] = {
        row above has no room, so a second row, which NORMAL lists second. The label has no letter first (N keeps
        integrate() on page 1), no single letter (X: cexample()), mu, sigma (E6 4B, E6 51 read as K, Q) or "and", so
        the facts go on the lines. NOTEQUAL (No Match before) finds it alone; EQUAL only inside the key word, so it
-       lists the row last and keeps dsolve() on page 1 */
-    { "=, \x11: Normal TOOLS", "notequal", SC_TOPIC, 0, 0,
+       lists the row last and keeps dsolve() on page 1.
+       Nov20 Q17(a)(i) "is normally distributed ... P(X not= 8)": NORMALLY, the stem's word, listed only the row above.
+       Glued to "notequal", so it is found inside the key word and listed last (second under NORMALLY); as a word of its
+       own, NORM, NORMA, NORMAL (its first letters) would move this row up above Casio's Norm() rows */
+    { "=, \x11: Normal TOOLS", "notequalnormally", SC_TOPIC, 0, 0,
       "Conditions: P(X=a) = 0, P(X\x11" "a) = 1", "Find \xe6\x4b and \xe6\x51; Find x, P, \xe6\x4b or \xe6\x51" },
     /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one.
        Jun24 Q14(b): sigma, divide by n, as both mark schemes do (400 only; Jun22's 0.265 is root(2.81/40), /39 allowed).
