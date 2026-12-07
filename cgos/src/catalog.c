@@ -985,8 +985,12 @@ static cat_screen_t const screens[] = {
        row after 1-Variable and the sums row, VARIANCE after 1-Variable (equal scores keep this order); rmsval() leaves
        MEAN's page, and on the real OS cpdf() VARIANCE's (neither is AQA 7357). Conditions has both, and the way back to
        p. "Mean, variance, assumptions: TOOLS > Conditions" is too wide for one line, so the label names the app, as
-       the Normal row's does */
-    { "Binomial  Distribution", "assumption binomialnomorethanatmost binomialbatches distribution mean variance", SC_TOPIC, 0, 0,
+       the Normal row's does.
+       Nov20 Q18(a): "boxes of 30", "exactly 5", "fewer than 15", "at least 20", the binomial not named: glued to "binomial"
+       too, so EXACTLY, FEWERTHAN, BOXES (No Match before) list it, and last: ATLEAST keeps #46's row first, FEWER solve(),
+       BOX the Box plot row */
+    { "Binomial  Distribution", "assumption binomialnomorethanatmost binomialbatches binomialexactlyfewerthanatleast binomialboxes "
+      "distribution mean variance", SC_TOPIC, 0, 0,
       "x out of n. Its TOOLS > Conditions:", "mean, variance, assumptions" },
     /* Nov21 Q16 "The discrete random variable X has the probability function", Jun23 Q15(b) "the probability
        distribution": the screen for both is Distribution's 9th row, found only by browsing; DISCRETE listed only the
