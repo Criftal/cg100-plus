@@ -2,6 +2,7 @@
 #include "cg.h"
 #include "exam.h"
 #include "tlb/tlb.h"
+#include "clock.h"
 
 #include <gint/clock.h>
 #include <gint/cpu.h>
@@ -139,6 +140,7 @@ void cg_remote_idle(void);
    interrupt (USB, DMA), so it goes back to sleep until the clock has moved. */
 void cg_idle(void)
 {
+    cg_clock_wait();        /* CLK1: waiting: back to the power mode's own clock */
     cg_remote_idle();
     uint32_t t = g_ms;
     if(g_timer < 0) {
@@ -225,6 +227,11 @@ bool cg_init(void)
 
     /* DEL held: safe start, before the UTLB is touched. */
     bool safe = (KEYSC[2] & 0x0008) != 0;   /* row 4, column 3 */
+    /* CLK1: the clock the OS left, read before anything is changed (clock.h).
+       Not on a safe start: then the clock is never touched (a way back to the
+       OS's clock if a power mode ever gave trouble: set Normal, start again) */
+    if(!safe)
+        cg_clock_init();
     trace(2, safe ? "protecting code pages (safe start)" : "protecting code pages");
     gtlb_init(safe, cg_image_size());
     trace(3, "starting the clock");
@@ -262,6 +269,7 @@ bool cg_init(void)
 
 void cg_quit(void)
 {
+    cg_clock_os();          /* CLK1: the OS's exact clock before anything else */
     key_wait_release();
     cg_remote_stop();
     g_abort_armed = false;
@@ -277,5 +285,6 @@ __attribute__((destructor))
 static void cg_unprotect(void)
 {
     g_abort_armed = false;
+    cg_clock_os();          /* CLK1: (gint's CPG driver also restores it as it leaves) */
     gtlb_quit();
 }

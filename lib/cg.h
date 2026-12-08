@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <gint/display.h>
+#include "clock.h"     /* CLK1: the power modes (Battery Saver / Normal / Fast) */
 
 //--- System ------------------------------------------------------------------
 
@@ -71,6 +72,8 @@ bool cg_remote_start(void);
 int cg_lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax);
 void cg_remote_stop(void);
 bool cg_remote_connected(void);
+/* CLK1: the USB module is powered (link open, host or not): never a raised clock */
+bool cg_remote_open(void);
 
 //--- Keys ---------------------------------------------------------------------
 

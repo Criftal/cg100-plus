@@ -233,6 +233,7 @@ static int os_job(void *arg)
    link around every OS call and open it again after. */
 static void os_call(job_t *job)
 {
+    cg_clock_os();          /* CLK1: no flash access at a raised clock: the OS's first */
     bool usb = usb_is_open();
     if(usb) cg_remote_stop();
     gint_world_switch(GINT_CALL(os_job, (void *)job));

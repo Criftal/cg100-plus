@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <gint/display.h>
+#include "../../lib/clock.h"     /* CLK1: the real lib/clock.c, built with CG_CLOCK_HOST (build.sh) */
 enum {
     K_ON = 0x91, K_HOME = 0x92, K_PREVTAB = 0x93, K_UP = 0x94, K_NEXTTAB = 0x95, K_PGUP = 0x96,
     K_SETTINGS = 0x81, K_BACK = 0x82, K_LEFT = 0x83, K_OK = 0x84, K_RIGHT = 0x85, K_PGDOWN = 0x86,
@@ -26,6 +27,7 @@ int key_wait_timeout(int ms);
 int key_held_ms(void);
 void key_wait_release(void);
 bool cg_remote_connected(void);
+bool cg_remote_open(void);
 bool cg_remote_start(void);
 void cg_remote_stop(void);
 uint32_t cg_ms(void);

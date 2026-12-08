@@ -138,6 +138,7 @@ static bool link_open(void)
         if(n > 0) { t[n] = 0; memcpy(g_putlast, t, n + 1); }
         put_state(g_putlast);
     }
+    cg_clock_os();          /* CLK1: the USB link only ever runs at the OS's clock */
     usb_interface_t const *interfaces[] = { &usb_ff_bulk, NULL };
     /* Does not wait for a host: with no cable this returns at once */
     g_open = (usb_open(interfaces, GINT_CALL_NULL) == 0);
@@ -149,6 +150,12 @@ void cg_remote_stop(void)
 {
     g_want = false;
     link_close();
+}
+
+/* CLK1: the USB module is powered (the link is open, with or without a host) */
+bool cg_remote_open(void)
+{
+    return g_open;
 }
 
 bool cg_remote_connected(void)

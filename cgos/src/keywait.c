@@ -147,6 +147,7 @@ int os_key_filter(int k)
         return K_SHIFT;
     }
     shift_on = k == K_SHIFT ? !shift_on : false;
+    cg_clock_work();            /* CLK1: a key starts work: Fast raises the clock (lib/clock.c) */
     return k;
 }
 

@@ -79,6 +79,7 @@ bool cg_power_off_with(int message)
     for(int y = 0; y < 216; y++)
         memcpy(OS_VRAM + 384 * y, src + DWIDTH * y, 384 * 2);
 
+    cg_clock_os();          /* CLK1: the OS's exact clock before its power-off */
     bool usb = usb_is_open();
     if(usb) cg_remote_stop();
     gint_world_switch(GINT_CALL((void *)a, message ? 1 : 0));

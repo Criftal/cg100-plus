@@ -9,6 +9,7 @@
 #include "theme.h"
 #include "settings.h"
 #include "batt.h"
+#include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
 
@@ -302,15 +303,30 @@ static os_next_t power_page(void)
    type is the OS's own: the same in and out of CG100+, and the thresholds of
    the battery icon follow it. */
 static char const *const batt_names[2] = { "Alkaline batteries", "Ni-MH" };
+/* CLK1: a second row, CG100+'s own (only with its extras, as Power Properties'
+   Start in CG100+): Power Mode, the CPU clock (settings.c, lib/clock.h).
+   Battery Saver: a slower CPU; Normal (the default): the OS's own clock, never
+   touched; Fast: a faster CPU while CG100+ works, the OS's clock while it waits. */
+static char const *const pm_names[3] = { "Battery Saver", "Normal", "Fast" };
+static int bsel;
+static int brows(void) { return os_extras ? 2 : 1; }
 
 static void draw_battery(void)
 {
     title("Battery Settings");
-    int y = 48;
-    drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-    theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
-    os_text(FR_X + 18, FR_Y + y, OSF_MATH, OS_WHITE, batt_names[os_batt_type() == 2]);
-    chevron(y, OS_WHITE);
+    for(int i = 0; i < brows(); i++) {
+        int y = 48 + 24 * i;
+        bool hl = i == bsel;
+        uint16_t fg = hl ? OS_WHITE : OS_BLACK;
+        char pm[40];
+        if(i == 1) { strcpy(pm, "Power Mode: "); strcat(pm, pm_names[set_v[SI_POWERMODE] % 3]); }
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+        }
+        os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, i == 0 ? batt_names[os_batt_type() == 2] : pm);
+        if(hl) chevron(y, fg);
+    }
 }
 
 /* the warning sign (gt_graph.c's, the same picture) */
@@ -360,13 +376,25 @@ static bool battery_ask(void)
 
 static os_next_t battery_page(void)
 {
+    bsel = 0;
     while(1) {
         draw_battery();
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
-        if(k == K_OK || k == K_EXE || k == K_RIGHT) {
+        if(k == K_UP) bsel = (bsel + brows() - 1) % brows();
+        if(k == K_DOWN) bsel = (bsel + 1) % brows();
+        if((k == K_OK || k == K_EXE || k == K_RIGHT) && bsel == 1) {
+            int cur = set_v[SI_POWERMODE] % 3;
+            int p = popup_choose("Power Mode:", pm_names, 3, cur, draw_battery);
+            if(p >= 0 && p != cur) {
+                set_v[SI_POWERMODE] = (uint8_t)p;
+                calc_save_settings();
+                settings_power_apply();
+            }
+        }
+        else if(k == K_OK || k == K_EXE || k == K_RIGHT) {
             int p = popup_choose("Battery Settings:", batt_names, 2, os_batt_type() == 2, draw_battery);
             if(p >= 0 && battery_ask()) os_batt_set_type(p + 1);
         }

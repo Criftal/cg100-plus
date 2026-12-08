@@ -22,7 +22,7 @@
     [SI_VWIN] = 1, [SI_INEQ] = 1, [SI_COORD] = 1, [SI_GRID] = 2, [SI_AXES] = 2, [SI_LABEL] = 1, \
     [SI_SHOWEQ] = 1, [SI_PLOTCOL] = 4, [SI_SUBNAME] = 1, [SI_AUTOCALC] = 1, [SI_PAYMENT] = 1, \
     [SI_ANIM] = 1, [SI_SPEED] = 1, [SI_3DAXES] = 1, [SI_BOX] = 1, [SI_3DLABEL] = 1, \
-    [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1 }
+    [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1, [SI_POWERMODE] = 1 }
 uint8_t set_v[SI_COUNT] = FACTORY;
 static uint8_t const factory[SI_COUNT] = FACTORY;
 int32_t set_gridspace = 100;
@@ -90,6 +90,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_ENG]        = { "Engineer Symbol", NULL, T_TOG },
     [SI_THEME]      = { "Theme", NULL, T_THEME },
     [SI_BOOTSTART]  = { "Start in CG100+", NULL, T_TOG },
+    [SI_POWERMODE]  = { "Power Mode", "Battery Saver\nNormal\nFast", T_LIST },
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -247,6 +248,13 @@ void settings_start_sync(void)
     if(on) file_write(START_FILE, flag, sizeof flag);
     else file_delete(START_FILE);
     if(usb) cg_remote_start();
+}
+
+/* CLK1: Power Mode (System > Battery Settings) sets lib's clock (clock.h). With
+   CG100+'s extras off it is the plain OS: Normal, the clock never touched. */
+void settings_power_apply(void)
+{
+    cg_clock_mode(os_extras ? set_v[SI_POWERMODE] : CG_CLOCK_NORMAL);
 }
 
 /* GT5 (CG100+): SHIFT SETTINGS in Calculate and Graph&Table swaps Degree and

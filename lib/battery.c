@@ -112,6 +112,7 @@ int cg_battery_level(void)
     /* RIG1: the rig owns the calculator; an OS call with the cable link open
        freezes it (files.c): keep the last reading instead */
     if(cg_files_sandbox || usb_is_open()) return 0;
+    cg_clock_os();          /* CLK1: the OS's exact clock for its own code */
     int s = gint_world_switch(GINT_CALL((void *)k->update));
     gtlb_repair();
     s &= 0xFF;

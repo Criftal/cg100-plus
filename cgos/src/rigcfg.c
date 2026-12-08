@@ -18,7 +18,10 @@ int cg_remote_cfg(char const *in, char *out, int max)
     for(char const *p = in; p && *p; ) {
         while(*p == ' ') p++;
         if(!strncmp(p, "extras=", 7) && (p[7] == '0' || p[7] == '1'))
+        {
             os_extras = p[7] == '1';
+            settings_power_apply();             /* CLK1: extras off is the plain OS: Normal */
+        }
         else if(!strncmp(p, "angle=", 6) && p[6] >= '0' && p[6] <= '2') {
             int a = p[6] - '0';                 /* Settings' order: Degree, Radian, Gradian */
             set_v[SI_ANGLE] = a;

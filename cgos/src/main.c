@@ -23,6 +23,7 @@ int main(void)
     int rc = 0;
     calc_load_settings();
     settings_start_sync();    /* BOOT1: the loader's start flag agrees with the setting */
+    settings_power_apply();   /* CLK1: Power Mode (Normal: the OS's clock, never touched) */
     assets_unpack();          /* big images, LZ-packed in packed_assets.c */
     rawpack_init();           /* popup panels and System icons (rawpack.c) */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);

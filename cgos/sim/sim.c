@@ -251,7 +251,18 @@ extern bool batt_frame(void) __attribute__((weak));
 void dupdate(void) { if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) theme_frame(); /* THEME1: as the calculator's (theme.c) */ }
 void cg_update_rect(int x0, int y0, int x1, int y1) { if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); }
 void cg_tick_ms(int ms) { (void)ms; }
-void cg_idle(void) {}
+/* CLK1: the real lib/clock.c, with its own register file instead of the CPG (here, so
+   that every harness that builds sim.c has it too) */
+#define CG_CLOCK_HOST
+#include "../../lib/clock.c"
+void cg_idle(void) { cg_clock_wait(); }     /* CLK1: as lib/sys.c's */
+/* CLK1: lib/clock.c (CG_CLOCK_HOST) reports each clock write: SIM_CLOCKLOG=1 prints
+   "CLOCK high|os|low <FRQCR> at <ms>"; the file calls below log "FILE WRITE|DELETE <name> at <ms>" */
+static bool clocklog_on(void) { return getenv("SIM_CLOCKLOG") != NULL; }
+void cg_clock_trace(char const *what, uint32_t frqcr)
+{
+    if(clocklog_on()) fprintf(stderr, "CLOCK %s %08x at %u\n", what, frqcr, sim_now);
+}
 static int sim_dim = -1, sim_off = -1;      /* set in System > Power Properties */
 int os_dim_ms(void) { return sim_dim >= 0 ? sim_dim : (getenv("SIM_DIM_S") ? atoi(getenv("SIM_DIM_S")) : 30) * 1000; }
 int os_off_ms(void) { return sim_off >= 0 ? sim_off : (getenv("SIM_OFF_S") ? atoi(getenv("SIM_OFF_S")) : 600) * 1000; }
@@ -263,6 +274,7 @@ int os_backlight;
 void os_present(void) { dupdate(); }
 void key_wait_release(void) {}
 bool cg_remote_connected(void) { return false; }
+bool cg_remote_open(void) { return false; }     /* CLK1 (lib/remote.c): no USB link in the simulator */
 bool cg_remote_start(void) { return true; }
 void cg_remote_stop(void) {}
 uint32_t cg_ms(void) { return sim_now; }
@@ -288,6 +300,8 @@ int file_read(char const *n, void *b, int m)
 }
 int file_write(char const *n, void const *d, int s)
 {
+    cg_clock_os();          /* CLK1: as lib/files.c's os_call */
+    if(clocklog_on()) fprintf(stderr, "FILE WRITE %s at %u\n", n, sim_now);
     cost_write += s;
     FILE *f = store_open(n, "wb");
     if(!f) return s;
@@ -299,6 +313,8 @@ int file_write(char const *n, void const *d, int s)
 int file_delete(char const *n)
 {
     char path[512];
+    cg_clock_os();          /* CLK1: as lib/files.c's os_call */
+    if(clocklog_on()) fprintf(stderr, "FILE DELETE %s at %u\n", n, sim_now);
     if(!getenv("SIM_STORE")) return -1;
     snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
     return remove(path) ? -1 : 0;
@@ -315,6 +331,8 @@ int file_read_part(char const *n, int offset, void *b, int size)
 int file_write_part(char const *n, int offset, void const *d, int size, int total)
 {
     (void)total;
+    cg_clock_os();          /* CLK1: as lib/files.c's os_call */
+    if(clocklog_on()) fprintf(stderr, "FILE WRITE %s at %u\n", n, sim_now);
     cost_write += size;
     FILE *f = store_open(n, offset ? "r+b" : "wb");
     if(!f) return size;
@@ -525,9 +543,11 @@ static void sim_pass(long ms)
         int n = os_idle_next ? os_idle_next() : -1;
         if(n < 0 || n > ms) break;
         sim_now += n; ms -= n;
+        cg_clock_wait();    /* CLK1: the key wait's cg_idle, as the time passes */
         os_idle_step();
     }
     sim_now += ms;
+    cg_clock_wait();
 }
 /* EZ2: a key held down, written "NAME:ms" (RIGHT:1500 is RIGHT held 1.5 s): the press,
    then, for the cursor keys only (lib/keys.c's key_repeats), a repeat at
@@ -602,6 +622,7 @@ int key_wait(void)
             if(!pause_left) pause_end();
         }
         if(pause_left > 0) { sim_pass(pause_left); pause_end(); }
+        cg_clock_wait();    /* CLK1: waiting for the key (lib/sys.c's cg_idle) */
         int k = sim_key();
         if(k == SIM_PAUSE) { pause_start(pause_tok); continue; }
         return os_key_filter ? os_key_filter(k) : k;
@@ -656,6 +677,8 @@ void os_batt_hold(int ms)
 extern bool os_off_quiet(void) __attribute__((weak));
 void os_hw_off(void)
 {
+    cg_clock_os();          /* CLK1: as lib/power.c, before the OS's power-off */
+    if(clocklog_on()) fprintf(stderr, "POWER OFF at %u\n", sim_now);
     dclear(0x0000);
     dupdate();
     bool quiet = os_off_quiet && os_off_quiet();     /* BAT2: dead batteries (PowerOff(0)) */
@@ -791,6 +814,8 @@ int main(int argc, char **argv)
     pauselog = getenv("SIM_PAUSELOG") != NULL;
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_VANILLA")) os_extras = false;
+    cg_clock_init();            /* CLK1: as lib's cg_init (the fake registers: the OS's clock) */
+    settings_power_apply();     /* ... and main.c's Power Mode */
     if(getenv("SIM_THEME")) {
         /* THEME1: SIM_THEME=<number or name> ("dark", "solarized-light"): as if chosen in
            System > Display Settings > Theme */
