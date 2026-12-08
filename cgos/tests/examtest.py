@@ -4,7 +4,9 @@ lib/sys.c's cg_init() asks lib/exam.c first and returns false at once unless the
 is 02.00/02.20 and its Exam Mode log (flash 0xA0B20000) says "off".
   sim   the sim's cg_init() asks the same code on a faked log (SIM_EXAM): in Exam
         Mode (or an unknown state, a full log, an OS without a proved check) it
-        exits 1 before anything is drawn; otherwise it runs as before.
+        exits 1 before CG100+ draws anything, having logged the one line the
+        calculator shows (EZ3, lib/exam.c's text: "EXAMSAY CG100+ doesn't run in
+        Exam Mode", "EXAMSAY Press any key"); otherwise it runs as before.
   log   lib/exam.c on crafted logs (examharness.c).
   os    the OS's own Exam Mode code (enter, leave, each of the 5 kinds), run from the
         stock 02.20 and 02.00 images in cu-loader's SH-4 interpreter, against
@@ -44,27 +46,36 @@ def sim(env_extra, keys='1 EXE'):
 rc, out, err = sim({})
 case('sim: never in Exam Mode -> runs, frame drawn', rc == 0 and out.startswith(b'P6'), 'rc %d' % rc)
 plain = out
+SAY = "EXAMSAY CG100+ doesn't run in Exam Mode\nEXAMSAY Press any key\n"
+SAY_OS = "EXAMSAY CG100+ needs OS 02.20 or 02.00\nEXAMSAY Press any key\n"
+def said(err, text=SAY):
+    """EZ3: the reason is the only thing said, and nothing else is drawn (no TEXT line, no frame)"""
+    return err.startswith(text) and 'TEXT ' not in err and 'FILE ' not in err
 for v in ('1', 'on', 'unknown', 'full'):
-    rc, out, err = sim({'SIM_EXAM': v})
-    case('sim: SIM_EXAM=%s -> cg_init refuses, exit 1, nothing drawn' % v,
-         rc == 1 and out == b'' and 'cg_init: refused' in err, 'rc %d, %d bytes out, %r' % (rc, len(out), err[:80]))
+    rc, out, err = sim({'SIM_EXAM': v, 'SIM_TEXTLOG': '1'})
+    case('sim: SIM_EXAM=%s -> cg_init refuses, exit 1, says why, nothing else drawn' % v,
+         rc == 1 and out == b'' and said(err) and 'cg_init: refused' in err,
+         'rc %d, %d bytes out, %r' % (rc, len(out), err[:120]))
 for v in ('0', 'off'):
     rc, out, err = sim({'SIM_EXAM': v})
     case('sim: SIM_EXAM=%s -> runs, same frame as never' % v, rc == 0 and out == plain, 'rc %d' % rc)
-rc, out, err = sim({'SIM_EXAM': 'on', 'SIM_APP': 'os'}, 'HOME')
-case('sim: SIM_EXAM=1 from HOME (SIM_APP=os) -> refused', rc == 1 and out == b'', 'rc %d' % rc)
+rc, out, err = sim({'SIM_EXAM': 'on', 'SIM_APP': 'os', 'SIM_TEXTLOG': '1'}, 'HOME')
+case('sim: SIM_EXAM=1 from HOME (SIM_APP=os) -> refused, says why', rc == 1 and out == b'' and said(err), 'rc %d %r' % (rc, err[:120]))
+rc, out, err = sim({'SIM_EXAM': 'off', 'SIM_TEXTLOG': '1'})
+case('sim: SIM_EXAM=off -> no Exam Mode line', rc == 0 and 'EXAMSAY' not in err, 'rc %d' % rc)
 fake = os.path.join(tempfile.mkdtemp(prefix='examtest-'), 'os-as-02.10.bin')
 with open(fake, 'wb') as f:      # 02.20 with another version string: only the check differs
     img = bytearray(open(OS20, 'rb').read())
     img[0x20020:0x2002A] = b'02.10.0000'
     f.write(img)
-rc, out, err = sim({'CG100_OS': fake})
-case('sim: OS 02.10.0000 (no proved check) -> refused', rc == 1 and out == b'', 'rc %d' % rc)
+rc, out, err = sim({'CG100_OS': fake, 'SIM_TEXTLOG': '1'})
+case('sim: OS 02.10.0000 (no proved check) -> refused, says it needs 02.20 or 02.00 (not "Exam Mode")',
+     rc == 1 and out == b'' and said(err, SAY_OS), 'rc %d %r' % (rc, err[:120]))
 os.remove(fake)
 rc, out, err = sim({'CG100_OS': OS00})
 case('sim: OS 02.00 -> runs', rc == 0 and out.startswith(b'P6'), 'rc %d' % rc)
-rc, out, err = sim({'CG100_OS': OS00, 'SIM_EXAM': '1'})
-case('sim: OS 02.00 in Exam Mode -> refused', rc == 1 and out == b'', 'rc %d' % rc)
+rc, out, err = sim({'CG100_OS': OS00, 'SIM_EXAM': '1', 'SIM_TEXTLOG': '1'})
+case('sim: OS 02.00 in Exam Mode -> refused, says why', rc == 1 and out == b'' and said(err), 'rc %d %r' % (rc, err[:120]))
 
 # --- log ---------------------------------------------------------------------
 tmp = tempfile.mkdtemp(prefix='examtest-')

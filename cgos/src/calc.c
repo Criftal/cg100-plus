@@ -376,10 +376,33 @@ static void keep_visible(void)
     if(k < 0 || k >= 2 * nhist) { scroll = H > VIEW ? H - VIEW + (m2_empty(line) && edit < 0 ? 2 : 0) : 0; return; }
     int t, h;
     line_span(k, &t, &h);
-    if(t < scroll) scroll = t;
-    if(t + h > scroll + VIEW) scroll = t + h - VIEW;
+    if(os_extras && h > VIEW) {
+        /* EZ3: a line taller than the view stays where tall_step put it, inside the line: arriving
+           from below its last rows show, from above its first */
+        if(scroll < t) scroll = t;
+        if(scroll > t + h - VIEW) scroll = t + h - VIEW;
+    }
+    else {
+        if(t < scroll) scroll = t;
+        if(t + h > scroll + VIEW) scroll = t + h - VIEW;
+    }
     if(scroll > (H > VIEW ? H - VIEW : 0)) scroll = H > VIEW ? H - VIEW : 0;
     if(scroll < 0) scroll = 0;
+}
+
+/* EZ3 (WhatUSay, 8 Dec: "a long binomial expansion ... cuts off the start of it and you cant
+   scroll over"): a selected line taller than the view (a long expansion wrapped on many rows)
+   is read a row at a time: UP / DOWN scroll through it first, and move on only at its ends */
+#define TALL_STEP 30
+static bool tall_step(int dir)
+{
+    if(!os_extras || sel < 0 || sel >= 2 * nhist) return false;
+    int t, h;
+    line_span(sel, &t, &h);
+    if(h <= VIEW) return false;
+    if(dir < 0 && scroll > t) { scroll = scroll - TALL_STEP < t ? t : scroll - TALL_STEP; return true; }
+    if(dir > 0 && scroll < t + h - VIEW) { scroll = scroll + TALL_STEP > t + h - VIEW ? t + h - VIEW : scroll + TALL_STEP; return true; }
+    return false;
 }
 
 static void scrollbar(void)
@@ -730,6 +753,17 @@ static void list_marker(int x, int L, uint16_t const *bits, bool left, bool lit)
         }
 }
 void wv_scroll_mark(int x, int L, bool left) { list_marker(x, L, mark_right_line, left, false); }      /* UX9 (working.h) */
+/* EZ3 (WhatUSay, 8 Dec): a CG100+ result wider than the screen that has nowhere to break (one long
+   fraction) was drawn right-aligned, its start off the left edge for good. It is now shown as a
+   wide list is (the OS's way for a long answer): from its start, the arrow at the edge saying there
+   is more, LEFT / RIGHT on the highlighted answer scrolling it */
+static bool wide_row(expr_t const *e)
+{
+    if(!os_extras || wrap_rows(e) > 1) return false;
+    int w, u, d, start[MAXROWS + 1];
+    m2_measure(e, &w, &u, &d);
+    return w > RIGHT && term_rows(e, start) == 1;
+}
 static void list_row(entry_t *h, int y, int up, int down, int w, bool lit)
 {
     if(h->rscroll > list_scroll_max(w)) h->rscroll = list_scroll_max(w);
@@ -882,7 +916,7 @@ static void draw_screen(void)
             }
             int x = j ? RIGHT - w : 0;
             if(j && hist[i].val.kind == EVK_LIST && hist[i].val.n) x += 4;      /* LST1 (measured): "No Solution" ends at the screen's edge */
-            if(j && w > RIGHT && list_line(e)) {    /* LST1 */
+            if(j && w > RIGHT && (list_line(e) || wide_row(e))) {    /* LST1; EZ3: any answer too wide to break */
                 list_row(&hist[i], y, up, down, w, sel == 2 * i + j);
                 y += up + down + m2_ink_extra(e) + GAP;
                 continue;
@@ -1457,7 +1491,8 @@ static bool solvable_line(char const *s)
 {
     bool rel = false, letter = false;
     int depth = 0;
-    if(strstr(s, "->") || strstr(s, "Ans")) return false;
+    /* EZ3: the store is "`>" since WA1 (3→A was read as the inequality 3>A: "Can't solve exactly") */
+    if(strstr(s, "->") || strstr(s, "`>") || strstr(s, "Ans")) return false;
     for(char const *p = s; *p; p++) {
         if(*p == '(' || *p == '{' || *p == '[') depth++;
         else if(*p == ')' || *p == '}' || *p == ']') depth--;
@@ -2411,7 +2446,7 @@ os_next_t calc_run(void)
             continue;
         }
         if(k == K_UP) {
-            if(sel >= 0) { if(sel > 0) sel--; }
+            if(sel >= 0) { if(!tall_step(-1) && sel > 0) sel--; }      /* EZ3: through a tall line first */
             else if(!m2_up(&cur)) {
                 if(edit > 0) { sel = 2 * edit - 1; leave_edit(); }       /* out of an edited line: the result above */
                 else if(edit < 0 && nhist > 0) sel = 2 * nhist - 1;
@@ -2420,6 +2455,7 @@ os_next_t calc_run(void)
         }
         if(k == K_DOWN) {
             if(sel >= 0) {
+                if(tall_step(1)) continue;          /* EZ3 */
                 /* the input line is a line to stop on only when it has text */
                 if(sel < 2 * nhist - 1 || (sel == 2 * nhist - 1 && !m2_empty(line))) sel++;
                 else if(sel == 2 * nhist - 1) sel = -1;
@@ -2434,7 +2470,7 @@ os_next_t calc_run(void)
                     entry_t *h = &hist[sel / 2];
                     int w, u, d;
                     m2_measure(h->res, &w, &u, &d);
-                    if(w > RIGHT && list_line(h->res)) {
+                    if(w > RIGHT && (list_line(h->res) || wide_row(h->res))) {
                         h->rscroll += k == K_RIGHT ? 24 : -24;
                         if(h->rscroll > list_scroll_max(w)) h->rscroll = list_scroll_max(w);
                         if(h->rscroll < 0) h->rscroll = 0;

@@ -74,9 +74,10 @@ homesearchtest 47 47
 ez1test 53 53
 ez2test 26 26
 themetest 375 375
-examtest 36 36
+examtest 37 37
 femboytest 152 152
 pwr1test 88 88
 boot1test 56 56
 bat2test 155 155
 clk1test 83 83
+ez3test 25 25

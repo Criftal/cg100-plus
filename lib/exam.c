@@ -41,6 +41,27 @@ int cg_exam_state(uint8_t const *log)
     return CG_EXAM_OFF;                 /* no record: never been in Exam Mode */
 }
 
+void cg_exam_text(char const *version, char const *name, char *out, int size)
+{
+    static char const *const proved[2] = { "02.20.0000", "02.00.0000" };
+    bool ok = false;
+    for(int k = 0; k < 2; k++) {
+        bool same = true;
+        for(int i = 0; i < 10; i++)
+            same = same && version[i] == proved[k][i];
+        ok = ok || same;
+    }
+    char const *say = ok ? " doesn't run in Exam Mode" : " needs OS 02.20 or 02.00";
+    if(!name)
+        name = "This add-in";
+    int n = 0;
+    for(int i = 0; name[i] && i < 20 && n < size - 1; i++)
+        out[n++] = name[i];
+    for(int i = 0; say[i] && n < size - 1; i++)
+        out[n++] = say[i];
+    out[n] = 0;
+}
+
 bool cg_exam_allowed(char const *version, uint8_t const *log)
 {
     if(memcmp(version, "02.20.0000", 10) && memcmp(version, "02.00.0000", 10))

@@ -200,13 +200,66 @@ bool cg_power_on_start(void)
 /* fxlibc leaves %f/%e/%g out of printf unless asked (it saves space) */
 extern void __printf_enable_fp(void);
 
+/* EZ3 (Critor, 8 Dec): refused in Exam Mode, the add-in used to vanish with no
+   reason. Now one line says why ("CG100+ doesn't run in Exam Mode", the name
+   from the add-in's cg_app_name if it has one), until any key, then cg_init
+   still returns false. The decision is made before this and nothing here can
+   change it. Only gint's display (VRAM, dupdate's DMA to the panel) and two
+   read-only registers: the key matrix and the RTC's 64 Hz counter (a 30 s
+   limit, so a calculator left alone still powers off). No OS call, heap, UTLB,
+   timer, file or USB. tests/examcalc.py checks, in each calculator ELF, that the
+   refusing path calls this alone and that this calls only cg_exam_text (exam.c,
+   which calls nothing), dclear, dtext_opt and r61524_display (dupdate's driver). */
+extern char const cg_app_name[] __attribute__((weak));
+#define R64CNT (*(volatile uint8_t const *)0xa413fec0)
+static inline __attribute__((always_inline)) bool exam_any_key(void)
+{
+    for(int i = 0; i < 6; i++)
+        if(KEYSC[i])
+            return true;
+    return false;
+}
+/* wait until any key is down (down) or every key is up (!down); false at the time limit */
+static inline __attribute__((always_inline)) bool exam_wait(bool down, int *ticks)
+{
+    uint8_t last = R64CNT;
+    for(uint32_t spin = 0; spin < 400000000u; spin++) {
+        if(exam_any_key() == down)
+            return true;
+        uint8_t now = R64CNT;
+        if(now != last && ++*ticks > 64 * 30)
+            return false;
+        last = now;
+    }
+    return false;
+}
+__attribute__((noinline)) void cg_exam_say(void)
+{
+    char line[48];
+    cg_exam_text((char const *)0x80020020, cg_app_name, line, sizeof line);
+    dclear(C_WHITE);
+    dtext_opt(DWIDTH / 2, DHEIGHT / 2 - 10, C_BLACK, C_NONE, DTEXT_CENTER, DTEXT_MIDDLE, line, -1);
+    dtext_opt(DWIDTH / 2, DHEIGHT / 2 + 10, C_BLACK, C_NONE, DTEXT_CENTER, DTEXT_MIDDLE, CG_EXAM_PRESS, -1);
+    /* the panel driver itself, as dupdate does (DMA, waited for): not dupdate, which an add-in
+       may wrap (CG100+'s theme.c), so none of the add-in's own code runs here */
+    r61524_display(gint_vram, 0, 224, R61524_DMA_WAIT);
+    /* the key that started the add-in comes up first (else it would start it again), then any
+       key, then that key comes up too: nothing is left for the menu the OS goes back to */
+    int ticks = 0;
+    if(exam_wait(false, &ticks) && exam_wait(true, &ticks))
+        exam_wait(false, &ticks);
+}
+
 bool cg_init(void)
 {
     /* EXAMLOCK: in CASIO's Exam Mode, or on an OS whose Exam Mode log is not
-       proved, return to the OS at once: nothing drawn, no OS call, no heap or
-       UTLB change (exam.h). Flash reads only. */
-    if(!cg_exam_allowed((char const *)0x80020020, (uint8_t const *)CG_EXAM_LOG))
+       proved, return to the OS: no OS call, no heap or UTLB change (exam.h).
+       Flash reads only, then (EZ3) the one-line reason on the display until a
+       key (cg_exam_say above), and nothing else. */
+    if(!cg_exam_allowed((char const *)0x80020020, (uint8_t const *)CG_EXAM_LOG)) {
+        cg_exam_say();                  /* EZ3: one line saying why, until a key */
         return false;
+    }
     __printf_enable_fp();
     /* No OS call, heap or UTLB change before this check. */
     if(!supported()) {

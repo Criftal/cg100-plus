@@ -616,7 +616,7 @@ static void modify_copy(int fi)
     static char text[NFUNC][40];
     for(int i = 0; i < NFUNC; i++) {
         char lin[32] = "";
-        if(i < gt_nfn) m2_to_linear(gt_fn[i].e, lin, sizeof lin);
+        if(i < gt_nfn) m2_to_shown(gt_fn[i].e, lin, sizeof lin);       /* EZ3 */
         snprintf(text[i], sizeof text[i], "\xE6\xF1%d: %s", i + 1, lin);
         copy_it[i] = (popitem_t){ text[i], NULL, 0 };
     }

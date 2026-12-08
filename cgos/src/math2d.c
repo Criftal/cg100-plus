@@ -69,6 +69,38 @@ static char const *tok_text(uint16_t code)
     return t;
 }
 
+/* EZ3: Settings > Lowercase Letters (CG100+ on): the letters typed with ALPHA are drawn as
+   a, b, c, the way algebra is written. Only the drawing changes: the item stays the
+   capital, so it is the same variable as before (stored values, solve(, the CAS, the
+   files, the history all see A). Kept capital: X, E, I and R, whose small letters are
+   other keys' characters on Casio (x, the constant e, the imaginary i, polar r), and
+   the capitals of words (Mat A, Vct B, "Root found", "Not Found"). */
+bool m2_lower;
+static bool low_ascii(expr_t const *e, int i)
+{
+    return i >= 0 && i < e->n && e->it[i].kind == IT_CHAR && e->it[i].code >= 'a' && e->it[i].code <= 'z';
+}
+static uint16_t code_at(expr_t const *e, int i) { return i >= 0 && i < e->n && e->it[i].kind == IT_CHAR ? e->it[i].code : 0; }
+int m2_shown_letter(int c)
+{
+    if(!m2_lower || !os_extras || c < 'A' || c > 'Z' || c == 'X' || c == 'E' || c == 'I' || c == 'R') return c;
+    return c + 32;
+}
+uint16_t m2_shown_code(expr_t const *e, int i)
+{
+    uint16_t k = e->it[i].code;
+    if(m2_shown_letter(k) == k) return k;
+    /* a word: a small letter before it, or one after it that is not the constant e or polar r on its own */
+    uint16_t n1 = code_at(e, i + 1);
+    if(low_ascii(e, i - 1)) return k;
+    if(low_ascii(e, i + 1) && ((n1 != 'e' && n1 != 'r') || low_ascii(e, i + 2))) return k;
+    /* the matrix or vector after Mat or Vct */
+    if(code_at(e, i - 1) == ' ' && code_at(e, i - 2) == 't'
+       && ((code_at(e, i - 3) == 'a' && code_at(e, i - 4) == 'M') || (code_at(e, i - 3) == 'c' && code_at(e, i - 4) == 'V')))
+        return k;
+    return k + 32;
+}
+
 static uint16_t ink = OS_BLACK;   /* colour of the text being drawn */
 static bool blue_brackets;        /* drawing the input line */
 static int bracket_depth;         /* HIST1 (measured): nested brackets are blue, red, green, magenta, black by depth, then round again */
@@ -1228,7 +1260,7 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
                 }
             }
             if((!m2_whole_chars || (x >= clipx0 && x + w - 1 <= clipx1 && x <= m2_last_start)) && !(ins_here && !is_token(it->code)))
-                glyph(x, L, it->code, e->small);
+                glyph(x, L, m2_shown_code(e, i), e->small);     /* EZ3 */
             stretch_top = -1;
             break; }
         case IT_FRAC:
@@ -1586,6 +1618,7 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
 /* One-line Casio text of an expression (graph labels): characters as they
    are, a one-digit power as a superscript digit (x² = E5C2), other templates
    in linear form */
+static bool lin_shown;          /* EZ3: m2_to_shown: the letters as they are drawn */
 static int lin(expr_t const *e, char *out, int n, int size)
 {
     for(int i = 0; i < e->n && n < size - 8; i++) {
@@ -1593,7 +1626,7 @@ static int lin(expr_t const *e, char *out, int n, int size)
         if(it->kind == IT_CHAR) {
             if(is_token(it->code)) n = put(out, n, size, tok_text(it->code));
             else if(it->code > 0xff) { out[n++] = it->code >> 8; out[n++] = it->code & 0xff; out[n] = 0; }
-            else { out[n++] = it->code; out[n] = 0; }
+            else { out[n++] = lin_shown ? m2_shown_code(e, i) : it->code; out[n] = 0; }
             continue;
         }
         if(it->kind == IT_POW && it->a->n == 1 && it->a->it[0].kind == IT_CHAR
@@ -1630,6 +1663,13 @@ void m2_to_linear(expr_t const *e, char *out, int size)
 {
     out[0] = 0;
     lin(e, out, 0, size);
+}
+
+void m2_to_shown(expr_t const *e, char *out, int size)
+{
+    lin_shown = true;
+    m2_to_linear(e, out, size);
+    lin_shown = false;
 }
 
 

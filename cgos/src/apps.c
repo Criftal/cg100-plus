@@ -3,6 +3,7 @@
 #include "osfont.h"
 
 bool os_extras = true;
+char const cg_app_name[] = "CG100+";        /* EZ3: lib's Exam Mode line: "CG100+ doesn't run in Exam Mode" */
 
 char const *const app_names[APP_COUNT] = {
     "Calculate", "Equation", "Distribution", "Statistics", "Graph&Table",

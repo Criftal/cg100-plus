@@ -11,6 +11,7 @@ REF=${CG_REF:-$HOME/dev/cg100/emu/ref}
 ../sim/build.sh
 export SIM_VANILLA=1      # the suites compare with the real OS: CG100+'s extra menu items hidden
 export SIM_RAD=1          # ... scraped in Radian (a fresh CG100+ starts in Degree: gt5test checks that)
+export SIM_LOWER=0        # ... and recorded with capital letters (a fresh CG100+ draws a, b, c: ez3test checks that)
 mkdir -p out
 SUITES=${*:-$(cut -d' ' -f1 baseline.txt)}
 for n in $SUITES; do

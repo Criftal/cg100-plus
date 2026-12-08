@@ -125,6 +125,15 @@ void __wrap_m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
         for(unsigned char const *p = (unsigned char const *)lin; *p; p++)
             fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
         fputc('\n', stderr);
+        /* EZ3: Lowercase Letters on: the same, as drawn ("SHOWN x y 2a+b"), when it differs */
+        char shown[600];
+        m2_to_shown(e, shown, sizeof shown);
+        if(strcmp(shown, lin)) {
+            fprintf(stderr, "SHOWN %d %d ", x - OS_X, L - OS_Y);
+            for(unsigned char const *p = (unsigned char const *)shown; *p; p++)
+                fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
+            fputc('\n', stderr);
+        }
         mathw(e, x, L);
     }
     __real_m2_draw(e, x, L, c);
@@ -801,6 +810,12 @@ int main(int argc, char **argv)
     fread(os, 1, sizeof os, f); fclose(f);
     m2_os = os;
     if(!cg_init()) {                /* EXAMLOCK: as on the calculator, before anything */
+        /* EZ3: the calculator's cg_exam_say draws these two lines with gint's font and waits
+           for a key; the sim logs them (exam.c's own text) and still draws nothing else */
+        extern char const cg_app_name[];
+        char line[48];
+        cg_exam_text((char const *)m2_os + 0x20020, cg_app_name, line, sizeof line);
+        fprintf(stderr, "EXAMSAY %s\nEXAMSAY %s\n", line, CG_EXAM_PRESS);
         fprintf(stderr, "cg_init: refused (Exam Mode, or an OS without a proved check)\n");
         return 1;
     }
@@ -808,6 +823,9 @@ int main(int argc, char **argv)
        from the real OS in Radian, so tests/run.sh sets SIM_RAD (only the
        default: saved settings still win) */
     if(getenv("SIM_RAD")) settings_default_angle = 1;
+    /* EZ3: Lowercase Letters is On for a fresh CG100+; the suites' frames have capitals, so
+       tests/run.sh sets SIM_LOWER=0 (only the default: saved settings still win) */
+    { char const *lw = getenv("SIM_LOWER"); if(lw) settings_default_lower = lw[0] != '0'; }
     calc_load_settings();
     { void rawpack_init(void); rawpack_init(); }
     textlog = getenv("SIM_TEXTLOG") != NULL;

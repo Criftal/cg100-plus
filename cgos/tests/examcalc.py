@@ -2,8 +2,11 @@
 """EXAMLOCK: the calculator builds of every add-in (run after ./build.sh <addin>).
 In each ELF, cg_init's first call is cg_exam_allowed(0x80020020, 0xA0B20000)
 (the OS version string and the OS's Exam Mode log), and when that returns 0
-cg_init returns with no other call: nothing drawn, no OS call. cg_exam_allowed and
-cg_exam_state call nothing but memcmp and each other.
+cg_init returns 0 with one call only: cg_exam_say (EZ3: the one-line reason, until a
+key). cg_exam_say calls only cg_exam_text, dclear, dtext_opt and r61524_display (the
+display; no OS call, no heap, no file), cg_exam_text calls nothing, and neither
+jumps out of itself. cg_exam_allowed and cg_exam_state call nothing but memcmp and
+each other.
     tests/examcalc.py        (from cgos/; prints "examcalc: passed N of M")"""
 import os
 import re
@@ -81,16 +84,39 @@ for rel in ELFS:
         why = 'arguments r4 %s r5 %s' % (r4[-1:], r5[-1:])
     if ok:
         t, b = body[k + 2], body[k + 3]
-        ok = t[1] == 'tst' and t[2] == 'r0,r0' and b[1] in ('bt', 'bt.s')
+        ok = t[1] == 'tst' and t[2] == 'r0,r0' and b[1] in ('bt', 'bt.s', 'bf', 'bf.s')
         why = 'result not tested: %s %s' % (t, b)
     if ok:
-        tgt = int(b[2].split()[0], 16)
+        # the refusing path (r0 == 0): bt's target, or what follows bf (after its delay slot)
+        if b[1].startswith('bt'):
+            tgt = int(b[2].split()[0], 16)
+        else:
+            tgt = body[k + 4 + (b[1] == 'bf.s')][0]
         rest = [i for i in body if i[0] >= tgt]
         end = next((j for j, i in enumerate(rest) if i[1] == 'rts'), None)
-        ok = end is not None and not any(i[1] in ('jsr', 'bsr', 'jmp', 'bra') for i in rest[:end])
-        why = 'the refusing path makes a call or jumps away'
-    case('%s: cg_init asks cg_exam_allowed(0x80020020, 0xA0B20000) first, returns at once on 0' % rel,
+        path = rest[:end] if end is not None else []
+        pc = [s for _, s in calls(path)]
+        ok = end is not None and pc == ['_cg_exam_say'] and not any(i[1] in ('jmp', 'bra', 'braf', 'bsrf') for i in path)
+        why = 'the refusing path makes calls %s or jumps away' % pc
+    if ok:
+        # r0 at rts is cg_exam_allowed's 0: "mov #0,r0", or a copy of r0 made right after the check
+        sets = [i for i in path + [rest[end], rest[end + 1]] if i[2].endswith(',r0') and i[1] == 'mov']
+        keep = [i[2].split(',')[1] for i in body[k + 2:k + 6] if i[1] == 'mov' and i[2].startswith('r0,')]
+        ok = bool(sets) and (sets[-1][2] == '#0,r0' or sets[-1][2].split(',')[0] in keep)
+        why = 'r0 at the return is not the check\'s 0: %s (kept in %s)' % (sets[-1:], keep)
+    case('%s: cg_init asks cg_exam_allowed(0x80020020, 0xA0B20000) first, on 0 says why and returns 0' % rel,
          ok, why)
+    # EZ3: what runs in Exam Mode besides the check: cg_exam_say and cg_exam_text
+    say, txt = fs.get('_cg_exam_say', []), fs.get('_cg_exam_text', [])
+    sc = sorted(set(s for _, s in calls(say)))
+    lo, hi = (say[0][0], say[-1][0]) if say else (0, 0)
+    out_jump = [i for i in say if i[1] in ('bra', 'bt', 'bf', 'bt.s', 'bf.s') and not lo <= int(i[2].split()[0], 16) <= hi]
+    ok = bool(say) and set(sc) <= {'_cg_exam_text', '_dclear', '_dtext_opt', '_r61524_display'} and '_r61524_display' in sc \
+        and not out_jump and not any(i[1] in ('jmp', 'braf', 'bsrf') for i in say)
+    case('%s: cg_exam_say calls only cg_exam_text, dclear, dtext_opt, r61524_display' % rel, ok,
+         'calls %s, jumps out %s' % (sc, out_jump[:2]))
+    ok = bool(txt) and not calls(txt) and not any(i[1] in ('jmp', 'braf', 'bsrf') for i in txt)
+    case('%s: cg_exam_text calls nothing' % rel, ok, 'calls %s' % calls(txt))
     bad = []
     for fn in ('_cg_exam_allowed', '_cg_exam_state'):
         for _, s in calls(fs.get(fn, [])):

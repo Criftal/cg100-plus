@@ -123,6 +123,14 @@ void m2_draw_color(expr_t const *e, int x, int L, uint16_t color);
 void m2_to_ascii(expr_t const *e, char *out, int size);
 /* One-line Casio text (labels): x² as a superscript digit, templates linear */
 void m2_to_linear(expr_t const *e, char *out, int size);
+/* EZ3: Settings > Lowercase Letters. m2_lower: on (settings.c keeps it); with CG100+'s extras
+   on, A-Z (not X, E, I, R, nor a word's capitals) are drawn small. The items are unchanged.
+   m2_shown_code: what item i is drawn as; m2_to_shown: m2_to_linear as drawn (labels);
+   m2_shown_letter: a lone letter (the Solver's names) */
+extern bool m2_lower;
+uint16_t m2_shown_code(expr_t const *e, int i);
+void m2_to_shown(expr_t const *e, char *out, int size);
+int m2_shown_letter(int c);
 void m2_set_small(expr_t *e);                   /* UX4: all of it in the small size */
 /* NOV0FIX1: set while a CG+ setup field drawn wholly small is measured or drawn: its own
    fractions sit with the bar at the middle of the line (not an exponent's, as Casio) */

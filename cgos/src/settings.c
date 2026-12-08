@@ -22,7 +22,7 @@
     [SI_VWIN] = 1, [SI_INEQ] = 1, [SI_COORD] = 1, [SI_GRID] = 2, [SI_AXES] = 2, [SI_LABEL] = 1, \
     [SI_SHOWEQ] = 1, [SI_PLOTCOL] = 4, [SI_SUBNAME] = 1, [SI_AUTOCALC] = 1, [SI_PAYMENT] = 1, \
     [SI_ANIM] = 1, [SI_SPEED] = 1, [SI_3DAXES] = 1, [SI_BOX] = 1, [SI_3DLABEL] = 1, \
-    [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1, [SI_POWERMODE] = 1 }
+    [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1, [SI_POWERMODE] = 1, [SI_LOWER] = 1 }
 uint8_t set_v[SI_COUNT] = FACTORY;
 static uint8_t const factory[SI_COUNT] = FACTORY;
 int32_t set_gridspace = 100;
@@ -91,12 +91,13 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_THEME]      = { "Theme", NULL, T_THEME },
     [SI_BOOTSTART]  = { "Start in CG100+", NULL, T_TOG },
     [SI_POWERMODE]  = { "Power Mode", "Battery Saver\nNormal\nFast", T_LIST },
+    [SI_LOWER]      = { "Lowercase Letters", NULL, T_TOG },
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
 #define G_TAIL SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
-    SI_X10, SI_OPTNUM, SI_FMTKEY, SI_BIGINT, SI_REASONS, SI_EXACTLOG };
+    SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LOWER, SI_BIGINT, SI_REASONS, SI_EXACTLOG };    /* EZ3: Lowercase Letters first of CG100+'s own */
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_dist[] = { SI_ANGLE, SI_GRID, SI_AXES, SI_LABEL, SI_DISPLAY, SI_FRAC, SI_BACKGROUND,
     SI_X10, SI_OPTNUM, SI_FMTKEY };
@@ -182,6 +183,7 @@ static void push(void)
     static uint8_t const code[3] = { ANGLE_DEG, ANGLE_RAD, ANGLE_GRA };
     ev_angle = code[set_v[SI_ANGLE] % 3];
     ev_complex = set_v[SI_COMPLEX];
+    m2_lower = set_v[SI_LOWER] == 1;    /* EZ3 */
 }
 
 /* Settings survive restarts. Version 1 (magic "CG13"): count says how many
@@ -266,11 +268,13 @@ void settings_angle_toggle(void)
 }
 
 uint8_t settings_default_angle = 0;    /* GT5: Degree for a fresh CG100+ (the simulator's SIM_RAD: Radian) */
+uint8_t settings_default_lower = 1;    /* EZ3: Lowercase Letters On for a fresh CG100+ (the simulator's SIM_LOWER=0: Off) */
 
 void calc_load_settings(void)
 {
     memcpy(set_v, factory, SI_COUNT);
     set_v[SI_ANGLE] = settings_default_angle;
+    set_v[SI_LOWER] = settings_default_lower;
     set_gridspace = 100;
     push();
     union { cfg0_t old; cfg_t c; } u;
@@ -509,7 +513,7 @@ void settings_run(uint8_t const *items, int n, void (*behind)(void))
     uint8_t shown[24];
     int m = 0;                    /* CG100+'s own rows: hidden for the screen tests */
     for(int i = 0; i < n && m < 24; i++)
-        if(os_extras || items[i] < SI_BIGINT || items[i] > SI_EXACTLOG) shown[m++] = items[i];
+        if(os_extras || ((items[i] < SI_BIGINT || items[i] > SI_EXACTLOG) && items[i] != SI_LOWER)) shown[m++] = items[i];
     items = shown;
     n = m;
     bool whole = popup_whole_frame;
@@ -550,7 +554,7 @@ void settings_run(uint8_t const *items, int n, void (*behind)(void))
         art_items = NULL;
         if(sel < 0) break;
         int it = items[sel], t = defs[it].type;
-        if(t == T_TOG) { set_v[it] = !set_v[it]; continue; }
+        if(t == T_TOG) { set_v[it] = !set_v[it]; push(); continue; }    /* EZ3: push: the screen behind shows it at once */
         if(t == T_VALUE) continue;           /* Grid Space: typing it is not done yet */
         if(t == T_DISP) { display_menu(behind); continue; }
         int c = choose(it, behind);

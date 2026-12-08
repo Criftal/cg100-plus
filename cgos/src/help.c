@@ -99,6 +99,7 @@ static char const *const help_page[] = {
     "SETTINGS > Unlimited Integers: whole numbers of any length (2^200).",
     "SETTINGS > Exact ln and e: answers like ln(2) and e^2 stay exact.",
     "SETTINGS > Error Reasons: a line under Math ERROR that says why.",
+    "SETTINGS > Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",
     "#Graph&Table",
     "Graph tab, TOOLS > Graph Solve: Root, Maximum, Minimum, Intersection, x-Cal and y-Cal show the exact value in blue above Casio's decimals. TOOLS on a result: Show Working.",    "@EQ",
     "#Equation",

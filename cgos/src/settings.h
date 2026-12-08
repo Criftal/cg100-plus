@@ -57,6 +57,9 @@ enum {
     /* CLK1: System > Battery Settings > Power Mode (0 Battery Saver, 1 Normal, 2 Fast:
        lib/clock.h's CG_CLOCK_* values). Normal, the default, never touches the clock */
     SI_POWERMODE,
+    /* EZ3: Calculate's Settings &gt; Lowercase Letters (on): ALPHA letters drawn as a, b, c (math2d.c
+       m2_lower). Last, so a CG100P.CFG from before it reads as before (and gets the default) */
+    SI_LOWER,
     SI_COUNT
 };
 
@@ -120,3 +123,4 @@ void calc_save_settings(void);
 void calc_load_settings(void);
 void settings_angle_toggle(void);     /* GT5: SHIFT SETTINGS */
 extern uint8_t settings_default_angle;     /* GT5: the angle with no saved settings: 0 Degree */
+extern uint8_t settings_default_lower;     /* EZ3: Lowercase Letters with no saved value: 1 On (the suites' SIM_LOWER=0: Off) */

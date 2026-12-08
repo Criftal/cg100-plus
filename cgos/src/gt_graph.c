@@ -1103,12 +1103,12 @@ static void fn_label_at(int i, int y)
 {
     if(!gt_set.showeq) return;     /* Settings > Show Equation */
     char lin[96], t[110];
-    m2_to_linear(gt_fn[i].e, lin, sizeof lin);
+    m2_to_shown(gt_fn[i].e, lin, sizeof lin);           /* EZ3: its letters as the function list draws them */
     snprintf(t, sizeof t, "\xE6\xF1%d=%s", i + 1, lin);
     if(gt_fn[i].type == GT_R) snprintf(t, sizeof t, "r%d=%s", i + 1, lin);       /* GT4 (measured) */
     if(gt_fn[i].type == GT_PARAM) {                                              /* GT4: "f1=cos(T),sin(T)" (measured) */
         char l2[96] = "";
-        if(gt_fn[i].e2) m2_to_linear(gt_fn[i].e2, l2, sizeof l2);
+        if(gt_fn[i].e2) m2_to_shown(gt_fn[i].e2, l2, sizeof l2);
         snprintf(t, sizeof t, "f%d=%s,%s", i + 1, lin, l2);
     }
     gt_readout(0, y, gt_fcol(i), t);

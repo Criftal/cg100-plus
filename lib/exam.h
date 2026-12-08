@@ -27,4 +27,14 @@ int cg_exam_state(uint8_t const *log);
    characters at 0x80020020. */
 bool cg_exam_allowed(char const *version, uint8_t const *log);
 
+/* EZ3: what a refused add-in says before it returns (lib/sys.c cg_exam_say; the
+   simulator prints the same): "<name> doesn't run in Exam Mode" (the add-in's
+   cg_app_name, else "This add-in"), or on an OS without the proved check
+   "<name> needs OS 02.20 or 02.00"; then this line, until any key. */
+#define CG_EXAM_PRESS "Press any key"
+void cg_exam_say(void);
+/* The first line into out (size bytes): version as for cg_exam_allowed, name NULL for
+   "This add-in". Plain loops, no call (tests/examcalc.py checks it). */
+void cg_exam_text(char const *version, char const *name, char *out, int size);
+
 #endif

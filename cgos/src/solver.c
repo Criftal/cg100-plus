@@ -71,7 +71,7 @@ static void collect(expr_t const *e)
 
 static void var_name(int v, char *out)
 {
-    if(v < 26) { out[0] = 'A' + v; out[1] = 0; }
+    if(v < 26) { out[0] = (char)m2_shown_letter('A' + v); out[1] = 0; }     /* EZ3: as the equation draws it */
     else strcpy(out, v == 26 ? "\x90" : v == 27 ? "\xe6\x47" : "r");
 }
 
