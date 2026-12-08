@@ -132,3 +132,9 @@ stat_tabs.png:
 
 gt_lin_*.png:
   custom-type: skip
+
+mod_clip.png:
+  custom-type: skip
+
+capt_box.png:
+  custom-type: skip

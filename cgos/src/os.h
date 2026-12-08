@@ -60,6 +60,23 @@ int os_key_wait_timeout(int ms);
    every key (the simulator's too); os_cur_app is set by main.c's loop */
 extern int os_cur_app;
 int os_key_filter(int k);
+/* KEYS1 (capture.c): SHIFT x10, Casio's screen capture (os_key_filter calls it) */
+void os_capture(void);
+/* KEYS1 (calc.c): the clipboard, shared by every input line. While CLIP (SHIFT 0) is on,
+   os_key_filter tags each key but SHIFT, ALPHA and HOME with K_CLIPKEY, so that an
+   editor that checks OK, AC or BACK itself hands it on to keypad_type / field_type,
+   which take it; an editor that does not hand it on ends CLIP at the next key */
+#define K_CLIPKEY 0x400
+int keypad_clip_filter(int k);
+bool keypad_clip(void);
+/* the status bar's SHIFT / ALPHA / alpha-lock / CLIP icon at x, y (screen coordinates) */
+void keypad_mod_icon(int x, int y);
+int keypad_mod(void);
+void keypad_mod_clear(void);
+void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicator taken out of a saved frame */
+struct expr;
+void clip_put(struct expr const *e);    /* a copy goes into the clipboard (NULL: empty it) */
+struct expr const *clip_get(void);      /* what it holds (NULL: empty) */
 /* BAT1 (keywait.c): the clock's tick in CG100+ (lib: cg_tick_ms), and while off */
 #define OS_TICK_MS  16
 #define OFF_TICK_MS 64
@@ -139,6 +156,8 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
 int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
+/* KEYS1: the same, title centred, no check column (SHIFT 0's Clipboard popup) */
+int popup_plain(char const *title, char const *const *items, int n, void (*behind)(void));
 void popup_dim(void);
 /* behind() and popup_dim() on the first pass of a popup's key loop only
    (bool first = true before the loop): the panel drawn after it must cover

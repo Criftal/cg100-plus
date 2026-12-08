@@ -215,14 +215,98 @@ void os_boot(uint16_t const *keep)
     if(k >= 0) boot_key = k;
 }
 
+/* KEYS1: a capture asked for, taken when the app next waits for a key */
+static bool capt_due;
+/* KEYS1: SHIFT's, ALPHA's and CLIP's indicator in the status bar on every
+   screen, as on the OS (measured: HOME, Catalog, Settings, Tools, the View
+   Window, Graph&Table's list and tabs). An editor's line keeps its own
+   (keypad_mod_icon); here it is drawn when a key wait starts, over whatever
+   the screen drew, and taken off again if the screen is not drawn again. */
+static bool alpha_on;           /* ALPHA was the last key */
+static bool alpha_lock_key;     /* ... after SHIFT (A-LOCK) */
+static int mod_before;          /* keypad_mod() when SHIFT or ALPHA came */
+static bool mod_shown;
+static int mod_x, mod_y;
+static uint16_t mod_under[23 * 23], mod_drawn[23 * 23];
+extern bopti_image_t img_mod_shift, img_mod_alpha, img_mod_alock, img_mod_clip;
+
+static void mod_patch(uint16_t *buf, bool get)
+{
+    for(int r = 0; r < 23; r++)
+        for(int c = 0; c < 23; c++) {
+            uint16_t *p = &gint_vram[DWIDTH * (mod_y + r) + mod_x + c];
+            if(get) buf[23 * r + c] = *p;
+            else *p = buf[23 * r + c];
+        }
+}
+
+static void mod_indicator(void)
+{
+    bool changed = false;
+    if(mod_shown) {
+        mod_shown = false;
+        uint16_t now[23 * 23];
+        mod_patch(now, true);
+        if(!memcmp(now, mod_drawn, sizeof now)) { mod_patch(mod_under, false); changed = true; }
+    }
+    int m = keypad_mod();               /* 1 SHIFT, 2 ALPHA, 3 A-LOCK, 4 A-LOCK + SHIFT */
+    bool keypad = m != mod_before;      /* an editor's line took the key */
+    bopti_image_t const *img = NULL;
+    if(shift_on) img = !keypad || m == 1 || m == 4 ? &img_mod_shift : NULL;
+    else if(keypad_clip()) img = &img_mod_clip;
+    else if(alpha_on) {
+        if(keypad) img = m == 2 ? &img_mod_alpha : m == 3 ? &img_mod_alock : NULL;
+        else img = alpha_lock_key ? &img_mod_alock : &img_mod_alpha;
+    }
+    if(img) {
+        mod_x = FR_X + 16;
+        mod_y = FR_Y;
+        mod_patch(mod_under, true);
+        dsubimage(mod_x, mod_y, img, 0, 0, 23, 23, DIMAGE_NONE);     /* (23 columns: see keypad_mod_icon) */
+        mod_patch(mod_drawn, true);
+        mod_shown = changed = true;
+    }
+    if(changed) dupdate();
+}
+
+void os_mod_unpatch(uint16_t *frame)
+{
+    if(!mod_shown) return;
+    for(int r = 0; r < 23; r++)
+        memcpy(&frame[DWIDTH * (mod_y + r) + mod_x], &mod_under[23 * r], 23 * sizeof *mod_under);
+}
+
+void os_wait_begin(void)
+{
+    if(capt_due) {
+        capt_due = false;
+        os_capture();
+    }
+    mod_indicator();
+}
+
 int os_key_filter(int k)
 {
+    key_del_repeats = os_extras;        /* KEYS1: held DEL repeats with CG100+'s extras (lib/keys.c) */
     if(k < 0) return k;
     activity();
     if(k == K_AC && shift_on) {
         os_power_off();
         return K_SHIFT;
     }
+    if(k == K_EXP10 && shift_on) {
+        /* KEYS1: SHIFT x10 (the camera printed over the key): the screen capture, from
+           any screen, as on the OS (capture.c). The app gets a second SHIFT, as after OFF,
+           and the capture is taken at its next key wait: the screen without SHIFT's
+           indicator, as the OS's box shows it */
+        shift_on = false;
+        capt_due = true;
+        return K_SHIFT;
+    }
+    k = keypad_clip_filter(k);          /* KEYS1: CLIP is on (calc.c) */
+    if(k == K_SHIFT || k == K_ALPHA) mod_before = keypad_mod();
+    alpha_lock_key = k == K_ALPHA && shift_on;
+    alpha_on = k == K_ALPHA ? (alpha_lock_key || !alpha_on) : false;
     shift_on = k == K_SHIFT ? !shift_on : false;
     cg_clock_work();            /* CLK1: a key starts work: Fast raises the clock (lib/clock.c) */
     return k;
@@ -363,6 +447,8 @@ static int taken(int k)
 static uint32_t wait_end;
 static void wait_start(void)
 {
+    key_del_repeats = os_extras;        /* KEYS1 (lib/keys.c) */
+    os_wait_begin();
     uint32_t now = cg_ms();
     if((int)(now - wait_end) > BUSY_MS) key_at = now;
 }
@@ -418,4 +504,27 @@ int os_key_wait_timeout(int ms)
         return wait_done(k);
     }
 }
+
+/* KEYS1: the capture box's time (capture.c): the first key pressed in it is the next
+   key the app gets, as the OS has it */
+void os_capture_hold(int ms)
+{
+    uint32_t t0 = cg_ms();
+    int left;
+    while((left = ms - (int)(cg_ms() - t0)) > 0) {
+        int k = taken(key_wait_timeout(left));
+        if(k >= 0 && boot_key < 0) boot_key = k;
+    }
+}
+#elif defined(M2_HOST)
+/* KEYS1: the simulator: a key next in the script ends it (the keys come at once there),
+   a PAUSE= lets its time pass, the end of the script shows the box */
+bool sim_boot_key_next(void);
+void os_capture_hold(int ms)
+{
+    if(sim_boot_key_next()) return;
+    key_wait_timeout(ms);
+}
+#else
+void os_capture_hold(int ms) { key_wait_timeout(ms); }      /* (lib's waits: OS_KEYS_WAIT) */
 #endif

@@ -93,6 +93,13 @@ check('keys-no-burst', len(s80) > 20 and all(x == 80 for x in gaps(s80)[1:]),
 h = [e[2] for e in d]
 check('keys-held-ms', h[0] == 0 and all(0 <= (e[0] - d[0][0]) - e[2] <= 16 for e in d[1:]) and h == sorted(h),
       'key_held_ms(): 0 for the press, then how long it has been held (within a scan): %s' % h[:4])
+# KEYS1 (Sayer, 8 Dec: "what happened to hold delete? i liked that"): with CG100+'s extras on
+# (keywait.c sets lib's key_del_repeats) DEL repeats as the arrows do, the same stall rule too
+dp, sd = ev.get('holdDELplus', []), ev.get('slowDEL80', [])
+check('keys-del-plus', [e[0] for e in dp] == [e[0] for e in l] and len(dp) > 25,
+      'extras on: DEL held 2 s repeats exactly as LEFT: %d and %d keys' % (len(dp), len(l)))
+check('keys-del-no-burst', len(sd) > 20 and all(x == 80 for x in gaps(sd)[1:]),
+      'extras on: DEL at 80 ms a step: one key per step, never a burst: gaps %s' % sorted(set(gaps(sd)[1:])))
 check('keys-build', r.returncode == 0, 'ez2keys.c builds with lib/keys.c: ' + r.stderr[:200])
 
 # 16-22. the simulator's held key: the same as that many presses, everywhere --------------------------
@@ -119,6 +126,11 @@ same('hold-cursor', 'calc', '1 2 3 4 5 6 7 8 9', 'LEFT', 700, 'the cursor in a l
 a = run('calc', '1 2 3 4 5 DEL:2000')[0]
 check('hold-del', a == run('calc', '1 2 3 4 5 DEL')[0] and a != run('calc', '1 2 3 4 5 DEL DEL')[0],
       'DEL held 2 s: one delete (OS 02.20 repeats only the arrows)')
+D9 = '1 2 3 4 5 6 7 8 9'
+a = run('calc', D9 + ' DEL:700', vanilla=False)[0]
+check('hold-del-plus', a == run('calc', D9 + ' ' + N('DEL', presses(700)), vanilla=False)[0]
+      and a != run('calc', D9 + ' ' + N('DEL', presses(700) - 1), vanilla=False)[0],
+      "KEYS1: CG100+'s extras on: DEL held 700 ms = %d deletes, as an arrow" % presses(700))
 
 # 23-26. each held step's redraw (SIM_COST: this PC's instructions; see REPORT-ez2.md for the calculator)
 def costs(app, keys, vanilla=True):

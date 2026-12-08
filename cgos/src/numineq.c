@@ -268,10 +268,7 @@ static void blank(void)
     if(ev_angle != ANGLE_RAD)
         dsubimage(FR_X + 77, FR_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg : &img_calc_status_gra,
             77, 0, 25, 23, DIMAGE_NONE);
-    int mod = keypad_mod();
-    bopti_image_t const *img = mod == 1 || mod == 4 ? &img_mod_shift : mod == 2 ? &img_mod_alpha
-        : mod == 3 ? &img_mod_alock : NULL;
-    if(img) dimage(FR_X + 16, FR_Y, img);
+    keypad_mod_icon(FR_X + 16, FR_Y);      /* KEYS1: SHIFT, ALPHA, alpha lock or CLIP */
 }
 
 /* The Degree and Type tab bars are two of Equation's with another name

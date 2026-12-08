@@ -53,7 +53,7 @@
 #include <string.h>
 
 extern bopti_image_t img_calc_status, img_calc_tabs;
-extern bopti_image_t img_mod_shift, img_mod_alpha, img_mod_alock;
+extern bopti_image_t img_mod_shift, img_mod_alpha, img_mod_alock, img_mod_clip;
 extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
 extern bopti_image_t img_tabs_vec, img_tabs_mat, img_status_list;
 void popup_dim(void);
@@ -862,9 +862,7 @@ static void draw_screen(void)
     if(tab) { draw_list_tab(); return; }
     os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg
               : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
-    if(mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) dimage(FR_X + 16, FR_Y, &img_mod_shift);
-    else if(mod == MOD_ALPHA) dimage(FR_X + 16, FR_Y, &img_mod_alpha);
-    else if(mod == MOD_ALOCK) dimage(FR_X + 16, FR_Y, &img_mod_alock);
+    keypad_mod_icon(FR_X + 16, FR_Y);
 
     m2_clip(23, BOTTOM);
     int y = TOP - scroll, w, up, down;
@@ -1055,6 +1053,143 @@ static int calc_popup_at(char const *title, popitem_t const *items, int n, int s
 }
 static int calc_popup(char const *title, popitem_t const *items, int n) { return calc_popup_at(title, items, n, 0); }
 
+//--- KEYS1: the clipboard: SHIFT 0 (CLIP) and SHIFT . (PASTE) -----------------------
+/* Software User's Guide v2.10 p.11 "Copying, Cutting, and Pasting Expressions", measured
+   on Casio's emulator of OS 02.20 (8 Dec 2026):
+   - SHIFT 0 marks the cursor as one end and the status bar shows the clip icon where
+     SHIFT's goes; LEFT / RIGHT move the other end a whole item at a time (a fraction
+     is one item) and the run between is drawn white on black, the line's full height,
+     with no cursor; UP / DOWN do nothing; SHIFT 0 again starts it from the cursor;
+   - OK or EXE: the "Clipboard" popup, 1 Copy, 2 Cut. Copy: the cursor stays where it
+     is; Cut: the run goes, the cursor where it began;
+   - DEL deletes the run (the clipboard keeps what it had); AC, BACK or any other key
+     only end CLIP (the key does nothing else);
+   - SHIFT . puts a copy of the clipboard in at the cursor (nothing when it is empty);
+   - OK on a result in Calculate's history puts it in the line and in the clipboard.
+   One clipboard for every app's input lines. */
+static expr_t *clipboard;
+static bool clip_on, clip_sent, clip_seen;
+static expr_t *clip_e;
+static int clip_at;
+static uint16_t *clip_shot;
+static uint16_t clip_under[23 * 23];        /* KEYS1: the status bar under CLIP's icon */
+static int clip_ux, clip_uy;
+static bool clip_under_ok;
+
+bool keypad_clip(void) { return clip_on; }
+
+static void clip_end(void)
+{
+    clip_on = false;
+    m2_sel_e = NULL;
+}
+
+static void clip_start(cursor_t *c)
+{
+    clip_on = true;
+    clip_under_ok = false;
+    clip_sent = clip_seen = false;
+    clip_e = c->e;
+    clip_at = c->pos;
+    m2_sel_e = c->e;
+    m2_sel_a = m2_sel_b = c->pos;
+}
+
+expr_t const *clip_get(void) { return clipboard; }
+
+void clip_put(expr_t const *e)
+{
+    if(clipboard) m2_free(clipboard);
+    clipboard = e ? m2_copy(e, NULL, 0) : NULL;
+}
+
+static void clip_paste(cursor_t *c)
+{
+    if(clipboard && clipboard->n) m2_insert_expr(c, clipboard);
+}
+
+int keypad_clip_filter(int k)
+{
+    if(!clip_on || k < 0 || k == K_SHIFT || k == K_ALPHA) return k;
+    if(k == K_HOME || (clip_sent && !clip_seen)) { clip_end(); return k; }
+    clip_sent = true;
+    clip_seen = false;
+    return k | K_CLIPKEY;
+}
+
+/* the popup's screen behind, for an editor that has no drawing to give */
+static void clip_shot_behind(void)
+{
+    if(clip_shot) memcpy(gint_vram, clip_shot, (size_t)DWIDTH * DHEIGHT * sizeof *clip_shot);
+}
+
+void keypad_mod_icon(int x, int y)
+{
+    /* KEYS1 (measured): the icon is 23 columns; the 24th of the pictures is the status
+       bar's own (Graph&Table's is black there, HOME's and Calculate's are not) */
+    bopti_image_t const *img = mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT ? &img_mod_shift
+        : clip_on ? &img_mod_clip : mod == MOD_ALPHA ? &img_mod_alpha : mod == MOD_ALOCK ? &img_mod_alock : NULL;
+    if(img) {
+        if(clip_on && !clip_under_ok) {             /* what is under it, for a popup over a snapshot */
+            for(int r = 0; r < 23; r++) memcpy(&clip_under[23 * r], &gint_vram[DWIDTH * (y + r) + x], 23 * sizeof *clip_under);
+            clip_ux = x; clip_uy = y; clip_under_ok = true;
+        }
+        dsubimage(x, y, img, 0, 0, 23, 23, DIMAGE_NONE);
+    }
+}
+
+/* A key while CLIP is on (k without K_CLIPKEY) */
+static void clip_key(cursor_t *c, int k, void (*behind)(void))
+{
+    clip_seen = true;
+    int m = mod;
+    mod = (m == MOD_ALOCK || m == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
+    if(!c || c->e != clip_e) { clip_end(); return; }
+    if(k == K_LEFT || k == K_RIGHT) {
+        if(k == K_LEFT && c->pos > 0) c->pos--;
+        if(k == K_RIGHT && c->pos < c->e->n) c->pos++;
+        m2_sel_b = c->pos;
+        return;
+    }
+    if(k == K_UP || k == K_DOWN) return;
+    if(k == K_0 && (m == MOD_SHIFT || m == MOD_ALOCK_SHIFT)) { clip_start(c); return; }
+    int a = clip_at < c->pos ? clip_at : c->pos, b = clip_at < c->pos ? c->pos : clip_at;
+    clip_on = false;                    /* (the run stays lit behind the popup: measured) */
+    if(k != K_OK && k != K_EXE) m2_sel_e = NULL;
+    if(k == K_DEL) {
+        m2_delete_range(c->e, a, b);
+        c->pos = a;
+        return;
+    }
+    if(k != K_OK && k != K_EXE) return;
+    static char const *const items[2] = { "Copy", "Cut" };
+    if(!behind) {
+        clip_shot = malloc((size_t)DWIDTH * DHEIGHT * sizeof *clip_shot);
+        if(clip_shot) {
+            memcpy(clip_shot, gint_vram, (size_t)DWIDTH * DHEIGHT * sizeof *clip_shot);
+            /* the icon goes with the mode (measured: none over the popup) */
+            if(clip_under_ok)
+                for(int r = 0; r < 23; r++)
+                    memcpy(&clip_shot[DWIDTH * (clip_uy + r) + clip_ux], &clip_under[23 * r], 23 * sizeof *clip_under);
+            else os_mod_unpatch(clip_shot);
+        }
+    }
+    int r = popup_plain("Clipboard", items, 2, behind ? behind : clip_shot_behind);
+    free(clip_shot);
+    clip_shot = NULL;
+    m2_sel_e = NULL;
+    if(r != 0 && r != 1) return;
+    expr_t *p = m2_copy_range(c->e, a, b);
+    if(p) {
+        if(clipboard) m2_free(clipboard);
+        clipboard = p;
+    }
+    if(r == 1) {
+        m2_delete_range(c->e, a, b);
+        c->pos = a;
+    }
+}
+
 /* "Delete Line?" / "Delete All?": popup_ask's dialog (title at y 49), which
    also has the dotted rule above OK while Cancel is lit (measured). True on OK. */
 static bool calc_ask(char const *title)
@@ -1092,7 +1227,7 @@ static bool calc_ask(char const *title)
 //--- Input ---------------------------------------------------------------------
 
 typedef struct { int key; int kind; char const *text; } action_t;
-enum { A_TEXT = 100, A_TOKEN, A_POW2, A_EPOW, A_EXP10, A_INS };
+enum { A_TEXT = 100, A_TOKEN, A_POW2, A_EPOW, A_EXP10, A_INS, A_CLIP, A_PASTE };
 
 /* What each key types: plain, after SHIFT, after ALPHA (from the scrape of
    Calculate/keys on OS 02.20). Codes: ° 8C, θ E647, → E691, ∠ 7F54, i 7F50,
@@ -1123,6 +1258,7 @@ static action_t const shifted[] = {
     { K_1, A_TEXT, "r" }, { K_2, A_TEXT, "\xE6\x47" }, { K_4, A_TEXT, "[" }, { K_5, A_TEXT, "]" },
     { K_7, A_TEXT, "\xE6\x4F" }, { K_8, A_TEXT, "\x7F\x54" }, { K_9, A_TEXT, "\x7F\x50" },
     { K_DEL, A_INS, NULL },
+    { K_0, A_CLIP, NULL }, { K_DOT, A_PASTE, NULL },      /* KEYS1: CLIP and PASTE, printed over 0 and . */
 };
 static action_t const alpha[] = {
     { K_XTT, A_TEXT, "A" }, { K_FRAC, A_TEXT, "B" }, { K_SQRT, A_TEXT, "C" }, { K_POW, A_TEXT, "D" },
@@ -1180,8 +1316,12 @@ static bool in_exp10(void)
     return p->it[i].kind == IT_POW && i > 0 && p->it[i - 1].kind == IT_CHAR && p->it[i - 1].code == 0xE6F5;
 }
 
+static void clip_start(cursor_t *c);
+static void clip_paste(cursor_t *c);
 static void do_action(action_t const *a)
 {
+    if(a->kind == A_CLIP) { clip_start(&cur); return; }        /* KEYS1 */
+    if(a->kind == A_PASTE) { clip_paste(&cur); return; }
     if(in_exp10() && !(a->kind == A_TEXT && ((a->text[0] >= '0' && a->text[0] <= '9' && !a->text[1])
                                              || (unsigned char)a->text[0] == 0x87)))
         return;
@@ -2224,6 +2364,10 @@ os_next_t calc_run(void)
         keep_visible();
         draw();
         int k = wait_key();
+        if(k >= 0 && (k & K_CLIPKEY)) {         /* KEYS1: a key while CLIP is on */
+            clip_key(&cur, k & ~K_CLIPKEY, draw_behind);
+            continue;
+        }
         ins_was = m2_ins;                       /* ARR1: INS lasts one key (SHIFT and ALPHA keep it) */
         if(k != K_SHIFT && k != K_ALPHA) m2_ins = false;
 
@@ -2367,7 +2511,7 @@ os_next_t calc_run(void)
             if(sel >= 0) {
                 /* a highlighted line (measured): a result takes no typing; a calculation line is
                    emptied and typed in afresh */
-                if((sel & 1) || a->kind == A_INS) continue;
+                if((sel & 1) || a->kind == A_INS || a->kind == A_CLIP) continue;
                 start_edit(sel, 2);
             }
             do_action(a);
@@ -2392,18 +2536,23 @@ os_next_t calc_run(void)
             }
             continue;
         }
-        if(m != MOD_NONE && m != MOD_ALOCK
+        bool fmt_shift = k == K_FORMAT && (m == MOD_SHIFT || m == MOD_ALOCK_SHIFT);     /* KEYS1 */
+        if(m != MOD_NONE && m != MOD_ALOCK && !fmt_shift
            && !((m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) && (k == K_LEFT || k == K_RIGHT || k == K_UP || k == K_DOWN)))
             continue;                      /* SHIFT/ALPHA + a key with nothing on it (HIST1, measured: SHIFT + a cursor key is the cursor key) */
 
         if(k == K_FORMAT && nhist > 0 && edit < 0 && (sel < 0 ? m2_empty(line) : true)) {
+            /* KEYS1 (measured, OS 02.20; User's Guide, "FORMAT Key"): SHIFT FORMAT does what
+               FORMAT does under the other setting: the Format menu (FORMAT Key: Toggle), the
+               toggle (FORMAT Key: Format Menu) */
+            bool fmt_menu = format_menu != fmt_shift;
             /* FORMAT (Toggle): standard form <-> decimal, on the selected or last result */
             entry_t *h = &hist[menu_entry()];
             if(h->symbolic) {
                 /* UX4: exact <-> decimal on every kind of answer (lists, x= answers, labelled points, ...);
                    the Working is TOOLS > Show Working. With SETTINGS > FORMAT key: Menu, the menu has
                    S<->D and Show Working */
-                if(format_menu) {
+                if(fmt_menu) {
                     static popitem_t const fm[2] = { { "\x02" "0", NULL, 0 }, { "Show Working", NULL, 0 } };
                     int f = calc_popup("Format", fm, h->nwork ? 2 : 1);
                     if(f == 1) { show_working(h); continue; }
@@ -2431,7 +2580,7 @@ os_next_t calc_run(void)
                 else { m2_free(h->res); h->res = m2_copy(h->exact, NULL, 0); }
                 continue;
             }
-            if(format_menu) {
+            if(fmt_menu) {
                 static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
                     { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };
                 int f = calc_popup("Format", fm, 5);
@@ -2486,6 +2635,7 @@ os_next_t calc_run(void)
                     else {
                         sel = -1;
                         m2_insert_expr(&cur, h->res);
+                        clip_put(h->res);       /* KEYS1 (measured): and into the clipboard (SHIFT . puts it in again) */
                     }
                 }
                 continue;
@@ -2540,6 +2690,7 @@ os_next_t calc_run(void)
    status-bar indicator state is shared (keypad_mod). */
 bool keypad_type(cursor_t *c, int k)
 {
+    if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
     if(k == K_SHIFT) {
         mod = (mod == MOD_SHIFT) ? MOD_NONE : (mod == MOD_ALOCK ? MOD_ALOCK_SHIFT : MOD_SHIFT);
         return true;
@@ -2580,6 +2731,13 @@ bool keypad_type(cursor_t *c, int k)
 
 int keypad_mod(void) { return mod; }
 
+/* KEYS1: SHIFT or ALPHA dropped by a key that is not typed (A-LOCK stays) */
+void keypad_mod_clear(void)
+{
+    if(mod == MOD_SHIFT || mod == MOD_ALPHA) mod = MOD_NONE;
+    else if(mod == MOD_ALOCK_SHIFT) mod = MOD_ALOCK;
+}
+
 /* UX8: the one field editor (catalog.h). Its keys are handled here only, so that every
    setup field types the same as Calculate's line. */
 bool field_popup_key(int k) { return k == K_CATALOG || k == K_VARIABLE; }
@@ -2590,6 +2748,7 @@ bool field_starts(int k)
 }
 bool field_type(cursor_t *c, int k, void (*behind)(void))
 {
+    if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, behind); return true; }    /* KEYS1 */
     int m = mod;
     bool sh = m == MOD_SHIFT || m == MOD_ALOCK_SHIFT;
     if(k == K_CATALOG || (k == K_VARIABLE && !sh)) {

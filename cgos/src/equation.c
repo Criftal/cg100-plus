@@ -115,10 +115,7 @@ void eq_blank(void)
         eq_bar(196, 3, 232, 20, OS_BLACK);
         eq_put(198, 3, OSF_MENU, OS_WHITE, "r\x7f\x54\xe6\x47");
     }
-    int mod = keypad_mod();
-    if(mod == 1 || mod == 4) image(16, 0, &img_mod_shift);
-    else if(mod == 2) image(16, 0, &img_mod_alpha);
-    else if(mod == 3) image(16, 0, &img_mod_alock);
+    keypad_mod_icon(FR_X + 16, FR_Y);      /* KEYS1: SHIFT, ALPHA, alpha lock or CLIP */
 }
 
 void eq_tab_bar(int which)

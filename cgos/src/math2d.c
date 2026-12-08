@@ -121,6 +121,8 @@ int m2_cursor_x;                          /* x where the cursor was last drawn *
 int m2_last_start = 9999;                 /* ARR1: see math2d.h */
 bool m2_ins;                              /* ARR1: INS armed: the cursor is drawn as "|>" over the next item */
 bool m2_whole_chars;                      /* a character cut by the x clip is not drawn */
+expr_t const *m2_sel_e;                   /* KEYS1: the CLIP highlight (math2d.h) */
+int m2_sel_a, m2_sel_b;
 static uint32_t const over_cursor[22] = {0x78000000,0x78000000,0x78000000,0x78000000,0x78200000,
     0x78300000,0x78380000,0x783c0000,0x783e0000,0x7fff0000,0x7fff8000,0x7fff8000,0x7fff0000,
     0x783e0000,0x783c0000,0x78380000,0x78300000,0x78200000,0x78000000,0x78000000,0x78000000,0x78000000};
@@ -308,6 +310,20 @@ expr_t *m2_copy(expr_t const *e, expr_t *parent, int parent_item)
             if(e->it[i].d) d->it[i].d = m2_copy(e->it[i].d, d, i);
         }
     }
+    return d;
+}
+
+expr_t *m2_copy_range(expr_t const *e, int a, int b)
+{
+    if(a > b) { int t = a; a = b; b = t; }
+    if(a < 0) a = 0;
+    if(b > e->n) b = e->n;
+    expr_t part = *e;               /* a view of the run, copied as a whole line */
+    part.it = e->it + a;
+    part.n = part.cap = b > a ? b - a : 0;
+    part.parent = NULL;
+    expr_t *d = m2_copy(&part, NULL, 0);
+    if(d) d->small = false;
     return d;
 }
 
@@ -636,6 +652,18 @@ static bool vertical(cursor_t *c, bool down)
 bool m2_up(cursor_t *c) { return vertical(c, false); }
 bool m2_down(cursor_t *c) { return vertical(c, true); }
 
+void m2_delete_range(expr_t *e, int a, int b)
+{
+    if(a > b) { int t = a; a = b; b = t; }
+    if(a < 0) a = 0;
+    if(b > e->n) b = e->n;
+    if(b <= a) return;
+    for(int k = a; k < b; k++) free_item(&e->it[k]);
+    memmove(&e->it[a], &e->it[b], (e->n - b) * sizeof *e->it);
+    e->n -= b - a;
+    renumber(e, a);
+}
+
 void m2_delete(cursor_t *c)
 {
     expr_t *e = c->e;
@@ -956,6 +984,8 @@ m2_blink_t m2_blink;
 bool m2_cursor_off;
 static unsigned key_gen;
 static bool blink_fresh;            /* a cursor was drawn in this top-level m2_draw */
+static bool sel_lit;                /* KEYS1: CLIP lit in this top-level m2_draw, over this screen rectangle */
+static int sel_rx0, sel_rx1, sel_ry0, sel_ry1;
 static bool blink_ins;              /* ... INS's |>, which takes the place of the next item */                /* keys handed to the apps so far */
 
 void m2_blink_drop(void) { m2_blink.w = 0; }
@@ -1029,6 +1059,10 @@ static void draw_cursor(expr_t const *e, int pos, int x, int L)
     if(at < e->n)
         measure_item(&e->it[at], e, &w, &up, &down);
     int cw = e->small ? 2 : 3;
+    if(e == m2_sel_e) {                 /* KEYS1 (measured): in CLIP the cursor is as tall as the lit run */
+        m2_measure(e, &w, &up, &down);
+        down += 2;
+    }
     m2_cursor_x = x;
     if(m2_cursor_off) { m2_blink.w = 0; return; }
     if(m2_ins && !e->small && (pos < e->n || e->n == 0)) {
@@ -1186,7 +1220,7 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c);
 static int draw_depth;
 void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
 {
-    if(!draw_depth) blink_fresh = false;
+    if(!draw_depth) blink_fresh = sel_lit = false;
     draw_depth++;
     draw_expr(e, x, L, c);
     draw_depth--;
@@ -1211,13 +1245,47 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
     for(int y = 0; y < b->h; y++)
         memcpy(gint_vram + (b->y0 + y) * DWIDTH + b->x0, b->under + y * b->w, b->w * sizeof(uint16_t));
     cursor_t none = { NULL, 0 };                    /* no cursor, but drawn as the input line (blue brackets) */
+    expr_t const *sel = m2_sel_e;
+    m2_sel_e = NULL;                                /* KEYS1: the CLIP run is lit below, once */
     draw_depth++;
     draw_expr(e, x, L, &none);
     draw_depth--;
+    m2_sel_e = sel;
     for(int y = 0; y < b->h; y++)
         memcpy(b->under + y * b->w, gint_vram + (b->y0 + y) * DWIDTH + b->x0, b->w * sizeof(uint16_t));
+    if(sel_lit)             /* KEYS1: the cursor is lit with the run, and so is what is under it */
+        for(int y = 0; y < b->h; y++)
+            for(int xx = 0; xx < b->w; xx++) {
+                int sx = b->x0 + xx, sy = b->y0 + y;
+                if(sx < sel_rx0 || sx > sel_rx1 || sy < sel_ry0 || sy > sel_ry1) continue;
+                uint16_t *u = &b->under[y * b->w + xx];
+                *u = *u == OS_WHITE ? OS_BLACK : OS_WHITE;
+            }
     memcpy(gint_vram + r0 * DWIDTH, was, n * sizeof *was);
     free(was);
+    if(sel_lit) blink_drawn();
+}
+
+/* KEYS1: the CLIP highlight (measured, OS 02.20): white ink becomes black and every other
+   colour white, from the line's top to two rows below its bottom */
+static void sel_invert(expr_t const *e, int x0, int x1, int L)
+{
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    for(int y = L - up; y <= L + down + 2; y++)
+        for(int x = x0; x <= x1; x++) {
+            if(y < clip0 || y > clip1 || x < clipx0 || x > clipx1) continue;
+            if(x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
+            int sx = x + FR_X, sy = y + FR_Y;
+            if((unsigned)sx >= DWIDTH || (unsigned)sy >= DHEIGHT) continue;
+            uint16_t *p = &gint_vram[DWIDTH * sy + sx];
+            *p = *p == OS_WHITE ? OS_BLACK : OS_WHITE;
+            if(!sel_lit || sx < sel_rx0) sel_rx0 = sx;
+            if(!sel_lit || sx > sel_rx1) sel_rx1 = sx;
+            if(!sel_lit || sy < sel_ry0) sel_ry0 = sy;
+            if(!sel_lit || sy > sel_ry1) sel_ry1 = sy;
+            sel_lit = true;
+        }
 }
 
 static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
@@ -1232,7 +1300,14 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
         if(top_call) blue_brackets = false;
         return;
     }
+    int sel_x0 = -1, sel_x1 = -1;
     for(int i = 0; i <= e->n; i++) {
+        if(e == m2_sel_e) {
+            /* (measured: the cursor is drawn and blinks as usual at the moving end, and
+               is lit with the run: white at its left end) */
+            if(i == (m2_sel_a < m2_sel_b ? m2_sel_a : m2_sel_b)) sel_x0 = x;
+            if(i == (m2_sel_a < m2_sel_b ? m2_sel_b : m2_sel_a)) sel_x1 = x;
+        }
         /* ARR1: the INS cursor takes the place of the item after it (OS 02.20: "|>3" for |33,
            "2|>3" for 2|+3): that item is drawn after it, a single character not at all */
         bool ins_here = m2_ins && c && c->e == e && c->pos == i && i < e->n && !e->small;
@@ -1402,6 +1477,7 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
         }
         x += w;
     }
+    if(e == m2_sel_e && sel_x0 >= 0 && sel_x1 > sel_x0) sel_invert(e, sel_x0, sel_x1 - 1, L);
     if(top_call) blue_brackets = false;
 }
 

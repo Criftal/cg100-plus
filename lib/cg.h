@@ -119,6 +119,8 @@ bool key_released(int code);   /* went up since the last keys_update() */
 #define KEY_REPEAT_NEXT_MS  50
 #define KEY_STALL_MS        100
 bool key_repeats(int code);
+/* KEYS1: set by the program: DEL repeats too (keys.c) */
+extern bool key_del_repeats;
 /* Like key_pressed(), and then again and again while the key stays held
    (only for the keys key_repeats() names). For cursors and lists. */
 bool key_repeat(int code);
@@ -204,6 +206,9 @@ int file_write_part(char const *name, int offset, void const *data, int size, in
 /* Size in bytes, or an error. */
 int file_size(char const *name);
 int file_delete(char const *name);
+/* KEYS1: a folder in the root (fine if it is there already); names may then be
+   "FOLDER\\NAME.EXT" (one level) */
+int file_mkdir(char const *name);
 /* RIG1: true while the rig replays keys over the cable: writes and deletes do
    nothing and return 0 (lib/remote.c "sandbox"; a restart ends it) */
 extern bool cg_files_sandbox;

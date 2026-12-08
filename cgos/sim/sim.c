@@ -297,7 +297,19 @@ static FILE *store_open(char const *n, char const *mode)
     char path[512];
     if(!getenv("SIM_STORE")) return NULL;
     snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* KEYS1: "Capt\\Capt01.bmp" */
     return fopen(path, mode);
+}
+/* KEYS1: a folder in storage (SIM_STORE: a real one; SIM_FILELOG=1: a line per write) */
+#include <sys/stat.h>
+int file_mkdir(char const *n)
+{
+    char path[512];
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE MKDIR %s\n", n);
+    if(!getenv("SIM_STORE")) return 0;
+    snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    mkdir(path, 0777);
+    return 0;
 }
 int file_read(char const *n, void *b, int m)
 {
@@ -569,7 +581,8 @@ static int hold_code = -1, held_ms;
 static bool hold_on;            /* "RIGHT:600+": still held when the script ends (the last quick frame is the picture) */
 static uint32_t hold_t0, hold_end, hold_next;
 int key_held_ms(void) { return held_ms; }
-static bool sim_repeats(int k) { return k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT; }
+bool key_del_repeats;            /* KEYS1: as lib/keys.c (set by keywait.c: CG100+'s extras on) */
+static bool sim_repeats(int k) { return k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT || (k == K_DEL && key_del_repeats); }
 /* ARR1: the key "BLINK" is the cursor's blink timer firing (its off phase) instead of a key */
 int key_wait_timeout(int ms)
 {
@@ -619,8 +632,10 @@ extern int os_resume_app(void) __attribute__((weak));
 extern void home_select(int app) __attribute__((weak));
 extern void os_boot(uint16_t const *keep) __attribute__((weak));
 static int sim_key(void);
+extern void os_wait_begin(void) __attribute__((weak));
 int key_wait(void)
 {
+    if(os_wait_begin) os_wait_begin();      /* KEYS1: a capture asked for (keywait.c) */
     while(1) {
         /* INP2: time passing blinks a cursor as keywait.c's os_key_wait does */
         while(pause_left > 0 && m2_blink_live()) {

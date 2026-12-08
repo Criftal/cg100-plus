@@ -19,7 +19,8 @@ NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'dist_tabs_results', 'dist_corner', 'bl_a', 'bl_z', 'dist_tail', 'dist_poptail', 'dist_execute',
          'eq_status_abi', 'eq_tabs', 'eq_icons', 'eq_execute', 'eq_continue',
          'stat_status', 'stat_tabs', 'recur_tabs', 'recur_execute',
-         'gt_lin_pick1', 'gt_lin_pick1s', 'gt_lin_pick2', 'gt_lin_pick2s', 'gt_lin_icon1', 'gt_lin_icon2', 'gt_lin_text1', 'gt_lin_text2', 'gt_lin_lab_m', 'gt_lin_lab_x1', 'gt_lin_lab_y1']   # GT4: Linear Equation
+         'gt_lin_pick1', 'gt_lin_pick1s', 'gt_lin_pick2', 'gt_lin_pick2s', 'gt_lin_icon1', 'gt_lin_icon2', 'gt_lin_text1', 'gt_lin_text2', 'gt_lin_lab_m', 'gt_lin_lab_x1', 'gt_lin_lab_y1',
+         'mod_clip', 'capt_box']   # KEYS1: SHIFT 0's status icon, SHIFT x10's box   # GT4: Linear Equation
 ROOT = os.path.dirname(HERE)
 
 def rgb565(p):

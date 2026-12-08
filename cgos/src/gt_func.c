@@ -191,6 +191,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         dimage(FR_X + at_right(240), FR_Y + by, bi);
     }
     os_status(&img_status_list);
+    keypad_mod_icon(FR_X + 16, FR_Y);      /* KEYS1: SHIFT, ALPHA, alpha lock or CLIP (measured) */
     os_strip(23, (editing < 0 && fsel == -1) ? &img_gt_header_sel : &img_gt_header, OS_SPLIT);
     /* the list is clipped at row 191: row 192 stays white above the tabs */
     drect(FR_X, FR_Y + bot, FR_X + FR_W - 1, FR_Y + bot, OS_WHITE);
@@ -377,7 +378,7 @@ static void edit_row(int i, int first)
                 c.pos = pick_at;
             }
             else if(picked[0]) m2_insert_string(&c, picked);
-            else if(first == K_XTT) m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y", "\x90" }[gt_fn[i].type]);
+            else if(first == K_XTT && !keypad_mod()) m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y", "\x90" }[gt_fn[i].type]);
             else keypad_type(&c, first);
         }
         while(1) {
@@ -783,11 +784,12 @@ os_next_t gt_run(void)
             if(k < 0) continue;
         }
         else k = key_wait();
-        if(k == K_HOME) { gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }
+        if(k == K_HOME) { gt_paste_clear(); gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }
         /* GT5 (CG100+): SHIFT SETTINGS swaps Degree and Radian on every tab: the
            status bar at once, the graph redrawn (a Trig window becomes the new
            unit's), the table worked out again. (SHIFT on a row starts typing
            there: the row's own line handles it, see keypad_type) */
+        bool shift_was = gt_shift;          /* KEYS1: SHIFT . on the Graph tab */
         {
             bool was = gt_shift;
             gt_shift = k == K_SHIFT && !was && !(gt_tab == 0 && fsel >= 0 && fsel < frows());
@@ -799,6 +801,7 @@ os_next_t gt_run(void)
                 continue;
             }
         }
+        if(k == K_NEXTTAB || k == K_PREVTAB || k == K_BACK) gt_paste_clear();     /* KEYS1: the tab is left */
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             int from_tab = gt_tab;
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
@@ -858,6 +861,12 @@ os_next_t gt_run(void)
             continue;
         }
         /* DEL and AC on the list ask first (measured) */
+        if(gt_tab == 0 && k != K_SHIFT && k != K_ALPHA
+           && (k == K_UP || k == K_DOWN || k == K_OK || k == K_EXE || k == K_LEFT || k == K_RIGHT
+               || k == K_TOOLS || k == K_BACK || k == K_SETTINGS || k == K_VARIABLE || k == K_CATALOG
+               || k == K_FORMAT || k == K_PGUP || k == K_PGDOWN || k == K_DEL || k == K_AC
+               || fsel < 0 || fsel >= frows()))
+            keypad_mod_clear();             /* KEYS1: a key that types nothing takes SHIFT/ALPHA off */
         if(gt_tab == 0 && k == K_DEL) {
             if(fsel >= 0 && fsel < gt_nfn && confirm("Delete Formula?")) fn_delete(fsel);
             continue;
@@ -894,6 +903,9 @@ os_next_t gt_run(void)
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { gt_tab = 2; gt_table_ready(); gt_trow = gt_ttop = gt_tcol = 0; continue; }
             if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }
             if(fsel < 0 || fsel >= rows) continue;
+            /* KEYS1 (measured): SHIFT or ALPHA on a row shows its indicator and the row stays
+               selected; the next key starts the row with its shifted function */
+            if(k == K_SHIFT || k == K_ALPHA) { keypad_type(NULL, k); continue; }
             if((k == K_OK || k == K_EXE) && gt_lin_kind(fsel, NULL)) { linear_equation(fsel); continue; }    /* GT4 (measured: OK opens the values) */
             if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, k == K_LEFT ? -1 : -2);   /* manual: l, r or E; INP2 (measured): LEFT at the end, RIGHT and OK at the start */
             else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK
@@ -916,6 +928,10 @@ os_next_t gt_run(void)
             /* a setting changed: the graph is dropped (measured) */
             if(memcmp(&was, &gt_set, sizeof was) || angle != ev_angle || der != gt_derivative
                || vwin != gt_show_vwin) gt_tab = 0;
+        }
+        else if(k == K_DOT && shift_was) {     /* KEYS1: PASTE: the clipboard's function drawn too */
+            gt_paste_graph(clip_get());
+            gt_graph_full = true;
         }
         else if(k != K_SHIFT && k != K_ALPHA) gt_graph_key(k);
     }

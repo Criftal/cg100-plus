@@ -210,4 +210,9 @@ enum { GT_AXES_ON, GT_AXES_OFF, GT_AXES_SCALE };
 void gt_setup_menu(void (*under)(void));
 int gt_func_tools(int f, void (*under)(void));
 
+/* KEYS1 (gt_graph.c): SHIFT . on the Graph tab draws the clipboard's f(x) or y=f(x) over the
+   graphs (false: not one); gt_paste_clear when the tab is left */
+bool gt_paste_graph(expr_t const *clip);
+void gt_paste_clear(void);
+
 #endif

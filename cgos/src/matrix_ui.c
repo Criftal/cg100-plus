@@ -89,10 +89,7 @@ static void window_draw(win_t *w)
     /* an answer's window keeps Calculation's status bar (the square root and pi) */
     os_status(w->slot >= 0 ? &img_status_list : ev_angle == ANGLE_DEG ? &img_calc_status_deg
               : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
-    int mod = keypad_mod();
-    if(mod == 1 || mod == 4) dimage(FR_X + 16, FR_Y, &img_mod_shift);
-    else if(mod == 2) dimage(FR_X + 16, FR_Y, &img_mod_alpha);
-    else if(mod == 3) dimage(FR_X + 16, FR_Y, &img_mod_alock);
+    keypad_mod_icon(FR_X + 16, FR_Y);      /* KEYS1: SHIFT, ALPHA, alpha lock or CLIP */
 
     if(w->slot >= 0 && w->slot % 27 != VARS_ANS) {
         char name[2] = { 'A' + w->slot % 27, 0 };

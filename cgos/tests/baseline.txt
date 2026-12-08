@@ -1,10 +1,10 @@
-simtest 267 273
+simtest 268 273
 disttest 547 547
 gttest2 543 552
 eqtest 239 239
 stattest 486 488
 evaltest 20067 20076
-calctest 1864 2015
+calctest 1865 2015
 fndisttest 1815 1815
 vartest 153 153
 catalogtest 655 657
@@ -72,7 +72,7 @@ tailtest 25 25
 searchtest 686 686
 homesearchtest 47 47
 ez1test 53 53
-ez2test 26 26
+ez2test 29 29
 themetest 375 375
 examtest 37 37
 femboytest 152 152
@@ -82,3 +82,4 @@ bat2test 155 155
 clk1test 83 83
 ez3test 25 25
 boot2test 59 59
+keys1test 62 62

@@ -24,6 +24,7 @@ int key_wait_timeout(int ms);
    script's "RIGHT:1500" is RIGHT held 1.5 s, sim.c */
 #define KEY_REPEAT_FIRST_MS 500
 #define KEY_REPEAT_NEXT_MS  50
+extern bool key_del_repeats;     /* KEYS1 (lib/keys.c): DEL repeats too */
 int key_held_ms(void);
 void key_wait_release(void);
 bool cg_remote_connected(void);

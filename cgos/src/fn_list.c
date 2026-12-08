@@ -743,10 +743,7 @@ static void win_draw(ev_mat_t const *m, int r, int *top)
     int nr = n - *top < vr ? n - *top : vr;
     os_clear();
     os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
-    int mod = keypad_mod();
-    if(mod == 1 || mod == 4) dimage(FR_X + 16, FR_Y, &img_mod_shift);
-    else if(mod == 2) dimage(FR_X + 16, FR_Y, &img_mod_alpha);
-    else if(mod == 3) dimage(FR_X + 16, FR_Y, &img_mod_alock);
+    keypad_mod_icon(FR_X + 16, FR_Y);      /* KEYS1: SHIFT, ALPHA, alpha lock or CLIP */
     os_text(FR_X + 6, FR_Y + 27, OSF_MENU, WIN_BLUE, "Ans");
 
     bool at_top = *top == 0, at_end = *top + nr == n;

@@ -716,6 +716,33 @@ static uint32_t key_add(uint32_t h, void const *data, int size)
     while(size-- > 0) h = (h ^ *b++) * 16777619u;
     return h;
 }
+/* KEYS1: SHIFT . (PASTE) on the Graph tab: the clipboard's f(x), or the right side of its
+   y=f(x), drawn over the graphs in the first graph colour, with no row in the list (measured
+   on OS 02.20's emulator: (x+2)(x-2) copied in Calculate, y1=1 drawn, SHIFT . draws the
+   parabola too and y2 stays empty). It goes when the tab is left. */
+static expr_t *paste_e;
+void gt_paste_clear(void)
+{
+    if(paste_e) m2_free(paste_e);
+    paste_e = NULL;
+}
+bool gt_paste_graph(expr_t const *clip)
+{
+    if(!clip || m2_empty(clip)) return false;
+    int eq = -1;
+    for(int i = 0; i < clip->n; i++)
+        if(clip->it[i].kind == IT_CHAR && clip->it[i].code == '=') { eq = i; break; }
+    expr_t *e;
+    if(eq == 1 && clip->it[0].kind == IT_CHAR && (clip->it[0].code == 'Y' || clip->it[0].code == 'y'))
+        e = m2_copy_range(clip, 2, clip->n);
+    else if(eq >= 0) return false;              /* not y=f(x) */
+    else e = m2_copy(clip, NULL, 0);
+    if(!e) return false;
+    gt_paste_clear();
+    paste_e = e;
+    return true;
+}
+
 /* EZ2: all the picture is drawn from but the x and y range (the sample cache's key) */
 static uint32_t content_key(void)
 {
@@ -743,6 +770,11 @@ static uint32_t content_key(void)
             if(e) m2_to_ascii(e, a, sizeof a);
             h = key_add(h, a, strlen(a) + 1);
         }
+    }
+    if(paste_e) {                       /* KEYS1 */
+        m2_to_ascii(paste_e, a, sizeof a);
+        h = key_add(h, "P", 1);
+        h = key_add(h, a, strlen(a) + 1);
     }
     return h;
 }
@@ -972,6 +1004,13 @@ static void draw_graph(void)
             y_curve(i, gt_member_col(i, m), gt_fn[i].style);
         }
         gt_member = keep_m;
+    }
+    if(paste_e && gt_nfn < NFUNC && !gt_points_mode && !split_draw) {      /* KEYS1: the pasted graph */
+        int i = gt_nfn++;
+        gt_fn[i] = (func_t){ .e = paste_e, .e2 = NULL, .on = true, .type = GT_Y, .rel = 0, .colour = GT_CYCLE[0] };
+        y_curve(i, gt_fcol(i), GT_NORMAL);
+        gt_fn[i] = (func_t){ 0 };
+        gt_nfn--;
     }
     graph_save();
 over:

@@ -14,7 +14,7 @@ extern uint16_t keys_host_sc[6];
 #endif
 
 /* INP1, EZ2: auto-repeat as Casio's OS 02.20 does it (cg.h: KEY_REPEAT_FIRST_MS / NEXT_MS).
-   Only the four cursor keys repeat; DEL, a digit, EXE, OK or a menu key held down
+   Only the four cursor keys repeat (and DEL when key_del_repeats is set: KEYS1); DEL, a digit, EXE, OK or a menu key held down
    gives one press. A scan that comes more than KEY_STALL_MS after the one
    before means the program was busy (a solve, a plot, a file write): a key
    held through it starts its repeat delay again from now instead of firing at
@@ -29,9 +29,14 @@ static bool g_last_rep;         /* EZ2: the last key handed out was a repeat */
 static uint32_t g_last_scan;
 static bool g_scanned;
 
+/* KEYS1: DEL repeats too while this is set (CG100+'s extras: holding DEL deletes on,
+   as before EZ2; with them off, DEL is the OS's single press) */
+bool key_del_repeats;
+
 bool key_repeats(int code)
 {
-    return code == K_UP || code == K_DOWN || code == K_LEFT || code == K_RIGHT;
+    return code == K_UP || code == K_DOWN || code == K_LEFT || code == K_RIGHT
+        || (code == K_DEL && key_del_repeats);
 }
 
 /* remote.c: keys held from the laptop, and the poll that updates them */

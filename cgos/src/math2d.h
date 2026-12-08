@@ -118,6 +118,13 @@ extern bool m2_whole_chars;
 /* ARR1: ... and, with it, a character that starts right of this x is not drawn either (9999: no limit) */
 extern int m2_last_start;
 void m2_draw_color(expr_t const *e, int x, int L, uint16_t color);
+/* KEYS1: SHIFT 0 (CLIP), measured on OS 02.20: items a..b-1 of m2_sel_e (a may be above b) are
+   drawn white on black over the line's full height, and no cursor is drawn while it is set */
+extern expr_t const *m2_sel_e;
+extern int m2_sel_a, m2_sel_b;
+/* KEYS1: a new line holding copies of items a..b-1 of e; items a..b-1 taken out of e */
+expr_t *m2_copy_range(expr_t const *e, int a, int b);
+void m2_delete_range(expr_t *e, int a, int b);
 
 /* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */
 void m2_to_ascii(expr_t const *e, char *out, int size);

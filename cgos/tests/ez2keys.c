@@ -55,5 +55,9 @@ int main(void)
     RUN("hold1", 2, 3000, { K_1, 100, 2100 });
     RUN("holdOK", 2, 3000, { K_OK, 100, 2100 });
     RUN("slow80", 80, 4000, { K_DOWN, 100, 3100 });           /* 80 ms a step: one every step, no burst */
+    key_del_repeats = true;                                     /* KEYS1: CG100+'s extras on (keywait.c) */
+    RUN("holdDELplus", 2, 3000, { K_DEL, 100, 2100 });
+    RUN("slowDEL80", 80, 4000, { K_DEL, 100, 3100 });
+    key_del_repeats = false;
     return 0;
 }

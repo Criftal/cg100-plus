@@ -581,23 +581,27 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
 #define CH_TITLE  10
 #define CH_ITEM0  37
 #define CH_DX     18        /* the check column, as popup_list's */
-int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void))
+#define CH_PLAIN_DX 0
+/* KEYS1: plain: the title centred and no check column (the Clipboard popup of SHIFT 0,
+   measured on OS 02.20: the same panel, rows and badges) */
+static int choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void), bool plain)
 {
-    int sel = 0;
+    int sel = 0, dx = plain ? CH_PLAIN_DX : CH_DX;
     bool first = true;
     key_wait_release();
     while(1) {
         popup_under(behind, &first);
         popup_frame(CH_Y, CH_ITEM0 + 6 + PITCH * n);
-        os_text(OS_X + 43, OS_Y + CH_Y + CH_TITLE, OSF_MENU, OS_BLACK, title);
+        int tx = plain ? (OS_W - os_text_width(OSF_MENU, title)) / 2 : 43;
+        os_text(OS_X + tx, OS_Y + CH_Y + CH_TITLE, OSF_MENU, OS_BLACK, title);
         /* BAT2: the rule under the title, when the bar is not on the first row
            (measured: bat2_ref/bat_popup_row2.png; as popup_list's) */
         if(sel != 0) popup_row(CH_Y + CH_ITEM0 - PITCH, false, true, false);
         for(int k = 0; k < n; k++) {
             int y = CH_Y + CH_ITEM0 + PITCH * k;
             popup_row(y, k == sel, k < n - 1, k == checked);
-            badge(BADGE_X + CH_DX, y - 2, k, k == sel);
-            os_text(OS_X + TEXT_X + CH_DX, OS_Y + y, OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
+            badge(BADGE_X + dx, y - 2, k, k == sel);
+            os_text(OS_X + TEXT_X + dx, OS_Y + y, OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
         }
         dupdate();
         int k = key_wait();
@@ -611,6 +615,16 @@ int popup_choose(char const *title, char const *const *items, int n, int checked
     }
     key_wait_release();
     return sel;
+}
+
+int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void))
+{
+    return choose(title, items, n, checked, behind, false);
+}
+
+int popup_plain(char const *title, char const *const *items, int n, void (*behind)(void))
+{
+    return choose(title, items, n, -1, behind, true);
 }
 
 /* Number entry (X:, Y:, x Minimum:...): the error popup's panel without the
