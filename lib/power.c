@@ -63,6 +63,12 @@ bool cg_power_off(void)
     return cg_power_off_with(1);
 }
 
+void (*cg_power_wake)(void);
+
+/* OS 02.20's backlight levels (lib/backlight.c): applied now, and the user's */
+#define OS_LEVEL_APPLIED ((volatile uint8_t *)0x8C0B11B8)
+#define OS_LEVEL_USER    ((volatile uint8_t *)0x8C0B11B9)
+
 /* BAT2: r4 = 0 is the OS's own dead-battery off (its key loop, 0x8029CC1C):
    the same off without the off message */
 bool cg_power_off_with(int message)
@@ -79,11 +85,22 @@ bool cg_power_off_with(int message)
     for(int y = 0; y < 216; y++)
         memcpy(OS_VRAM + 384 * y, src + DWIDTH * y, 384 * 2);
 
+    /* BOOT2: PowerOff(0) begins with "user level = applied level" (02.20
+       0x80306FFC..0x80307006; the off message path does not). The applied
+       byte is whatever was last set (0 or 1 after a dim, lib/backlight.c's
+       own levels), so the Backlight Level setting could come back changed:
+       make the two agree first, so the copy changes nothing. */
+    if(!message && !memcmp(cg_os_version(), "02.20.0000", 10)) {
+        uint8_t u = *OS_LEVEL_USER;
+        if(u >= 1 && u <= 5) *OS_LEVEL_APPLIED = u;
+    }
+
     cg_clock_os();          /* CLK1: the OS's exact clock before its power-off */
     bool usb = usb_is_open();
     if(usb) cg_remote_stop();
     gint_world_switch(GINT_CALL((void *)a, message ? 1 : 0));
     gtlb_repair();
+    if(cg_power_wake) cg_power_wake();  /* BOOT2: before anything else */
     if(usb) cg_remote_start();
     return true;
 }

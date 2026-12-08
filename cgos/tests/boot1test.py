@@ -247,7 +247,9 @@ case('src: keywait.c plays it after the OS\'s power-off, into the kept screen',
      re.search(r'os_hw_off\(\);.*?os_boot\(keep\);', kw, re.S) is not None)
 case('src: the key that ended it is the next key both key waits return',
      kw.count('if(boot_key >= 0) { int b = boot_key; boot_key = -1; return wait_done(b); }') == 2)
-case('src: nothing when the extras are off', 'if(!os_extras) return;' in kw)
+# BOOT2: os_boot_screen() is the extras and System > Power Properties > Boot Screen (boot2test)
+case('src: nothing when the extras are off', 'if(!os_boot_screen()) return;' in kw
+     and 'bool os_boot_screen(void) { return os_extras && set_v[SI_BOOTSCREEN] == 1; }' in kw)
 
 print('boot1test: passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

@@ -81,3 +81,4 @@ boot1test 56 56
 bat2test 155 155
 clk1test 83 83
 ez3test 25 25
+boot2test 59 59

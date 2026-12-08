@@ -60,6 +60,10 @@ enum {
     /* EZ3: Calculate's Settings &gt; Lowercase Letters (on): ALPHA letters drawn as a, b, c (math2d.c
        m2_lower). Last, so a CG100P.CFG from before it reads as before (and gets the default) */
     SI_LOWER,
+    /* BOOT2: System > Power Properties > Boot Screen (0 Off, 1 On, the default):
+       CG100+'s boot and power-off pictures (boot.c). Off: the OS's own off,
+       no boot; still no white at ON. Appended: older CG100P.CFG files load */
+    SI_BOOTSCREEN,
     SI_COUNT
 };
 

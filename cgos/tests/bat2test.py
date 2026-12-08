@@ -545,7 +545,8 @@ kw = open(os.path.join(ROOT, 'cgos', 'src', 'keywait.c')).read()
 th = open(os.path.join(ROOT, 'cgos', 'src', 'theme.c')).read()
 mn = open(os.path.join(ROOT, 'cgos', 'src', 'main.c')).read()
 case('src: keywait.c: the idle steps read the battery, and the dead off is PowerOff(0)',
-     'batt_step();' in kw and 'batt_next()' in kw and 'cg_power_off_with(!off_quiet)' in kw and 'batt_after_on();' in kw)
+     'batt_step();' in kw and 'batt_next()' in kw and 'cg_power_off_with(os_power_off_message())' in kw
+     and 'power_off_quiet = own || off_quiet;' in kw and 'batt_after_on();' in kw)     # BOOT2: the message via os_power_off_message()
 case('src: theme.c: every frame and every rect sent puts the icon in',
      th.count('batt_frame();') >= 2 and th.index('batt_frame();') < th.index('if(!theme_cur) { __real_dupdate(); return; }'))
 case('src: main.c reads the level before the first screen', mn.index('batt_start();') < mn.index('home_run()'))

@@ -826,6 +826,81 @@ void boot_fade(int share, int prev, boot_row_fn next)
     }
 }
 
+/* ---- BOOT2: the power-off (boot.h) */
+static boot_row_fn off_screen;
+static int off_a;               /* the cross-fade: the mark's share, in 32nds */
+static bool off_full;           /* the first frame drawn into gint_vram goes out whole */
+static int off_prev;            /* the fade to black: its share at the last frame */
+
+void boot_off_start(boot_row_fn screen)
+{
+    int r[4];
+    off_screen = screen;
+    off_a = 0;
+    off_full = false;
+    off_prev = 0;
+    boot_reset();
+    boot_frame(T_STILL, r);     /* the first frame: the whole picture, at rest */
+}
+
+void boot_off_row(uint16_t *dst, int y)
+{
+    uint16_t const *m = gint_vram + y * W;
+    if(!off_screen) { memcpy(dst, m, W * sizeof *dst); return; }
+    off_screen(dst, y);
+    uint32_t a = (uint32_t)off_a;
+    if(a == 0) return;
+    for(int x = 0; x < W; x++) {
+        uint32_t c1 = dst[x], c2 = m[x];
+        if(c1 == c2) continue;
+        if(a >= 32) { dst[x] = (uint16_t)c2; continue; }
+        c1 = (c1 | c1 << 16) & 0x07e0f81fu;
+        c2 = (c2 | c2 << 16) & 0x07e0f81fu;
+        uint32_t c = (c1 + (((c2 - c1) * a) >> 5)) & 0x07e0f81fu;
+        dst[x] = (uint16_t)(c | c >> 16);
+    }
+}
+
+int boot_off_frame(int ms, int rect[4])
+{
+    if(ms < 0) ms = 0;
+    if(ms > BOFF_MS) ms = BOFF_MS;
+    rect[0] = rect[1] = 0; rect[2] = W - 1; rect[3] = H - 1;
+    if(ms < BOFF_FADE_MS && off_screen) {
+        off_a = (smooth(prog(ms, 0, BOFF_FADE_MS)) * 32 + 32768) >> 16;
+        return 2;
+    }
+    int u = ms - BOFF_FADE_MS, f;
+    if(u < 0) u = 0;
+    if(u < BOFF_TURN_MS) {
+        /* the boot from its still picture back to 0 */
+        int t = T_STILL - (int)((int64_t)T_STILL * u / BOFF_TURN_MS);
+        f = boot_frame(t, rect);
+    }
+    else {
+        int share = (u - BOFF_TURN_MS) * 256 / BOFF_BLACK_MS;
+        if(share > 256) share = 256;
+        if(off_prev == 0) {     /* the last of the turn first: the C edge-on */
+            int r[4];
+            boot_frame(0, r);
+        }
+        if(share <= off_prev && off_prev) { rect[2] = rect[3] = -1; f = 0; }
+        else {
+            if(share == 0) share = 1;
+            boot_fade(share, off_prev, NULL);
+            off_prev = share;
+            rect[0] = rect[1] = 0; rect[2] = W - 1; rect[3] = H - 1;
+            f = 1;
+        }
+    }
+    if(!off_full) {             /* the panel shows the cross-fade: send all of it */
+        off_full = true;
+        rect[0] = rect[1] = 0; rect[2] = W - 1; rect[3] = H - 1;
+        return 1;
+    }
+    return f;
+}
+
 /* ---- playing it (BOOT_NO_PLAY: the renderer alone, for the test harnesses) */
 #if defined(BOOT_NO_PLAY)
 #elif defined(M2_HOST)
@@ -835,6 +910,8 @@ void boot_fade(int share, int prev, boot_row_fn next)
    there for the screen after (as boot_play hands it on) */
 bool sim_boot_key_next(void);
 void sim_boot_shot(int t);
+bool sim_off_key_next(void);
+void sim_frame(char const *what, uint16_t const *fb);
 int boot_play(boot_row_fn next)
 {
     bool log = getenv("SIM_BOOTLOG") != NULL;
@@ -853,10 +930,45 @@ int boot_play(boot_row_fn next)
             boot_fade(share, prev, next);
             prev = share;
         }
+        sim_frame(prev ? "boot-fade" : "boot", gint_vram);     /* BOOT2: SIM_FRAMELOG */
         sim_boot_shot(t);
         if(prev >= 256) break;
     }
     if(log) fprintf(stderr, "BOOT played\n");
+    return -1;
+}
+
+/* BOOT2: the power-off here: a frame every 16 ms (sim time does not move, as
+   for the boot). cancel: a key written "!KEY" next in the script (one pressed
+   while it plays) ends it and stays there for the screen after; a key without
+   "!" comes after it (and after the off). Every frame goes to SIM_FRAMELOG. */
+int boot_off_play(boot_row_fn screen, bool cancel)
+{
+    bool log = getenv("SIM_BOOTLOG") != NULL;
+    static uint16_t panel[W * H];
+    int r[4];
+    boot_off_start(screen);
+    for(int t = 0; ; t += 16) {
+        if(t > BOFF_MS) t = BOFF_MS;
+        if(cancel && sim_off_key_next()) {
+            if(log) fprintf(stderr, "OFF cancelled at %d ms\n", t);
+            return -2;
+        }
+        int f = boot_off_frame(t, r);
+        if(f == 2) {
+            for(int y = 0; y < H; y++) boot_off_row(panel + y * W, y);
+            sim_frame("off-fade", panel);
+        }
+        else {
+            /* the panel: what was there, with the box that changed */
+            if(f == 1)
+                for(int y = r[1]; y <= r[3]; y++)
+                    memcpy(panel + y * W + r[0], gint_vram + y * W + r[0], (r[2] - r[0] + 1) * 2);
+            sim_frame(t >= BOFF_FADE_MS + BOFF_TURN_MS ? "off-black" : "off", panel);
+        }
+        if(t >= BOFF_MS) break;
+    }
+    if(log) fprintf(stderr, "OFF played\n");
     return -1;
 }
 #else
@@ -898,6 +1010,33 @@ int boot_play(boot_row_fn next)
         prev = share;
         __real_dupdate();
         if(prev >= 256) return -1;
+    }
+}
+
+/* BOOT2: the power-off. The mark at rest is drawn first (about 20 ms, the
+   screen still showing), then the clock starts. The cross-fade goes out row
+   by row (theme.c's strips, past the theme), the rest as the boot's frames. */
+void theme_send_rows(void (*row)(uint16_t *dst, int y));
+int boot_off_play(boot_row_fn screen, bool cancel)
+{
+    int r[4], last = -1;
+    boot_off_start(screen);
+    keys_update();                      /* what is held now (AC) is not a key */
+    uint32_t t0 = cg_ms();
+    while(1) {
+        if(cancel) {
+            keys_update();
+            int k = key_any_pressed();
+            if(k >= 0) return k == K_ON ? -2 : k;
+        }
+        int t = (int)(cg_ms() - t0);
+        if(t == last) { cg_idle(); continue; }
+        last = t;
+        if(t > BOFF_MS) t = BOFF_MS;
+        int f = boot_off_frame(t, r);
+        if(f == 2) theme_send_rows(boot_off_row);
+        else if(f == 1) show(r);
+        if(t >= BOFF_MS) return -1;      /* (both senders wait for their transfer) */
     }
 }
 #endif

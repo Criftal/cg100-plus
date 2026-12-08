@@ -24,4 +24,10 @@ bool cg_power_off(void);
    (the OS's off when the batteries are dead, BAT2) */
 bool cg_power_off_with(int message);
 
+/* BOOT2: called the moment PowerOff returns (ON), before the link or anything
+   else: on ON the OS's own wake (LCD init, 02.20 0x80073FB0 with 1) paints its
+   384 x 216 area white and lights the backlight before the add-in has control;
+   an add-in whose next picture is dark can put it up here at once. NULL: none. */
+extern void (*cg_power_wake)(void);
+
 #endif

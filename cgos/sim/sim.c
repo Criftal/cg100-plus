@@ -684,13 +684,105 @@ void os_batt_hold(int ms)
    run; here the panel goes dark as it does then (and as the old off did), the keys
    until ON are ignored, as on the OS; a script that ends here shows the dark screen */
 extern bool os_off_quiet(void) __attribute__((weak));
+extern bool os_power_off_message(void) __attribute__((weak));
+extern void (*os_hw_wake)(void) __attribute__((weak));
+
+/* BOOT2: what the panel shows, frame by frame, from the off to the boot.
+   SIM_FRAMELOG=1: a line per frame on stderr,
+     FRAME <n> <what> black <px> white <px> other <px>
+   (what: off-fade, off, off-black: boot.c's power-off; os-message, os-off,
+   os-wake, os-putdisp: the OS's PowerOff as modelled below; cg-wake: CG100+
+   the moment it returns; boot, boot-fade: the boot screen), and
+   SIM_FRAMEDIR=<dir>: each frame as <dir>/<n>-<what>.ppm (396 x 224). */
+void sim_frame(char const *what, uint16_t const *fb)
+{
+    static int n;
+    if(!getenv("SIM_FRAMELOG") && !getenv("SIM_FRAMEDIR")) return;
+    long black = 0, white = 0, other = 0;
+    for(int i = 0; i < DWIDTH * DHEIGHT; i++) {
+        if(fb[i] == 0x0000) black++;
+        else if(fb[i] == 0xffff) white++;
+        else other++;
+    }
+    if(getenv("SIM_FRAMELOG"))
+        fprintf(stderr, "FRAME %d %s black %ld white %ld other %ld\n", n, what, black, white, other);
+    char const *dir = getenv("SIM_FRAMEDIR");
+    if(dir) {
+        char path[512];
+        snprintf(path, sizeof path, "%s/%03d-%s.ppm", dir, n, what);
+        FILE *f = fopen(path, "wb");
+        if(f) {
+            fprintf(f, "P6\n%d %d\n255\n", DWIDTH, DHEIGHT);
+            for(int i = 0; i < DWIDTH * DHEIGHT; i++) {
+                uint16_t c = fb[i];
+                fputc((c >> 11) << 3, f); fputc(((c >> 5) & 63) << 2, f); fputc((c & 31) << 3, f);
+            }
+            fclose(f);
+        }
+    }
+    n++;
+}
+/* ... the screen as the panel shows it (the theme's colours) */
+void sim_frame_shown(char const *what)
+{
+    static uint16_t shown[DWIDTH * DHEIGHT];
+    if(!getenv("SIM_FRAMELOG") && !getenv("SIM_FRAMEDIR")) return;
+    if(theme_cur) {
+        theme_frame();
+        for(int y = 0; y < DHEIGHT; y++) theme_row(shown + DWIDTH * y, gint_vram + DWIDTH * y, 0, DWIDTH, y);
+        sim_frame(what, shown);
+    }
+    else sim_frame(what, gint_vram);
+}
+/* BOOT2: a key written "!KEY" next in the script: pressed while the power-off plays */
+bool sim_off_key_next(void)
+{
+    for(int i = ki; i < nkeys; i++) {
+        if(!strncmp(keys[i], "wait=", 5)) continue;
+        return keys[i][0] == '!';
+    }
+    return false;
+}
+
+/* Off (keywait.c's os_power_off has saved and kept the picture). PWR1: on the
+   calculator this is the OS's PowerOff (lib/power.c), which the simulator cannot
+   run; here the panel goes dark as it does then (and as the old off did), the keys
+   until ON are ignored, as on the OS; a script that ends here shows the dark screen.
+   BOOT2: the frames the OS's PowerOff puts on the panel, as read from its code
+   (OS 02.20; REPORT-boot2.md), go to SIM_FRAMELOG:
+   - r4 = 1 only: its off message (0x8030753E): its screen cleared to white
+     (Bdisp_AllClr_VRAM) and a picture, put on the panel, for about a second;
+   - the panel off (duty 0, Display OFF, Sleep In) until ON;
+   - on ON (0x80307420): LCD init with 1 (0x80073FB0): the whole panel black,
+     then 6..389 x 0..215 white (0x8007BA80(-1, 3)), the frame, Display ON;
+     the backlight at its level;
+   - r4 = 0 only: Bdisp_PutDisp_DD (0x8007B4DE) at the end: its screen, which
+     lib/power.c filled from gint_vram's middle 384 x 216.
+   Then it returns: os_hw_wake (lib's cg_power_wake). */
 void os_hw_off(void)
 {
+    static uint16_t pic[DWIDTH * DHEIGHT], osv[384 * 216];
+    for(int y = 0; y < 216; y++)        /* lib/power.c: the OS's screen from ours */
+        memcpy(osv + 384 * y, gint_vram + DWIDTH * (y + (DHEIGHT - 216) / 2) + (DWIDTH - 384) / 2, 384 * 2);
+    bool quiet = os_off_quiet && os_off_quiet();     /* BAT2: dead batteries (PowerOff(0)) */
+    bool message = os_power_off_message ? os_power_off_message() : !quiet;
+    if(getenv("SIM_FRAMELOG")) {
+        long lit = 0;
+        for(int i = 0; i < 384 * 216; i++) lit += osv[i] != 0;
+        fprintf(stderr, "OS PowerOff(%d): its screen %ld of %d pixels not black\n", message, lit, 384 * 216);
+    }
+    if(message) {
+        for(int i = 0; i < DWIDTH * DHEIGHT; i++) pic[i] = 0;
+        for(int y = 0; y < 216; y++) for(int x = 6; x < 390; x++) pic[y * DWIDTH + x] = 0xffff;
+        sim_frame("os-message", pic);
+    }
     cg_clock_os();          /* CLK1: as lib/power.c, before the OS's power-off */
     if(clocklog_on()) fprintf(stderr, "POWER OFF at %u\n", sim_now);
+    static uint16_t ours[DWIDTH * DHEIGHT];     /* (the OS never touches gint's VRAM) */
+    memcpy(ours, gint_vram, sizeof ours);
     dclear(0x0000);
     dupdate();
-    bool quiet = os_off_quiet && os_off_quiet();     /* BAT2: dead batteries (PowerOff(0)) */
+    sim_frame("os-off", gint_vram);
     if(textlog) fprintf(stderr, "POWER OFF%s\n", quiet ? " (batteries)" : "");
     if(pauselog) fprintf(stderr, "POWER OFF%s at %u\n", quiet ? " (batteries)" : "", sim_now);
     while(1) {
@@ -698,6 +790,15 @@ void os_hw_off(void)
         if(k == SIM_PAUSE) { sim_now += pause_tok; continue; }      /* time passes while off */
         if(k == K_ON) break;
     }
+    memcpy(gint_vram, ours, sizeof ours);
+    for(int i = 0; i < DWIDTH * DHEIGHT; i++) pic[i] = 0;
+    for(int y = 0; y < 216; y++) for(int x = 6; x < 390; x++) pic[y * DWIDTH + x] = 0xffff;
+    sim_frame("os-wake", pic);
+    if(!message) {
+        for(int y = 0; y < 216; y++) memcpy(pic + y * DWIDTH + 6, osv + 384 * y, 384 * 2);
+        sim_frame("os-putdisp", pic);
+    }
+    if(&os_hw_wake && os_hw_wake) os_hw_wake();
     if(textlog) fprintf(stderr, "POWER ON\n");
     if(pauselog) fprintf(stderr, "POWER ON at %u\n", sim_now);
 }

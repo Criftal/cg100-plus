@@ -356,8 +356,9 @@ else:
 kw = open(os.path.join(ROOT, 'cgos', 'src', 'keywait.c')).read()
 m = re.search(r'void os_hw_off\(void\)\n\{(.*?)\n\}\n', kw, re.S)
 body = m.group(1) if m else ''
-# BAT2: cg_power_off_with(!off_quiet): PowerOff(1), or PowerOff(0) for dead batteries (bat2test)
-po_call = 'cg_power_off_with(!off_quiet)'
+# BAT2: PowerOff(1), or PowerOff(0) for dead batteries (bat2test); BOOT2: or after CG100+'s own
+# off picture (os_power_off_message(), boot2test)
+po_call = 'cg_power_off_with(os_power_off_message())'
 case('src: os_hw_off tries the OS\'s power-off first', po_call in body and
      body.index(po_call) < body.index('backlight_off()'), body[:200])
 case('src: after it, CG100+\'s backlight level as at start (main.c)',

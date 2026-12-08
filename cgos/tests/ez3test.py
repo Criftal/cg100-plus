@@ -106,13 +106,17 @@ def resum(c):
     s = 0x5a
     for b in c[:92]: s = (s * 31 + b) & 0xffffffff
     c[92:96] = struct.pack('<I', s)
-old = bytearray(cfg); old[5] = count - 1; old[8 + 4 + count - 1] = 0; resum(old)
+# BOOT2: Boot Screen comes after it now: Lowercase Letters' place from settings.h's list
+_enum = re.sub(r'/\*.*?\*/', '', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'settings.h')).read(), flags=re.S)
+_enum = _enum[_enum.index('SI_ANGLE'):_enum.index('SI_COUNT')]
+LOWER = re.findall(r'\bSI_\w+', _enum).index('SI_LOWER')
+old = bytearray(cfg); old[5] = LOWER; old[8 + 4 + LOWER] = 0; resum(old)
 open(os.path.join(d, 'CG100P.CFG'), 'wb').write(old)
 rc, out, err = sim(alpha('A') + ' AC SIN 9 0 RPAR EXE', SIM_STORE=d)
 check('lower-oldfile', rc == 0 and any(t.startswith('0.89399666') for _, _, t in lines(err, 'MATH'))
       and any(t == 'a' for _, _, t in lines(sim(alpha('A'), SIM_STORE=d)[2], 'SHOWN')),
-      'a CG100P.CFG from before the setting: its Radian is kept, the letters are small (count %d -> %d)' % (count - 1, count))
-off = bytearray(cfg); off[8 + 4 + count - 1] = 0; resum(off)
+      'a CG100P.CFG from before the setting: its Radian is kept, the letters are small (count %d -> %d)' % (LOWER, count))
+off = bytearray(cfg); off[8 + 4 + LOWER] = 0; resum(off)
 open(os.path.join(d, 'CG100P.CFG'), 'wb').write(off)
 rc, out, err = sim(alpha('A'), SIM_STORE=d)
 check('lower-savedoff', rc == 0 and not lines(err, 'SHOWN'), 'a file saved with it Off: capitals')

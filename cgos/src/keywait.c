@@ -19,6 +19,7 @@
 #include "boot.h"
 #include "theme.h"
 #include "batt.h"
+#include "settings.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -48,6 +49,7 @@ static bool shift_on;
 static int boot_key = -1;
 
 void os_hw_off(void);           /* below; the simulator has its own (sim.c) */
+void (*os_hw_wake)(void);       /* BOOT2: run the moment the OS's off returns (lib: cg_power_wake) */
 void os_hw_dim(bool dim);       /* BAT1: likewise */
 
 /* BAT1: what happens while nobody presses a key, as on the OS:
@@ -87,16 +89,90 @@ static void activity(void)
 static bool off_quiet;
 bool os_off_quiet(void) { return off_quiet; }
 
-void os_power_off(void)
+static uint16_t const *boot_next;
+static void boot_next_row(uint16_t *dst, int y);
+
+/* BOOT2: with CG100+'s extras the off is CG100+'s own picture, then the OS's
+   real off without its message, and the panel is black from ON to the boot:
+   - boot_off_play (boot.c): the screen fades into the mark, the boot plays
+     backwards, black. SHIFT AC: keys do not stop it (off means off). Auto
+     Power Off: any key stops it, the screen comes back and the key does
+     what it does, as if the OS's Auto Power Off had not come yet;
+   - then the save, as before (it took a moment before the off began);
+   - the OS's off message (PowerOff(1)) clears the OS's screen to white and
+     shows its picture for about a second: that is "the vanilla off". After
+     the animation the off is PowerOff(0), the same off without the message
+     (BAT2's off for dead batteries);
+   - gint_vram black, so the OS's screen that lib/power.c fills from it is
+     black (PowerOff(0) puts it on the panel as it wakes);
+   - os_wake_black: the moment PowerOff returns, the panel black (lib's
+     cg_power_wake). On ON the OS's own wake paints its area white and
+     lights the backlight before it returns (02.20 0x80073FB0(1): the panel
+     black, then 6..389 x 0..215 white, then Display ON, 20 waits; it is the
+     OS's code, the colour a constant): that is the white flash. Until boot2,
+     after it came CG100+'s off-screen copy (mostly white) and the first boot
+     frame's 1.5M instructions; now black comes first.
+   With Boot Screen off (System > Power Properties) the off is the OS's, as
+   before boot2 (PowerOff(1) over a copy of the screen), and os_wake_screen
+   puts the screen back the moment PowerOff returns. With the extras off
+   (Casio's own screens) the off is exactly as before boot2. */
+static void os_wake_black(void)
+{
+#ifdef M2_HOST
+    void sim_frame(char const *what, uint16_t const *fb);
+    sim_frame("cg-wake", gint_vram);
+#else
+    void __real_dupdate(void);
+    __real_dupdate();           /* (gint_vram is black: past the theme, black is black) */
+#endif
+}
+
+static bool power_off_quiet;    /* PowerOff without its message (BAT2, BOOT2) */
+bool os_power_off_message(void) { return !power_off_quiet; }
+
+/* BOOT2 (Sayer's inbox note, 8 Dec 21:01): System > Power Properties > Boot
+   Screen. Off: no boot after ON and no power-off picture (the OS's own off,
+   PowerOff(1) over the screen, as before boot2), and still no white at ON:
+   os_wake_screen puts the screen back the moment the OS returns. */
+bool os_boot_screen(void) { return os_extras && set_v[SI_BOOTSCREEN] == 1; }
+
+static void os_wake_screen(void)
+{
+#ifdef M2_HOST
+    void sim_frame_shown(char const *what);
+    sim_frame_shown("cg-wake");
+#else
+    dupdate();                  /* (gint_vram still holds it: the theme's dupdate) */
+#endif
+}
+
+static void power_off(bool autooff)
 {
     shift_on = false;
-    vars_resume = os_cur_app;
-    vars_idle();                /* the open app's state, then the file if it changed */
-    since = false;
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
     uint16_t *keep = malloc(n);
     if(keep) memcpy(keep, gint_vram, n);
+    bool boot = os_boot_screen(), own = boot && !off_quiet;
+    if(own) {
+        boot_next = keep;
+        int k = boot_off_play(keep ? boot_next_row : NULL, autooff);
+        if(k != -1) {           /* Auto Power Off, stopped by a key */
+            if(keep) { memcpy(gint_vram, keep, n); free(keep); }
+            dupdate();
+            if(k >= 0) boot_key = k;
+            activity();         /* (the idle time starts again; the backlight back) */
+            return;
+        }
+    }
+    vars_resume = os_cur_app;
+    vars_idle();                /* the open app's state, then the file if it changed */
+    since = false;
+    if(boot) memset(gint_vram, 0, n);
+    power_off_quiet = own || off_quiet;
+    os_hw_wake = boot ? os_wake_black : os_extras ? os_wake_screen : NULL;
     os_hw_off();                /* PWR1: off until ON (the screen while off is its business) */
+    os_hw_wake = NULL;
+    power_off_quiet = false;
     batt_after_on();            /* BAT2: the level again at the next key wait */
     if(keep) memcpy(gint_vram, keep, n);
     os_boot(keep);              /* BOOT1: the boot screen, into this screen */
@@ -108,10 +184,12 @@ void os_power_off(void)
     key_at = cg_ms();
 }
 
+void os_power_off(void) { power_off(false); }
+
 void os_power_off_dead(void)
 {
     off_quiet = true;
-    os_power_off();
+    power_off(false);
     off_quiet = false;
 }
 
@@ -122,7 +200,6 @@ void os_power_off_dead(void)
    during it ends it and is handed on: the next key wait returns it first.
    With CG100+'s extras off (Casio's own screens only) there is none: Casio's
    OS has no boot screen. */
-static uint16_t const *boot_next;
 static void boot_next_row(uint16_t *dst, int y)
 {
     uint16_t const *src = boot_next + (size_t)y * DWIDTH;
@@ -132,7 +209,7 @@ static void boot_next_row(uint16_t *dst, int y)
 
 void os_boot(uint16_t const *keep)
 {
-    if(!os_extras) return;
+    if(!os_boot_screen()) return;       /* BOOT2: nor with Boot Screen off */
     boot_next = keep;
     int k = boot_play(keep ? boot_next_row : NULL);
     if(k >= 0) boot_key = k;
@@ -171,7 +248,7 @@ void os_idle_step(void)
     batt_step();                /* BAT2: (it may turn the calculator off: dead batteries) */
     if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; vars_idle(); }
     int idle = (int)(cg_ms() - key_at), dim = os_dim_ms(), off = os_off_ms();
-    if(idle >= off) { os_power_off(); return; }
+    if(idle >= off) { power_off(true); return; }
     if(!dimmed && dim > 0 && dim < off && idle >= dim) { dimmed = true; os_hw_dim(true); }
 }
 
@@ -233,7 +310,10 @@ void os_hw_dim(bool dim)
    lib's keys are as the old loop below left them (ON's press already seen). */
 void os_hw_off(void)
 {
-    if(cg_power_off_with(!off_quiet)) {
+    cg_power_wake = os_hw_wake;
+    bool ok = cg_power_off_with(os_power_off_message());
+    cg_power_wake = NULL;
+    if(ok) {
         keys_update();
         if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
         return;
@@ -253,6 +333,7 @@ void os_hw_off(void)
         if(key_pressed(K_ON)) break;
     }
     cg_tick_ms(OS_TICK_MS);
+    if(os_hw_wake) os_hw_wake();
     backlight_on();
 }
 #endif

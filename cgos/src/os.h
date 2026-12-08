@@ -78,6 +78,9 @@ int os_resume_app(void);
 /* BOOT1: the boot screen, fading into keep (NULL: from black); a key pressed
    during it is the next key the app gets (keywait.c) */
 void os_boot(uint16_t const *keep);
+/* BOOT2: CG100+'s boot and power-off pictures are on (the extras and System >
+   Power Properties > Boot Screen) */
+bool os_boot_screen(void);
 void home_select(int app);
 
 /* A new screen: black panel, white frame. Every screen starts with it. */

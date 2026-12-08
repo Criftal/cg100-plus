@@ -572,6 +572,30 @@ void __wrap_dupdate(void)
     }
 }
 
+/* BOOT2: a whole frame made row by row (row(dst, y)), to the display as it
+   is, past the palette (boot.c's power-off cross-fade: the screen as shown and
+   the mark mixed) */
+__attribute__((optimize("O2")))
+void theme_send_rows(void (*row)(uint16_t *dst, int y))
+{
+    if(get_strips()) {
+        for(int y = 0, k = 0; y < DHEIGHT; y += STRIP, k ^= 1) {
+            uint16_t *s = strip[k];
+            for(int r = 0; r < STRIP; r++) row(s + DWIDTH * r, y + r);
+            r61524_display(s - DWIDTH * y, y, STRIP, R61524_DMA);
+        }
+        dma_transfer_wait(0);
+        return;
+    }
+    dma_transfer_wait(0);
+    r61524_start_frame(0, DWIDTH - 1, 0, DHEIGHT - 1);
+    volatile uint16_t *lcd = (void *)0xb4000000;
+    for(int y = 0; y < DHEIGHT; y++) {
+        row(rowbuf, y);
+        for(int x = 0; x < DWIDTH; x++) *lcd = rowbuf[x];
+    }
+}
+
 __attribute__((optimize("O2")))
 void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
 {
