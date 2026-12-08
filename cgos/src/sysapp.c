@@ -8,6 +8,9 @@
 #include "sys_assets.h"
 #include "theme.h"
 #include "settings.h"
+#include "batt.h"
+
+#define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
 
 extern bopti_image_t img_sys_status;
 void calc_save_settings(void);
@@ -31,7 +34,10 @@ static void icon(int k, int y, bool hl)
             if(hl) {
                 int R = (v >> 11) << 3, G = ((v >> 5) & 63) << 2, B = (v & 31) << 3;
                 int gr = R - G < 24 && G - R < 24 && G - B < 24 && B - G < 24;
-                if(gr) v = 0xffff - v;                           /* black and greys invert */
+                /* black and greys invert; BAT2: but the battery's black charge (measured:
+                   bat2_ref/sysmenu_battery.png) */
+                if(k == 6 && v == 0 && r >= 10 && r <= 17 && c >= 15 && c <= 21) ;
+                else if(gr) v = 0xffff - v;
                 else if((R > G ? R : G) < 140) v = 0xffff;       /* navy goes white */
             }
             px(c, y + r, v);
@@ -287,6 +293,86 @@ static os_next_t power_page(void)
     }
 }
 
+/* BAT2: System Manager > Battery Settings, as OS 02.20's (tests/bat2_ref/, its
+   code at 0x8039E150): one row, the battery type, selected, with a chevron.
+   OK opens Casio's list popup (the current type checked, the bar on the first
+   row); the pick, even the same type, is asked again in the OS's Warning
+   (strings 0x7FA, 0x7FB: "Battery capacity detection / depends on battery
+   type. OK?", OK or Cancel); OK sets it as the OS's setter does (batt.c). The
+   type is the OS's own: the same in and out of CG100+, and the thresholds of
+   the battery icon follow it. */
+static char const *const batt_names[2] = { "Alkaline batteries", "Ni-MH" };
+
+static void draw_battery(void)
+{
+    title("Battery Settings");
+    int y = 48;
+    drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+    theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+    os_text(FR_X + 18, FR_Y + y, OSF_MATH, OS_WHITE, batt_names[os_batt_type() == 2]);
+    chevron(y, OS_WHITE);
+}
+
+/* the warning sign (gt_graph.c's, the same picture) */
+static int8_t const warn_sign[19][3] = {
+    {3,-1,-1}, {5,2,-1}, {7,4,-1}, {7,6,-1}, {8,6,0}, {8,7,1}, {9,7,1}, {9,8,1}, {9,8,1}, {9,8,1},
+    {9,8,0}, {9,8,-1}, {9,7,0}, {8,7,1}, {8,6,0}, {7,6,-1}, {7,4,-1}, {5,2,-1}, {3,-1,-1},
+};
+
+/* the OS's question: true for OK */
+static bool battery_ask(void)
+{
+    static char const *const labels[2] = { "OK", "Cancel" };
+    int sel = 0;
+    bool first = true;
+    key_wait_release();
+    while(1) {
+        popup_under(draw_battery, &first);
+        popup_frame(35, BATT_ASK_H);
+        for(int r = 0; r < 19; r++)
+            for(int k = -9; k <= 9; k++) {
+                int d = k < 0 ? -k : k;
+                if(d > warn_sign[r][0]) continue;
+                gint_vram[DWIDTH * (OS_Y + 43 + r) + OS_X + 141 + k] =
+                    d > warn_sign[r][1] || d <= warn_sign[r][2] ? OS_BLACK : 0xffe0;
+            }
+        os_text(OS_X + 157, OS_Y + 45, OSF_MENU, OS_BLACK, "Warning");
+        for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + 71) + OS_X + x] = OS_BLACK;
+        os_text(OS_X + 43, OS_Y + 76, OSF_MENU, OS_BLACK, "Battery capacity detection");
+        os_text(OS_X + 43, OS_Y + 94, OSF_MENU, OS_BLACK, "depends on battery type. OK?");
+        if(sel != 0) popup_row(138 - 25, false, true, false);     /* the rule over OK (measured) */
+        for(int i = 0; i < 2; i++) {
+            int y = 138 + 25 * i;
+            popup_row(y, i == sel, false, false);
+            popup_badge(40, y - 2, i, i == sel);
+            os_text(OS_X + 67, OS_Y + y, OSF_MENU, i == sel ? OS_WHITE : OS_BLACK, labels[i]);
+        }
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP || k == K_DOWN) sel ^= 1;
+        if(k == K_1 || k == K_2) { sel = k == K_2; break; }
+        if(k == K_OK || k == K_EXE) break;
+        if(k == K_BACK || k == K_AC || k == K_LEFT) { sel = 1; break; }
+    }
+    key_wait_release();
+    return sel == 0;
+}
+
+static os_next_t battery_page(void)
+{
+    while(1) {
+        draw_battery();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
+        if(k == K_OK || k == K_EXE || k == K_RIGHT) {
+            int p = popup_choose("Battery Settings:", batt_names, 2, os_batt_type() == 2, draw_battery);
+            if(p >= 0 && battery_ask()) os_batt_set_type(p + 1);
+        }
+    }
+}
+
 os_next_t sys_run(void)
 {
     key_wait_release();
@@ -304,5 +390,7 @@ os_next_t sys_run(void)
             if(display_page() == GO_HOME) return GO_HOME;
         if((k == K_OK || k == K_EXE || k == K_RIGHT) && sel == 5)
             if(power_page() == GO_HOME) return GO_HOME;
+        if((k == K_OK || k == K_EXE || k == K_RIGHT) && sel == 6)
+            if(battery_page() == GO_HOME) return GO_HOME;
     }
 }

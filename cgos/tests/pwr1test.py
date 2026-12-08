@@ -356,15 +356,17 @@ else:
 kw = open(os.path.join(ROOT, 'cgos', 'src', 'keywait.c')).read()
 m = re.search(r'void os_hw_off\(void\)\n\{(.*?)\n\}\n', kw, re.S)
 body = m.group(1) if m else ''
-case('src: os_hw_off tries the OS\'s power-off first', 'cg_power_off()' in body and
-     body.index('cg_power_off()') < body.index('backlight_off()'), body[:200])
+# BAT2: cg_power_off_with(!off_quiet): PowerOff(1), or PowerOff(0) for dead batteries (bat2test)
+po_call = 'cg_power_off_with(!off_quiet)'
+case('src: os_hw_off tries the OS\'s power-off first', po_call in body and
+     body.index(po_call) < body.index('backlight_off()'), body[:200])
 case('src: after it, CG100+\'s backlight level as at start (main.c)',
      'backlight_init() && os_backlight > 0) backlight_set(os_backlight)' in body)
 case('src: the old dark loop stays as the fallback (other OS, rig replay)', 'key_pressed(K_ON)' in body)
 pw = open(os.path.join(ROOT, 'lib', 'power.c')).read()
 case('src: the call is one world switch with the link closed around it and the TLB repaired after',
-     re.search(r'cg_remote_stop\(\);\s*gint_world_switch\(GINT_CALL\(\(void \*\)a, 1\)\);\s*gtlb_repair\(\);', pw)
-     is not None)
+     re.search(r'cg_remote_stop\(\);\s*gint_world_switch\(GINT_CALL\(\(void \*\)a, message \? 1 : 0\)\);\s*gtlb_repair\(\);', pw)
+     is not None and 'return cg_power_off_with(1);' in pw)
 def code_only(path):
     s = open(path, errors='replace').read()
     return re.sub(r'/\*.*?\*/|//[^\n]*', '', s, flags=re.S)

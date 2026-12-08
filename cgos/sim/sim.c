@@ -247,8 +247,9 @@ static long pz_wakes, pz_frames, pz_rects, pz_rectpx;
 static long long pz_ins0;
 static bool pauselog;
 #define SIM_PAUSE (-100)
-void dupdate(void) { cost_frames++; pz_frames++; if(theme_cur) theme_frame(); /* THEME1: as the calculator's (theme.c) */ }
-void cg_update_rect(int x0, int y0, int x1, int y1) { pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); }
+extern bool batt_frame(void) __attribute__((weak));
+void dupdate(void) { if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) theme_frame(); /* THEME1: as the calculator's (theme.c) */ }
+void cg_update_rect(int x0, int y0, int x1, int y1) { if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); }
 void cg_tick_ms(int ms) { (void)ms; }
 void cg_idle(void) {}
 static int sim_dim = -1, sim_off = -1;      /* set in System > Power Properties */
@@ -606,16 +607,60 @@ int key_wait(void)
         return os_key_filter ? os_key_filter(k) : k;
     }
 }
+/* BAT2: the battery (batt.c). SIM_BATT=3 (or 2, 1, 17, 18): the OS's state at
+   every reading; SIM_BATT=3,2,17: one per reading (at start, then every 10 s in
+   the key waits, after ON), the last one kept. Unset: no battery (no readings,
+   the pictures' full icon, as before). SIM_BATT_TYPE: System > Battery Settings'
+   byte (0 not set, 1 Alkaline, 2 Ni-MH); SIM_BATT_EXT=1: on external power. */
+static char const *batt_next_val;
+bool os_batt_known(void) { return getenv("SIM_BATT") && *getenv("SIM_BATT"); }
+int os_batt_read(void)
+{
+    static int last;
+    if(!batt_next_val) batt_next_val = getenv("SIM_BATT");
+    if(batt_next_val && *batt_next_val) {
+        last = atoi(batt_next_val);
+        char const *c = strchr(batt_next_val, ',');
+        if(c) batt_next_val = c + 1;
+        else batt_next_val = "";
+    }
+    if(pauselog) fprintf(stderr, "BATT %d at %u\n", last, sim_now);
+    return last;
+}
+static int sim_batt_type = -2;
+int os_batt_type(void)
+{
+    if(sim_batt_type == -2) sim_batt_type = getenv("SIM_BATT_TYPE") ? atoi(getenv("SIM_BATT_TYPE")) : 0;
+    return sim_batt_type;
+}
+bool os_batt_set_type(int t)
+{
+    sim_batt_type = t == 1 || t == 2 ? t : 0;
+    if(textlog) fprintf(stderr, "BATTERY TYPE %d\n", sim_batt_type);
+    return true;
+}
+bool os_batt_external(void) { return getenv("SIM_BATT_EXT") && atoi(getenv("SIM_BATT_EXT")) == 1; }
+/* the warning's 3 s: the clock moves, no key is taken */
+void os_batt_hold(int ms)
+{
+    if(textlog) fprintf(stderr, "HOLD %d\n", ms);
+    if(pauselog) fprintf(stderr, "HOLD %d at %u\n", ms, sim_now);
+    if(getenv("SIM_HOLDSHOT")) { dump(); exit(0); }     /* the picture held (the warning) */
+    sim_now += ms;
+}
+
 /* Off (keywait.c's os_power_off has saved and kept the picture). PWR1: on the
    calculator this is the OS's PowerOff (lib/power.c), which the simulator cannot
    run; here the panel goes dark as it does then (and as the old off did), the keys
    until ON are ignored, as on the OS; a script that ends here shows the dark screen */
+extern bool os_off_quiet(void) __attribute__((weak));
 void os_hw_off(void)
 {
     dclear(0x0000);
     dupdate();
-    if(textlog) fprintf(stderr, "POWER OFF\n");
-    if(pauselog) fprintf(stderr, "POWER OFF at %u\n", sim_now);
+    bool quiet = os_off_quiet && os_off_quiet();     /* BAT2: dead batteries (PowerOff(0)) */
+    if(textlog) fprintf(stderr, "POWER OFF%s\n", quiet ? " (batteries)" : "");
+    if(pauselog) fprintf(stderr, "POWER OFF%s at %u\n", quiet ? " (batteries)" : "", sim_now);
     while(1) {
         int k = sim_key();
         if(k == SIM_PAUSE) { sim_now += pause_tok; continue; }      /* time passes while off */
@@ -878,6 +923,7 @@ int main(int argc, char **argv)
     keys = argv + 1; nkeys = argc - 1;
     sim_argc = argc; sim_argv = argv;
 
+    { extern void batt_start(void) __attribute__((weak)); if(batt_start) batt_start(); }   /* BAT2: as main.c */
     char const *want = getenv("SIM_APP") ? getenv("SIM_APP") : "calc";
     int app = -1;
     extern int home_run(void) __attribute__((weak));    /* (the harnesses build without home.c) */

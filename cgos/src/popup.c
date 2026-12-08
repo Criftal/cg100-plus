@@ -590,6 +590,9 @@ int popup_choose(char const *title, char const *const *items, int n, int checked
         popup_under(behind, &first);
         popup_frame(CH_Y, CH_ITEM0 + 6 + PITCH * n);
         os_text(OS_X + 43, OS_Y + CH_Y + CH_TITLE, OSF_MENU, OS_BLACK, title);
+        /* BAT2: the rule under the title, when the bar is not on the first row
+           (measured: bat2_ref/bat_popup_row2.png; as popup_list's) */
+        if(sel != 0) popup_row(CH_Y + CH_ITEM0 - PITCH, false, true, false);
         for(int k = 0; k < n; k++) {
             int y = CH_Y + CH_ITEM0 + PITCH * k;
             popup_row(y, k == sel, k < n - 1, k == checked);

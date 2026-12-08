@@ -60,6 +60,13 @@ int gint_cg100_get_CASIOWIN_API(void);
 
 bool cg_power_off(void)
 {
+    return cg_power_off_with(1);
+}
+
+/* BAT2: r4 = 0 is the OS's own dead-battery off (its key loop, 0x8029CC1C):
+   the same off without the off message */
+bool cg_power_off_with(int message)
+{
     if(cg_files_sandbox) return false;   /* the rig must still be able to press ON */
     uint32_t a = cg_power_off_addr(cg_os_version(), gint_cg100_get_CASIOWIN_API(),
         (uint8_t const *)0x80000000);
@@ -74,7 +81,7 @@ bool cg_power_off(void)
 
     bool usb = usb_is_open();
     if(usb) cg_remote_stop();
-    gint_world_switch(GINT_CALL((void *)a, 1));
+    gint_world_switch(GINT_CALL((void *)a, message ? 1 : 0));
     gtlb_repair();
     if(usb) cg_remote_start();
     return true;

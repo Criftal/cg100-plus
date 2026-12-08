@@ -18,6 +18,7 @@
 #include "math2d.h"
 #include "boot.h"
 #include "theme.h"
+#include "batt.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -82,6 +83,10 @@ static void activity(void)
     if(dimmed) { dimmed = false; os_hw_dim(false); }
 }
 
+/* BAT2: the off for dead batteries (batt.c): the OS's own, without its off message */
+static bool off_quiet;
+bool os_off_quiet(void) { return off_quiet; }
+
 void os_power_off(void)
 {
     shift_on = false;
@@ -92,6 +97,7 @@ void os_power_off(void)
     uint16_t *keep = malloc(n);
     if(keep) memcpy(keep, gint_vram, n);
     os_hw_off();                /* PWR1: off until ON (the screen while off is its business) */
+    batt_after_on();            /* BAT2: the level again at the next key wait */
     if(keep) memcpy(gint_vram, keep, n);
     os_boot(keep);              /* BOOT1: the boot screen, into this screen */
     if(keep) { memcpy(gint_vram, keep, n); free(keep); }
@@ -100,6 +106,13 @@ void os_power_off(void)
     key_wait_release();         /* ON is held now: it must not count as a key */
     dimmed = false;             /* os_hw_off put the backlight back */
     key_at = cg_ms();
+}
+
+void os_power_off_dead(void)
+{
+    off_quiet = true;
+    os_power_off();
+    off_quiet = false;
 }
 
 /* BOOT1: the boot screen (boot.c), when the calculator is switched on: after
@@ -147,11 +160,14 @@ int os_idle_next(void)
         int s = IDLE_MS - (int)(now - last);
         if(s < left) left = s;
     }
+    int b = batt_next();        /* BAT2: the battery's next reading */
+    if(b >= 0 && b < left) left = b;
     return left > 0 ? left : 0;
 }
 
 void os_idle_step(void)
 {
+    batt_step();                /* BAT2: (it may turn the calculator off: dead batteries) */
     if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; vars_idle(); }
     int idle = (int)(cg_ms() - key_at), dim = os_dim_ms(), off = os_off_ms();
     if(idle >= off) { os_power_off(); return; }
@@ -216,7 +232,7 @@ void os_hw_dim(bool dim)
    lib's keys are as the old loop below left them (ON's press already seen). */
 void os_hw_off(void)
 {
-    if(cg_power_off()) {
+    if(cg_power_off_with(!off_quiet)) {
         keys_update();
         if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
         return;

@@ -20,5 +20,8 @@ uint32_t cg_power_off_addr(char const *version, int api, uint8_t const *rom);
    Returns false at once, having done nothing, on any OS not listed above or
    while the rig replays keys (cg_files_sandbox): the caller keeps its own off. */
 bool cg_power_off(void);
+/* BAT2: the same with PowerOff's r4: 1 as above, 0 without the off message
+   (the OS's off when the batteries are dead, BAT2) */
+bool cg_power_off_with(int message);
 
 #endif

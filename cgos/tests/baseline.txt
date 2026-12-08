@@ -78,3 +78,4 @@ examtest 36 36
 femboytest 152 152
 pwr1test 88 88
 boot1test 56 56
+bat2test 155 155

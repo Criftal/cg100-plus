@@ -7,6 +7,7 @@
 #include "backlight.h"
 #include "theme.h"
 #include "settings.h"
+#include "batt.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -25,6 +26,7 @@ int main(void)
     assets_unpack();          /* big images, LZ-packed in packed_assets.c */
     rawpack_init();           /* popup panels and System icons (rawpack.c) */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
+    batt_start();             /* BAT2: the battery level, before the first screen (batt.c) */
     vars_save_if_dirty();       /* shared variables: loaded here at start */
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
     if(cg_power_on_start()) os_boot(NULL);  /* BOOT1: the loader started CG100+ at power-on ("Start in CG100+") */

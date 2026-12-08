@@ -1,6 +1,7 @@
 /* THEME1: the palette layer (theme.h). */
 #include "os.h"
 #include "theme.h"
+#include "batt.h"
 #include "math2d.h"
 #include "osfont.h"
 
@@ -547,6 +548,7 @@ static bool get_strips(void)
 __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
+    batt_frame();               /* BAT2: the battery icon of the level last read */
     if(!theme_cur) { __real_dupdate(); return; }
     theme_frame();
     if(get_strips()) {
@@ -573,6 +575,7 @@ void __wrap_dupdate(void)
 __attribute__((optimize("O2")))
 void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
 {
+    batt_frame();               /* BAT2: as dupdate (a status bar sent on its own) */
     if(!theme_cur) { __real_cg_update_rect(x0, y0, x1, y1); return; }
     if(x0 < 0) x0 = 0;
     if(y0 < 0) y0 = 0;
