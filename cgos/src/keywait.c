@@ -16,6 +16,8 @@
 #include "vars.h"
 #include "apps.h"
 #include "math2d.h"
+#include "boot.h"
+#include "theme.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -41,6 +43,8 @@
    the state it was saved with. */
 int os_cur_app = -1;            /* main.c: the app running, -1 on HOME */
 static bool shift_on;
+/* BOOT1: the key that cut the boot screen short: the next key the app gets */
+static int boot_key = -1;
 
 void os_hw_off(void);           /* below; the simulator has its own (sim.c) */
 void os_hw_dim(bool dim);       /* BAT1: likewise */
@@ -88,12 +92,37 @@ void os_power_off(void)
     uint16_t *keep = malloc(n);
     if(keep) memcpy(keep, gint_vram, n);
     os_hw_off();                /* PWR1: off until ON (the screen while off is its business) */
+    if(keep) memcpy(gint_vram, keep, n);
+    os_boot(keep);              /* BOOT1: the boot screen, into this screen */
     if(keep) { memcpy(gint_vram, keep, n); free(keep); }
     dupdate();
     vars_resume = -1;           /* written with the next save: a normal start opens HOME */
     key_wait_release();         /* ON is held now: it must not count as a key */
     dimmed = false;             /* os_hw_off put the backlight back */
     key_at = cg_ms();
+}
+
+/* BOOT1: the boot screen (boot.c), when the calculator is switched on: after
+   an off from here (os_power_off), and when the loader started CG100+ at
+   power-on ("Start in CG100+", main.c). It fades into keep (the screen that
+   comes back, as the theme shows it), or from black when NULL. A key pressed
+   during it ends it and is handed on: the next key wait returns it first.
+   With CG100+'s extras off (Casio's own screens only) there is none: Casio's
+   OS has no boot screen. */
+static uint16_t const *boot_next;
+static void boot_next_row(uint16_t *dst, int y)
+{
+    uint16_t const *src = boot_next + (size_t)y * DWIDTH;
+    if(theme_cur) theme_row(dst, src, 0, DWIDTH, y);   /* (its bars and lit rows: as last shown, the same screen) */
+    else memcpy(dst, src, DWIDTH * sizeof *dst);
+}
+
+void os_boot(uint16_t const *keep)
+{
+    if(!os_extras) return;
+    boot_next = keep;
+    int k = boot_play(keep ? boot_next_row : NULL);
+    if(k >= 0) boot_key = k;
 }
 
 int os_key_filter(int k)
@@ -255,6 +284,7 @@ int os_key_wait(void)
     wait_start();
     uint32_t bt = cg_ms();
     while(1) {
+        if(boot_key >= 0) { int b = boot_key; boot_key = -1; return wait_done(b); }
         int next = os_idle_next(), t = next;
         bool blink = m2_blink_live();
         int left = BLINK_MS - (int)(cg_ms() - bt);
@@ -278,6 +308,7 @@ int os_key_wait_timeout(int ms)
     wait_start();
     uint32_t t0 = cg_ms();
     while(1) {
+        if(boot_key >= 0) { int b = boot_key; boot_key = -1; return wait_done(b); }
         int left = ms - (int)(cg_ms() - t0), next = os_idle_next();
         if(left < 0) left = 0;
         int k = taken(key_wait_timeout(next < left ? next : left));

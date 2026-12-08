@@ -22,6 +22,8 @@
    key to be released. If it returns false, return from main() at once.
    Hold DEL while launching for a safe start (no page pinning). */
 bool cg_init(void);   /* false at once in CASIO's Exam Mode (exam.h) */
+/* BOOT1: the loader started this add-in at power-on (its info list, tag 0x20) */
+bool cg_power_on_start(void);
 /* Set true before cg_init() to list each start-up step on screen: if the
    add-in dies while starting, the last line names the step. */
 extern bool cg_trace;

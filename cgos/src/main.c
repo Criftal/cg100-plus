@@ -6,6 +6,7 @@
 #include "vars.h"
 #include "backlight.h"
 #include "theme.h"
+#include "settings.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -20,11 +21,13 @@ int main(void)
     cg_tick_ms(OS_TICK_MS);   /* BAT1: 62.5 wake-ups a second instead of 250 (os.h) */
     int rc = 0;
     calc_load_settings();
+    settings_start_sync();    /* BOOT1: the loader's start flag agrees with the setting */
     assets_unpack();          /* big images, LZ-packed in packed_assets.c */
     rawpack_init();           /* popup panels and System icons (rawpack.c) */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     vars_save_if_dirty();       /* shared variables: loaded here at start */
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
+    if(cg_power_on_start()) os_boot(NULL);  /* BOOT1: the loader started CG100+ at power-on ("Start in CG100+") */
     if(resume < 0) theme_splash();  /* FEMBOY: its line on HOME's status bar until a key (theme.c) */
     while(1) {
         /* PERF2: no save here: HOME is on the screen at once, and what the app left is written by

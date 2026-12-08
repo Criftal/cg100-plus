@@ -51,6 +51,9 @@ enum {
     SI_ENG,
     /* THEME1: System > Display Settings > Theme (index into theme.c's palettes) */
     SI_THEME,
+    /* BOOT1: System > Power Properties > Start in CG100+ (0 Off, 1 On): the
+       loader starts CG100+ when the calculator is switched on (start flag file) */
+    SI_BOOTSTART,
     SI_COUNT
 };
 
@@ -63,6 +66,9 @@ enum {
 /* Every value, indexed by SI_*. Grid Space is set_gridspace (hundredths). */
 extern uint8_t set_v[SI_COUNT];
 extern int32_t set_gridspace;
+/* BOOT1: the start flag file (CUSTART.BIN) made to agree with Start in CG100+:
+   written when it is On, deleted when Off. Nothing is written if it already agrees. */
+void settings_start_sync(void);
 static inline int set_get(int item) { return set_v[item]; }
 
 /* Getters for the apps (graph apps: Grid 0 On 1 Off 2 Line; Axes 0 On 1 Off 2 Scale) */

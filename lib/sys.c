@@ -175,6 +175,26 @@ size_t cg_ram_free(void)
     return total;
 }
 
+/* BOOT1: the loader's info list (r5 at the start; gint keeps it as
+   gint_load_info): u32 pairs, tag then value, tag 0 last. Tag 0x20 with value 1:
+   the loader started this add-in at power-on (cu-loader, "Start in CG100+").
+   Anything odd (no list, not in RAM, no end in 16 pairs): no. */
+extern uint32_t *gint_load_info;
+bool cg_power_on_start(void)
+{
+    uintptr_t a = (uintptr_t)gint_load_info;
+    if(!a || (a & 3) || a < 0x8C000000u || a > 0x8CFFFF80u)
+        return false;
+    uint32_t const *p = gint_load_info;
+    for(int i = 0; i < 16; i++, p += 2) {
+        if(p[0] == 0)
+            return false;
+        if(p[0] == 0x20)
+            return p[1] == 1;
+    }
+    return false;
+}
+
 /* fxlibc leaves %f/%e/%g out of printf unless asked (it saves space) */
 extern void __printf_enable_fp(void);
 

@@ -295,6 +295,14 @@ int file_write(char const *n, void const *d, int s)
     return s;
 }
 
+int file_delete(char const *n)
+{
+    char path[512];
+    if(!getenv("SIM_STORE")) return -1;
+    snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    return remove(path) ? -1 : 0;
+}
+
 int file_read_part(char const *n, int offset, void *b, int size)
 {
     FILE *f = store_open(n, "rb");
@@ -579,6 +587,7 @@ extern int os_key_filter(int k) __attribute__((weak));
 extern int os_cur_app __attribute__((weak));
 extern int os_resume_app(void) __attribute__((weak));
 extern void home_select(int app) __attribute__((weak));
+extern void os_boot(uint16_t const *keep) __attribute__((weak));
 static int sim_key(void);
 int key_wait(void)
 {
@@ -615,6 +624,26 @@ void os_hw_off(void)
     if(textlog) fprintf(stderr, "POWER ON\n");
     if(pauselog) fprintf(stderr, "POWER ON at %u\n", sim_now);
 }
+/* BOOT1 (boot.c's boot_play): the boot screen here. A key next in the script
+   (not a pause) skips it and stays there for the screen after, as the
+   calculator hands it on. SIM_BOOTSHOT=t: the picture at t ms into it (16 ms
+   steps), as the panel shows it (the brand's colours in every theme), then
+   the end. SIM_POWERON=1: the loader started CG100+ at power-on. */
+bool sim_boot_key_next(void)
+{
+    for(int i = ki; i < nkeys; i++) {
+        if(!strncmp(keys[i], "wait=", 5)) continue;
+        return strncmp(keys[i], "PAUSE=", 6) && strcmp(keys[i], "IDLE") && strcmp(keys[i], "BLINK");
+    }
+    return false;
+}
+void sim_boot_shot(int t)
+{
+    char const *e = getenv("SIM_BOOTSHOT");
+    if(e && atoi(e) == t) { theme_cur = 0; dump(); }
+}
+bool cg_power_on_start(void) { return getenv("SIM_POWERON") && atoi(getenv("SIM_POWERON")) == 1; }
+
 static int sim_key(void)
 {
     cost_report();
@@ -862,6 +891,7 @@ int main(int argc, char **argv)
         setjmp(restart);
         vars_save_if_dirty();
         int resume = os_resume_app ? os_resume_app() : -1;      /* INP1: as main.c */
+        if(cg_power_on_start() && os_boot) os_boot(NULL);       /* BOOT1: as main.c */
         if(resume < 0) {            /* FEMBOY: as main.c (its line is drawn and kept, not a screen's text) */
             int tl = textlog;
             textlog = 0;

@@ -75,6 +75,9 @@ int os_idle_next(void);
 void os_idle_step(void);
 void os_power_off(void);
 int os_resume_app(void);
+/* BOOT1: the boot screen, fading into keep (NULL: from black); a key pressed
+   during it is the next key the app gets (keywait.c) */
+void os_boot(uint16_t const *keep);
 void home_select(int app);
 
 /* A new screen: black panel, white frame. Every screen starts with it. */

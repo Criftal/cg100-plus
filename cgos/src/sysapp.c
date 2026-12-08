@@ -220,10 +220,15 @@ static os_next_t display_page(void)
    selected row is a black bar with a chevron after the value. OK opens the
    choices in Casio's list popup (the current one checked, the bar on the first).
    The settings are the OS's own (keywait.c reads and writes them), so they
-   are the same in and out of CG100+. */
-#define WROWS 2
+   are the same in and out of CG100+.
+   BOOT1: a third row, CG100+'s own (only with its extras, as Display
+   Settings' Full Screen and Theme): Start in CG100+, Off or On (settings.c,
+   settings_start_sync: the loader's start flag). */
+#define WROWS 3
 static int wsel;
-static char const *const wnames[WROWS] = { "Auto Power Off:", "Backlight:" };
+static char const *const wnames[WROWS] = { "Auto Power Off:", "Backlight:", "Start in CG100+:" };
+static char const *const start_names[2] = { "Off", "On" };
+static int wrows(void) { return os_extras ? WROWS : 2; }
 static char const *const off_names[2] = { "10 Min.", "60 Min." };
 static int const off_ms[2] = { 600000, 3600000 };
 static char const *const dim_names[3] = { "30 Sec.", "1 Min.", "3 Min." };
@@ -238,11 +243,12 @@ static int choice(int ms, int const *table, int n)
 static void draw_power(void)
 {
     title("Power Properties");
-    for(int i = 0; i < WROWS; i++) {
+    for(int i = 0; i < wrows(); i++) {
         int y = 48 + 48 * i;
         bool hl = i == wsel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        char const *v = i == 0 ? off_names[choice(os_off_ms(), off_ms, 2)] : dim_names[choice(os_dim_ms(), dim_ms, 3)];
+        char const *v = i == 0 ? off_names[choice(os_off_ms(), off_ms, 2)]
+                      : i == 1 ? dim_names[choice(os_dim_ms(), dim_ms, 3)] : start_names[set_v[SI_BOOTSTART] == 1];
         if(hl) {
             drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47);
@@ -262,9 +268,17 @@ static os_next_t power_page(void)
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
-        if(k == K_UP) wsel = (wsel + WROWS - 1) % WROWS;
-        if(k == K_DOWN) wsel = (wsel + 1) % WROWS;
-        if(k == K_OK || k == K_EXE || k == K_RIGHT) {
+        if(k == K_UP) wsel = (wsel + wrows() - 1) % wrows();
+        if(k == K_DOWN) wsel = (wsel + 1) % wrows();
+        if((k == K_OK || k == K_EXE || k == K_RIGHT) && wsel == 2) {
+            int p = popup_choose(wnames[2], start_names, 2, set_v[SI_BOOTSTART] == 1, draw_power);
+            if(p >= 0 && p != set_v[SI_BOOTSTART]) {
+                set_v[SI_BOOTSTART] = (uint8_t)p;
+                calc_save_settings();
+                settings_start_sync();
+            }
+        }
+        else if(k == K_OK || k == K_EXE || k == K_RIGHT) {
             int n = wsel == 0 ? 2 : 3, cur = wsel == 0 ? choice(os_off_ms(), off_ms, 2) : choice(os_dim_ms(), dim_ms, 3);
             int p = popup_choose(wnames[wsel], wsel == 0 ? off_names : dim_names, n, cur, draw_power);
             if(p >= 0 && wsel == 0) os_set_off_ms(off_ms[p]);

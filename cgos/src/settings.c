@@ -89,6 +89,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_GEO_AXES]   = { "Axes", "On\nOff\nScale", T_LIST },
     [SI_ENG]        = { "Engineer Symbol", NULL, T_TOG },
     [SI_THEME]      = { "Theme", NULL, T_THEME },
+    [SI_BOOTSTART]  = { "Start in CG100+", NULL, T_TOG },
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -224,6 +225,27 @@ void calc_save_settings(void)
     bool usb = cg_remote_connected();
     if(usb) cg_remote_stop();
     file_write("CG100P.CFG", &c, sizeof c);
+    if(usb) cg_remote_start();
+}
+
+/* BOOT1: "Start in CG100+" (System > Power Properties). The loader (cu-loader)
+   cannot read CG100P.CFG's format, so the setting is also a small file of its
+   own in the storage root: present = On. 32 bytes: "CUSTART1", then the
+   add-in's file name (NUL-padded), which the loader starts at power-on unless
+   the calculator is in Exam Mode. Any doubt there (no file, a bad magic, a
+   name it cannot find) is a normal start: Casio's HOME. */
+#define START_FILE "CUSTART.BIN"
+void settings_start_sync(void)
+{
+    static char const flag[32] = "CUSTART1" "CGOS.g3a";
+    bool on = set_v[SI_BOOTSTART] == 1 && os_extras;
+    char got[33];
+    int n = file_read(START_FILE, got, sizeof got);
+    if(on == (n == 32 && !memcmp(got, flag, 32))) return;
+    bool usb = cg_remote_connected();
+    if(usb) cg_remote_stop();
+    if(on) file_write(START_FILE, flag, sizeof flag);
+    else file_delete(START_FILE);
     if(usb) cg_remote_start();
 }
 
