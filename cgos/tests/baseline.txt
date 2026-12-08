@@ -76,3 +76,4 @@ ez2test 26 26
 themetest 375 375
 examtest 36 36
 femboytest 152 152
+pwr1test 88 88

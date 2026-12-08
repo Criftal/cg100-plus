@@ -597,10 +597,14 @@ int key_wait(void)
         return os_key_filter ? os_key_filter(k) : k;
     }
 }
-/* Off (keywait.c's os_power_off has saved, kept the picture and blacked the screen):
-   the keys until ON are ignored, as on the OS; a script that ends here shows the dark screen */
+/* Off (keywait.c's os_power_off has saved and kept the picture). PWR1: on the
+   calculator this is the OS's PowerOff (lib/power.c), which the simulator cannot
+   run; here the panel goes dark as it does then (and as the old off did), the keys
+   until ON are ignored, as on the OS; a script that ends here shows the dark screen */
 void os_hw_off(void)
 {
+    dclear(0x0000);
+    dupdate();
     if(textlog) fprintf(stderr, "POWER OFF\n");
     if(pauselog) fprintf(stderr, "POWER OFF at %u\n", sim_now);
     while(1) {

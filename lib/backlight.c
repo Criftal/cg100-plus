@@ -231,6 +231,7 @@ static int os_level_of_fine(int f)
 bool backlight_init(void)
 {
     ready = false;
+    dimmed = false;     /* PWR1: the live state is read again below (also after the OS's power-off) */
     if(gint[HWCALC] != HWCALC_FXCG100) return false;
     if(memcmp((void *)0x80020020, "02.20.0000", 10)) return false;
     int user = *OS_LEVEL_USER;

@@ -20,22 +20,25 @@
 #include <string.h>
 #ifndef M2_HOST
 #include "backlight.h"
+#include "power.h"
 #endif
 
 /* INP1: SHIFT then AC (OFF) turns the calculator off from any screen, as on the
    OS. Every key CG100+ takes goes through here (the simulator's key_wait too).
    SHIFT reaches the app as usual (its indicator shows); AC after it does not:
-   the state is saved, the screen goes dark until ON, then the same screen comes
-   back and the app is handed a second SHIFT, which takes its SHIFT off again
-   (as the OS has it after ON).
+   the state is saved, the calculator goes off until ON, then the same screen
+   comes back and the app is handed a second SHIFT, which takes its SHIFT off
+   again (as the OS has it after ON).
 
-   Off here is not the OS's power-off: no PowerOff call is known for the
-   fx-CG100 (gint's table has 0 for it, which is why gint_poweroff() crashes)
-   and the loader may not make new OS calls. So CG100+ saves, turns the
-   backlight off the way the OS starts its own power-off (backlight_off()),
-   blacks the panel and sleeps between key scans until ON. The save also
-   records the open app (vars_resume), so if CG100+ is started again after a
-   reset it opens that app, in the state it was saved with. */
+   PWR1: off is the OS's own power-off (lib/power.c: PowerOff, the function the
+   OS's SHIFT+AC and Auto Power Off call, found in OS 02.20 and 02.00 and run
+   through a world switch as the file calls are). Before, CG100+ only turned
+   the backlight off, blacked the panel and kept scanning keys: the CPU and the
+   panel stayed on and an "off" calculator drained its batteries in hours. The
+   old dark loop is kept for an OS that PowerOff is not known on (os_hw_off).
+   The save also records the open app (vars_resume), so if CG100+ is started
+   again after a reset (or after the OS restarted on ON) it opens that app, in
+   the state it was saved with. */
 int os_cur_app = -1;            /* main.c: the app running, -1 on HOME */
 static bool shift_on;
 
@@ -48,7 +51,8 @@ void os_hw_dim(bool dim);       /* BAT1: likewise */
      3 min) the backlight dims (backlight_dim(): the OS's own dimmed state).
      Any key brings it back and also does what it does;
    - after the OS's Auto Power Off time (10 or 60 min) CG100+ turns off the
-     way SHIFT+AC does (os_power_off: save, dark, ON brings it back).
+     way SHIFT+AC does (os_power_off: save, the OS's power-off, ON brings
+     it back).
    The idle time counts from the last key, or from the end of a long step
    (a solve that took 40 s does not dim the screen the moment it shows).
    Nothing here runs while the program works: only from the key waits
@@ -83,9 +87,7 @@ void os_power_off(void)
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
     uint16_t *keep = malloc(n);
     if(keep) memcpy(keep, gint_vram, n);
-    dclear(0x0000);
-    dupdate();
-    os_hw_off();
+    os_hw_off();                /* PWR1: off until ON (the screen while off is its business) */
     if(keep) { memcpy(gint_vram, keep, n); free(keep); }
     dupdate();
     vars_resume = -1;           /* written with the next save: a normal start opens HOME */
@@ -179,8 +181,21 @@ void os_hw_dim(bool dim)
     else backlight_on();
 }
 
+/* PWR1: the OS's PowerOff (lib/power.c). It comes back with the OS's backlight
+   level on, as at start: CG100+'s own on top (main.c). No key was scanned while
+   the OS had the calculator: one scan now takes in ON (still held, or not), so
+   lib's keys are as the old loop below left them (ON's press already seen). */
 void os_hw_off(void)
 {
+    if(cg_power_off()) {
+        keys_update();
+        if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
+        return;
+    }
+    /* Any other OS: INP1/BAT1's off, a dark screen with the backlight off and
+       the CPU asleep between key scans (not a real off: it still drains) */
+    dclear(0x0000);
+    dupdate();
     backlight_off();
     /* BAT1: ON only; a scan every OFF_TICK_MS, asleep in between (cg_idle
        also closes the cable link if no cable is in) */
