@@ -84,3 +84,4 @@ ez3test 25 25
 boot2test 59 59
 keys1test 62 62
 theme2test 336 336
+basen1test 205 205

@@ -115,6 +115,7 @@ extern bool m2_ins;
 void m2_insert_wrap(cursor_t *c, int kind);
 /* Set by Calculate's input line: a character cut by the x clip is not drawn at all */
 extern bool m2_whole_chars;
+extern bool m2_no_box;                  /* BASEN1: set by Base-N: its empty line has no empty box (only the cursor) */
 /* ARR1: ... and, with it, a character that starts right of this x is not drawn either (9999: no limit) */
 extern int m2_last_start;
 void m2_draw_color(expr_t const *e, int x, int L, uint16_t color);
@@ -142,7 +143,8 @@ void m2_set_small(expr_t *e);                   /* UX4: all of it in the small s
 /* NOV0FIX1: set while a CG+ setup field drawn wholly small is measured or drawn: its own
    fractions sit with the bar at the middle of the line (not an exponent's, as Casio) */
 extern bool m2_small_mid;
-char const *m2_token_text(uint16_t code);        /* a token's letters (sin( ...) */
+char const *m2_token_text(uint16_t code);
+void m2_small_char(int x, int y, uint16_t code, uint16_t c);     /* BASEN1: the small maths font, cell top left at x, y (frame) */        /* a token's letters (sin( ...) */
 /* HIST1: the cursor for offset off of m2_to_ascii's text (where the evaluator stopped at an
    error), placed as OS 02.20 places it. False when the text is not e's own (rewritten by fn_prep). */
 bool m2_ascii_cursor(expr_t *e, char const *ascii, int off, bool inner, cursor_t *c);

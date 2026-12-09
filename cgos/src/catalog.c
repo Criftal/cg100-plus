@@ -718,6 +718,7 @@ static void row_text(list_t const *l, level_t const *v, int i, char *out, char c
 }
 
 static bool cat_under = true;
+bool catalog_solid_edge;
 static void draw_list(list_t const *l, level_t const *v, char const **part, int nparts)
 {
     static uint32_t const dots_icon[17] = {         /* TOOLS, on History's lit row: 17 x 17 */
@@ -737,6 +738,16 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
             int p = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             if(p) px(POP_X + c, POP_Y + r, p == 1 ? OS_WHITE : OS_BLACK);
         }
+    if(catalog_solid_edge) {
+        /* BASEN1 (measured over Base-N's white screen): the panel's bottom right edge is solid
+           black there (the panel image was cut over Calculate's black tab bar, where it shows none) */
+        static int16_t const edge[13][3] = { {190, 354, 358}, {191, 354, 357}, {192, 354, 358}, {193, 354, 357},
+            {194, 353, 358}, {195, 353, 357}, {196, 352, 356}, {197, 351, 357}, {198, 349, 356},
+            {199, 270, 355}, {200, 270, 354}, {201, 270, 353}, {202, 270, 350} };
+        for(int r = 0; r < 13; r++)
+            for(int x = edge[r][1]; x <= edge[r][2]; x++)
+                gint_vram[DWIDTH * (OS_Y + edge[r][0]) + OS_X + x] = OS_BLACK;
+    }
     title(part, nparts);
     for(int k = 0; k < POP_ROWS && v->top + k < l->n; k++) {
         int i = v->top + k, y = ITEM0 + PITCH * k;

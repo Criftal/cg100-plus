@@ -121,6 +121,7 @@ int m2_cursor_x;                          /* x where the cursor was last drawn *
 int m2_last_start = 9999;                 /* ARR1: see math2d.h */
 bool m2_ins;                              /* ARR1: INS armed: the cursor is drawn as "|>" over the next item */
 bool m2_whole_chars;                      /* a character cut by the x clip is not drawn */
+bool m2_no_box;                           /* BASEN1: an empty line is drawn without the empty box */
 expr_t const *m2_sel_e;                   /* KEYS1: the CLIP highlight (math2d.h) */
 int m2_sel_a, m2_sel_b;
 static uint32_t const over_cursor[22] = {0x78000000,0x78000000,0x78000000,0x78000000,0x78200000,
@@ -1295,7 +1296,7 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
     if(e->n == 0) {
         bool over = m2_ins && c && c->e == e && !e->small;
         if(e->small) outline(x, L + 1, 10, 14);
-        else if(!over) outline(x + 1, L + 1, 16, 20);
+        else if(!over && !(m2_no_box && !e->parent)) outline(x + 1, L + 1, 16, 20);
         if(c && c->e == e) draw_cursor(e, 0, x, L);
         if(top_call) blue_brackets = false;
         return;
@@ -1822,6 +1823,15 @@ static void set_small(expr_t *e)
 /* UX4: the whole expression in the small size (the Working viewer) */
 void m2_set_small(expr_t *e) { set_small(e); }
 char const *m2_token_text(uint16_t code) { return tok_text(code); }
+
+/* BASEN1: one character of the small maths font, its cell's top left at x, y (frame), in colour c */
+void m2_small_char(int x, int y, uint16_t code, uint16_t c)
+{
+    uint16_t saved = ink;
+    ink = c;
+    glyph1(x, y, code, true);
+    ink = saved;
+}
 
 /* Items a..b-1 of src move to the end of dst */
 static void take_items(expr_t *dst, expr_t *src, int a, int b)
