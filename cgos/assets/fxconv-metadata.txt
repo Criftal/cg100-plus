@@ -138,3 +138,12 @@ mod_clip.png:
 
 capt_box.png:
   custom-type: skip
+
+sys_lang_art.png:
+  custom-type: skip
+
+sys_country_art.png:
+  custom-type: skip
+
+sys_country_art2.png:
+  custom-type: skip

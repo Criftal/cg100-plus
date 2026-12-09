@@ -2899,12 +2899,15 @@ static void st3_zoom_by(double f)
     st3_full = true;
 }
 
-/* Tools > Zoom: In, Out, Square, Integer, Round, Original, Previous
-   (Box and the Factors are not done) */
+/* Tools > Zoom: Box, In, Out, Square, Integer, Round, Original, In/Out Factors, Previous */
+static void st3_zoom_box(void), st3_zoom_center(bool in), st3_behind(void);
+void gt_zoom_factors(void (*under)(void));
+void gt_status_prompt(char const *text);
+extern double gt_zfx, gt_zfy;
 static void st3_zoom_item(int q)
 {
-    if(q == 1) st3_zoom_by(2);
-    else if(q == 2) st3_zoom_by(0.5);
+    if(q == 1 || q == 2) st3_zoom_center(q == 1);      /* APPS1: a centre picked first (measured) */
+    else if(q == 7) { popup_whole_frame = true; gt_zoom_factors(st3_behind); popup_whole_frame = false; }
     else if(q == 3 || q == 4 || q == 5) {
         st3_zoom_by(1);
         gwin_t *w = &st3_view;
@@ -2918,6 +2921,7 @@ static void st3_zoom_item(int q)
         w->xmin = xc - 189 / w->xs;
         w->y0 = yc - (w->row0 - rc) / w->ys;
     }
+    else if(q == 0) st3_zoom_box();
     else if(q == 6) { st3_prev = win; st3_prev_custom = st3_vcustom; st3_vcustom = false; }
     else if(q == 8) {
         gwin_t w = st3_vcustom ? st3_view : win;
@@ -3178,6 +3182,95 @@ static void st3_trace(void)
     st3_full = true;
 }
 
+/* APPS1: Tools > Zoom on a statistics graph (emulator, 9 Dec 2026), as Graph&Table's, over the
+   whole plot: a prompt on the status line, the pointer from the middle (column 192, row 120;
+   a value is read at the row's middle), 3 dots a key, X= and Y= in black, the zoom's word
+   (BOX, IN, OUT) above them on the right. Box: "Select range start point", OK, "Select range
+   end point" with the box drawn from the first corner (magenta, 3 dots thick), OK zooms to it,
+   the grid keeping its spacing. In / Out: "Select center position", OK: the window centred
+   there, scaled by the Zoom In/Out Factors (Graph&Table's, 2 and 2 at first). */
+static bool st3_pick(char const *status, char const *what, bool box, int c0, int r0, int *pcol, int *prow,
+                     double *px, double *py)
+{
+    int col = *pcol, row = *prow;
+    key_wait_release();
+    while(1) {
+        st3_picture();
+        double x = st3_curve_x(col), y = win.y0 + (win.row0 + GDY - row - 0.5) / win.ys;
+        if(fabs(x) < 1e-12 / win.xs) x = 0;
+        if(fabs(y) < 1e-12 / win.ys) y = 0;
+        gt_status_prompt(status);
+        if(box) {
+            int xa = c0 < col ? c0 : col, xb = c0 < col ? col : c0, ya = r0 < row ? r0 : row, yb = r0 < row ? row : r0;
+            for(int i = xa - 1; i <= xb + 1; i++) for(int d = -1; d <= 1; d++) { gpx(i, ya + d, 0xf81f); gpx(i, yb + d, 0xf81f); }
+            for(int i = ya - 1; i <= yb + 1; i++) for(int d = -1; d <= 1; d++) { gpx(xa + d, i, 0xf81f); gpx(xb + d, i, 0xf81f); }
+        }
+        st3_point(col, row);
+        st3_xy(x, y, OS_BLACK, "Y");
+        gt_readout(at_right(379) - os_text_width(OSF_MENU, what), at_bottom(174), OS_BLACK, what);
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) go_home = true;
+        if(k == K_BACK || k == K_AC || k == K_HOME) return false;
+        if(k == K_OK || k == K_EXE) { *pcol = col; *prow = row; *px = x; *py = y; return true; }
+        if(k == K_RIGHT) col += 3;
+        if(k == K_LEFT) col -= 3;
+        if(k == K_UP) row -= 3;
+        if(k == K_DOWN) row += 3;
+        if(col < 3) col = 3;
+        if(col > PX1) col = PX1;
+        if(row < 27) row = 27;
+        if(row > PY1) row = PY1;
+    }
+}
+
+static void st3_zoom_box(void)
+{
+    st3_drop_picture();
+    int col = 192 + GDX, row = 120 + GDY;
+    double x0, y0, x, y;
+    if(st3_pick("Select range start point", "BOX", false, 0, 0, &col, &row, &x0, &y0)) {
+        int c0 = col, r0 = row;
+        while(st3_pick("Select range end point", "BOX", true, c0, r0, &col, &row, &x, &y)) {
+            if(x == x0 || y == y0) continue;
+            st3_prev = st3_vcustom ? st3_view : win;
+            st3_prev_custom = st3_vcustom;
+            if(!(st3_xscl > 0)) st3_xscl = tick_step(win.xs);
+            if(!(st3_yscl > 0)) st3_yscl = tick_step(win.ys);
+            st3_view.xmin = x < x0 ? x : x0;
+            st3_view.xs = 378 / fabs(x - x0);
+            st3_view.y0 = y < y0 ? y : y0;
+            st3_view.row0 = 213.5;      /* (so a row's middle reads as the OS's window does: measured) */
+            st3_view.ys = (213 - 27) / fabs(y - y0);
+            st3_vcustom = true;
+            break;
+        }
+    }
+    st3_drop_picture();
+    st3_full = true;
+}
+
+static void st3_zoom_center(bool in)
+{
+    st3_drop_picture();
+    int col = 192 + GDX, row = 120 + GDY;
+    double x, y;
+    if(st3_pick("Select center position", in ? "IN" : "OUT", false, 0, 0, &col, &row, &x, &y)) {
+        st3_prev = st3_vcustom ? st3_view : win;
+        st3_prev_custom = st3_vcustom;
+        if(!(st3_xscl > 0)) st3_xscl = tick_step(win.xs);
+        if(!(st3_yscl > 0)) st3_yscl = tick_step(win.ys);
+        st3_view = win;
+        st3_view.xs = in ? win.xs * gt_zfx : win.xs / gt_zfx;
+        st3_view.ys = in ? win.ys * gt_zfy : win.ys / gt_zfy;
+        st3_view.xmin = x - 189 / st3_view.xs;
+        st3_view.y0 = y - (st3_view.row0 - 120 - 0.5) / st3_view.ys;
+        st3_vcustom = true;
+    }
+    st3_drop_picture();
+    st3_full = true;
+}
+
 /* Graph Solve > y-Cal on a regression graph (measured): "X:" over the graph
    (StatGraph1 at the top), then the pointer on the curve, X= and Y= in black;
    EXE asks again, BACK leaves */
@@ -3318,40 +3411,115 @@ static void st3_rgraph_tools(void)
     else if(r == 6) st3_ycal();
 }
 
-/* Results > Tools > Save Function: the straight-line forms (ax+b, a+bx,
-   Med-Med) into the y memory picked; the others are not built */
-static void st3_put_number(cursor_t *c, double v)
+/* Results > Tools > Save Function, as OS 02.20 writes it (emulator, 9 Dec 2026, every
+   regression read back in Graph&Table): each coefficient with 15 digits, the terms joined
+   by "+" (a negative one keeps its own sign: +-0.36), x² x³ x⁴, ln(x), e^(bx) and x^b as
+   powers, a×(b^x), a sin(bx+c)+d, and c over 1+a e^(-bx). LinearReg t Test saves bx+a. A
+   memory that was empty gets its row's colour and is left unselected. */
+static void sf_num(cursor_t *c, double v)
 {
-    char t[32];
-    ev_num_text(v, 10, NEG, t, sizeof t);
-    for(char const *s = t; *s; s++) m2_insert_char(c, (uint8_t)*s);
+    char t[40];
+    ev_num_text(v, 15, NEG, t, sizeof t);
+    for(char const *s = t; *s; s++)        /* ev_num_text's E-5 is Casio's ᴇ(-)5 */
+        m2_insert_char(c, *s == 'E' ? 0x0F : *s == '-' ? 0x87 : (uint8_t)*s);
 }
 
-static void st3_save_function(void)
+static void sf_pow(cursor_t *c, char const *exp)    /* a power of x: exp in its box */
 {
-    int t = ctype - C_REG0;
-    if(t != REG_AXB && t != REG_ABX && t != REG_MEDMED) return;
-    static char rows[20][40];
-    static char labels[20][8];
+    m2_insert_char(c, 0x90);
+    m2_insert_pow(c, exp);
+}
+
+static void sf_build(cursor_t *c, int t, double const *k)
+{
+    double a = k[0], b = k[1], cc = k[2], d = k[3];
+    switch(t) {
+    case REG_ABX: sf_num(c, a); m2_insert_char(c, '+'); sf_num(c, b); m2_insert_char(c, 0x90); break;
+    case REG_QUAD:
+        sf_num(c, a); sf_pow(c, "2"); m2_insert_char(c, '+');
+        sf_num(c, b); m2_insert_char(c, 0x90); m2_insert_char(c, '+'); sf_num(c, cc); break;
+    case REG_CUBIC:
+    case REG_QUART: {
+        int n = t == REG_CUBIC ? 3 : 4;
+        for(int i = 0; i <= n; i++) {
+            if(i) m2_insert_char(c, '+');
+            sf_num(c, k[i]);
+            if(n - i >= 2) { char e[2] = { (char)('0' + n - i), 0 }; sf_pow(c, e); }
+            else if(n - i == 1) m2_insert_char(c, 0x90);
+        }
+        break;
+    }
+    case REG_LOG:
+        sf_num(c, a); m2_insert_char(c, '+'); sf_num(c, b);
+        m2_insert_char(c, TOK_LN); m2_insert_char(c, 0x90); m2_insert_char(c, ')'); break;
+    case REG_EXPE:
+        sf_num(c, a); m2_insert_char(c, 'e');
+        m2_insert_template(c, IT_POW); sf_num(c, b); m2_insert_char(c, 0x90); m2_right(c); break;
+    case REG_EXPAB:
+        sf_num(c, a); m2_insert_string(c, CH_MUL); m2_insert_char(c, '(');
+        sf_num(c, b); m2_insert_pow(c, "\x90"); m2_insert_char(c, ')'); break;
+    case REG_POWER:
+        sf_num(c, a); m2_insert_char(c, 0x90);
+        m2_insert_template(c, IT_POW); sf_num(c, b); m2_right(c); break;
+    case REG_SIN:
+        sf_num(c, a); m2_insert_char(c, TOK_SIN); sf_num(c, b); m2_insert_char(c, 0x90);
+        m2_insert_char(c, '+'); sf_num(c, cc); m2_insert_char(c, ')');
+        m2_insert_char(c, '+'); sf_num(c, d); break;
+    case REG_LOGISTIC:
+        m2_insert_frac(c); sf_num(c, cc); m2_right(c);
+        m2_insert_string(c, "1+"); sf_num(c, a); m2_insert_char(c, 'e');
+        m2_insert_template(c, IT_POW); m2_insert_char(c, 0x87); sf_num(c, b); m2_insert_char(c, 0x90);
+        m2_right(c); m2_right(c); break;
+    default:                                /* ax+b, Med-Med */
+        sf_num(c, a); m2_insert_char(c, 0x90); m2_insert_char(c, '+'); sf_num(c, b); break;
+    }
+}
+
+static void sf_save(int t, double const *k, void (*behind)(void))
+{
+    /* each row "y1:" and the function on it, cut to the row with "..." (as VARIABLE > Function) */
+    static char rows[20][100];
     popitem_t it[20];
     for(int i = 0; i < 20; i++) {
-        snprintf(labels[i], sizeof labels[i], "\xe6\xf1%d:", i + 1);
-        rows[i][0] = 0;
-        if(!vars_fn_empty(i)) vars_fn_text(i, 0, rows[i], sizeof rows[i]);
-        it[i] = (popitem_t){ labels[i], rows[i], 0 };
+        int n = snprintf(rows[i], sizeof rows[i], "\xe6\xf1%d: ", i + 1);
+        if(!vars_fn_empty(i)) vars_fn_text(i, 0, rows[i] + n, (int)sizeof rows[i] - n - 3);
+        char *s = rows[i];
+        if(os_text_width(OSF_MENU, s) > 269) {
+            int at = strlen(s), room = 269 - os_text_width(OSF_MENU, "\xE5\x94");
+            while(at > n && os_text_width(OSF_MENU, s) > room) {
+                int k = 0, last = 0;
+                while(k < at) {
+                    last = k;
+                    unsigned char ch = s[k];
+                    k += (ch == 0x7F || (ch >= 0xE5 && ch <= 0xE7)) ? 2 : 1;
+                }
+                s[at = last] = 0;
+            }
+            strcat(s, "\xE5\x94");
+        }
+        it[i] = (popitem_t){ rows[i], NULL, 0 };
     }
-    int q = menu("Save Function", it, 20, 0, draw_text_results);
+    int q = menu("Save Function", it, 20, 0, behind);
     if(q < 0) return;
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return;
     cursor_t c = { e, 0 };
-    st3_put_number(&c, reg.a);          /* a x + b, or a + b x */
-    if(t != REG_ABX) m2_insert_char(&c, 0x90);
-    m2_insert_char(&c, reg.b < 0 ? '-' : '+');
-    st3_put_number(&c, fabs(reg.b));
-    if(t == REG_ABX) m2_insert_char(&c, 0x90);
+    sf_build(&c, t, k);
     vars_fnattr_t a = vars_fn_attr(q);
-    if(vars_fn_empty(q)) a = (vars_fnattr_t){ 0, 0, 0, (uint8_t)("\1\2\4\3\0"[q % 5]), 1 };
+    if(vars_fn_empty(q)) a = (vars_fnattr_t){ 0, 0, 0, (uint8_t)("\1\2\4\3\0"[q % 5]), 0 };
     vars_set_fn(q, a, e, NULL);
     m2_free(e);
+}
+
+static void st3_save_function(void)
+{
+    double k[5] = { reg.a, reg.b, reg.c, reg.d, reg.e };
+    sf_save(ctype - C_REG0, k, draw_text_results);
+}
+
+/* LinearReg t Test > Tools > Save Function (stattests.c): b x + a */
+void stat_save_line(double a, double b, void (*behind)(void))
+{
+    double k[5] = { b, a, 0, 0, 0 };
+    sf_save(REG_AXB, k, behind);
 }

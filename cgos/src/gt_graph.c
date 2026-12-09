@@ -117,6 +117,8 @@ static char memo[256];
    is "Invalid Graph Type". Returns the number of members (1 for a plain
    row), 0 when the form is wrong (Syntax / Dimension: nothing drawn). */
 int gt_member;
+bool gt_dim_hit;                        /* APPS1: a row's lists of different lengths were met (Dimension ERROR) */
+static bool dim_bad;
 typedef struct { bool dom; double lo, hi; int var; double val; } rowform_t;
 static int top_split(char *s, char **parts, int max)     /* at the top-level commas, in place */
 {
@@ -185,7 +187,8 @@ static int row_form(char *a, int size, int m, rowform_t *f)
             *q = 0;
             snprintf(tmp, sizeof tmp, "%s", p + 1);
             int k = top_split(tmp, parts, 24);
-            if(!k || (nl && k != nl)) return 0;          /* Dimension ERROR */
+            if(!k) return 0;
+            if(nl && k != nl) { dim_bad = true; return 0; }     /* Dimension ERROR */
             nl = k;
             o += snprintf(out + o, sizeof out - o, "(%s)", parts[m < k ? m : 0]);
             if(o >= (int)sizeof out) return 0;
@@ -205,7 +208,9 @@ int gt_members(int i)
     rowform_t f;
     if(m2_empty(gt_fn[i].e)) return 0;
     m2_to_ascii(gt_fn[i].e, a, sizeof a);
+    dim_bad = false;
     int n = row_form(a, sizeof a, 0, &f);
+    if(!n && dim_bad) gt_dim_hit = true;
     return n > 20 ? 20 : n;
 }
 /* a domain or a family: the Table says Invalid Graph Type (measured) */
@@ -1669,7 +1674,7 @@ bool gt_view_window(void (*under)(void), bool with_draw)
 /* Zoom (Tools > Zoom): In/Out by the factors (2, 2) about the centre, Auto
    (y range from the graphs over the x range), Square, Integer (1 per dot),
    Round (dot 0.1), Original (as first drawn), Previous. */
-static double zfx = 2, zfy = 2;
+double gt_zfx = 2, gt_zfy = 2;       /* (APPS1: Statistics' graphs use them too) */
 static void draw_pointer(int cx, int cy);
 
 /* "Select center position" (Zoom In/Out, measured): trace-like pointer on
@@ -1745,24 +1750,25 @@ static void zoom_box(void)
 }
 
 /* Zoom In/Out Factors (measured): two value rows in the popup */
-static void zoom_factors(void)
+static void zoom_factors(void) { gt_zoom_factors(gt_behind_tool); }
+void gt_zoom_factors(void (*under)(void))
 {
     int sel = 0;
     while(1) {
         static char v[2][24];
         static popitem_t it[2];
-        gt_value_text(zfx, v[0], 24);
-        gt_value_text(zfy, v[1], 24);
+        gt_value_text(gt_zfx, v[0], 24);
+        gt_value_text(gt_zfy, v[1], 24);
         it[0] = (popitem_t){ "X factor", v[0], POP_VALUE };
         it[1] = (popitem_t){ "Y factor", v[1], POP_VALUE };
         gt_pill_set(-1, false);
-        sel = gt_form_run("Zoom In/Out Factors", it, 2, sel, gt_behind_tool);
+        sel = gt_form_run("Zoom In/Out Factors", it, 2, sel, under);
         if(sel < 0) return;
-        gt_form.title = "Zoom In/Out Factors"; gt_form.it = it; gt_form.n = 2; gt_form.sel = popup_from; gt_form.under = gt_behind_tool;
-        double val = sel ? zfy : zfx;
+        gt_form.title = "Zoom In/Out Factors"; gt_form.it = it; gt_form.n = 2; gt_form.sel = popup_from; gt_form.under = under;
+        double val = sel ? gt_zfy : gt_zfx;
         if(gt_form_edit(sel ? "Y factor:" : "X factor:", &val) && val > 0) {
-            if(sel) zfy = val;
-            else zfx = val;
+            if(sel) gt_zfy = val;
+            else gt_zfx = val;
             if(sel < 1) sel++;
         }
     }
@@ -1844,8 +1850,8 @@ void gt_zoom(int z)
         return;
     }
     switch(z) {
-    case 2: hx /= zfx; hy /= zfy; break;
-    case 3: hx *= zfx; hy *= zfy; break;
+    case 2: hx /= gt_zfx; hy /= gt_zfy; break;
+    case 3: hx *= gt_zfx; hy *= gt_zfy; break;
     case 4:       /* equal dots: the narrower axis is widened */
         if(hx / (GX1 - GX0) > hy / (GY1 - GY0)) hy = hx * (GY1 - GY0) / (GX1 - GX0);
         else hx = hy * (GX1 - GX0) / (GY1 - GY0);
@@ -1888,8 +1894,8 @@ void gt_graph_key(int k)
         push_window();
         double cx = (gt_xmin + gt_xmax) / 2, cy = (gt_ymin + gt_ymax) / 2;
         double hx = (gt_xmax - gt_xmin) / 2, hy = (gt_ymax - gt_ymin) / 2;
-        hx = k == K_PLUS ? hx / zfx : hx * zfx;
-        hy = k == K_PLUS ? hy / zfy : hy * zfy;
+        hx = k == K_PLUS ? hx / gt_zfx : hx * gt_zfx;
+        hy = k == K_PLUS ? hy / gt_zfy : hy * gt_zfy;
         gt_xmin = cx - hx; gt_xmax = cx + hx; gt_ymin = cy - hy; gt_ymax = cy + hy;
     }
 }

@@ -1403,6 +1403,9 @@ static void clear_history(void)
     sel = -1;
 }
 
+/* APPS1: System > Reset > Main Memory: the history goes too (vars_reset_all clears its record) */
+void calc_reset_memory(void) { clear_history(); }
+
 /* On EXE the history shows a ×10 number in brackets: (1.5×10³) */
 static void bracket_exp10(expr_t *e)
 {

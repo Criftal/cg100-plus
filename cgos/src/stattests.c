@@ -1137,21 +1137,27 @@ static void save_result(void)
     free(v);
 }
 
+/* LinearReg t Test's a and b: line i's number, a the fourth of the numbers, b the fifth (t, p, df, a, b) */
+static void lr_ab(double *a, double *b)
+{
+    int seen = 0;
+    *a = *b = 0;
+    for(int i = 0; i < stat_line_count(); i++) {
+        double v;
+        if(!stat_line_value(i, &v)) continue;
+        if(seen == 3) *a = v;
+        if(seen == 4) *b = v;
+        seen++;
+    }
+}
+
 static void save_residuals(void)
 {
     int l = ask_list("Save Residuals in List");
     if(l < 0) return;
-    double *x, *y, *w, a = 0, b = 0;
+    double *x, *y, *w, a, b;
     char const *why = NULL;
-    /* line i's number: a is the fifth of the numbers, b the sixth (t, p, df, a, b) */
-    int seen = 0;
-    for(int i = 0; i < stat_line_count(); i++) {
-        double v;
-        if(!stat_line_value(i, &v)) continue;
-        if(seen == 3) a = v;
-        if(seen == 4) b = v;
-        seen++;
-    }
+    lr_ab(&a, &b);
     int n = stat_gather(xlist, ylist, -1, &x, &y, &w, &why);
     if(!n) { message(why); return; }
     for(int i = 0; i < n; i++) w[i] = y[i] - (a + b * x[i]);
@@ -1192,7 +1198,8 @@ void st_result_tools(void)
     if(lr) {
         if(r == 1) save_result();
         if(r == 2) save_residuals();
-        return;                         /* Save Function: as the regressions, not built */
+        if(r == 0) { double a, b; lr_ab(&a, &b); stat_save_line(a, b, behind); }    /* APPS1: b x + a, as the OS */
+        return;
     }
     if(r == 0) save_result();
     else if(run_kind == SK_MODEL) {

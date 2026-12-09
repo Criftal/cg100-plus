@@ -143,7 +143,24 @@ void gt_draw_functions(cursor_t const *edit, int editing)
             }
             continue;
         }
-        if(filled) {
+        if(filled && !(i == gt_select_held ? gt_select_was : gt_fn[i].on)) {
+            /* APPS1: a function not selected (Tools > Select, Statistics' Save Function): the
+               same box with its outline and stroke in the colour, white inside, and on the
+               black bar black around it (measured, OS 02.20) */
+            dimage(FR_X + 4, FR_Y + L + 1, styles[0]);
+            uint16_t col = gt_fcol(i);
+            for(int r = L + 1; r < L + 22 && r <= bot; r++) {
+                if(r < 48) continue;
+                uint16_t *row = &gint_vram[DWIDTH * (FR_Y + r) + FR_X];
+                int a = 4, z = 33;
+                while(a <= 33 && row[a] != OS_BLACK) a++;
+                while(z >= a && row[z] != OS_BLACK) z--;
+                for(int x = 4; x <= 33; x++)
+                    if(x < a || x > z) { if(s) row[x] = OS_BLACK; }
+                    else row[x] = row[x] == 0x001f ? OS_WHITE : col;
+            }
+        }
+        else if(filled) {
             /* blue, red and green boxes are cut from the OS; another colour
                is the blue one recoloured (measured on magenta) */
             int ci = gt_fn[i].colour, k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
@@ -173,8 +190,27 @@ void gt_draw_functions(cursor_t const *edit, int editing)
             expr_t *e = part ? gt_fn[i].e2 : i < gt_nfn ? gt_fn[i].e : NULL;
             int ex = row_label(i, part, y, s ? OS_WHITE : OS_BLACK, filled);
             if(filled) {
+                /* APPS1: a row too long for the screen is cut at x 357 before the "..." disc of
+                   the selected row, at 360 on the others, which end in a blue arrow (measured) */
+                int cy0, cy1, cx0, cx1, w, up, dn;
+                m2_clip_get(&cy0, &cy1, &cx0, &cx1);
+                m2_measure(e, &w, &up, &dn);
+                bool over = ex + w > at_right(360);
+                m2_clip_x(cx0, at_right(s ? 357 : 360));
                 if(s) m2_draw_color(e, ex, y, OS_WHITE);
                 else m2_draw(e, ex, y, NULL);
+                m2_clip_x(cx0, cx1);
+                if(over && !s) {
+                    static uint16_t const arrow[15] = { 0x6000, 0x7800, 0x7e00, 0x6f80, 0x63e0, 0x60f8,
+                        0x603e, 0x600f, 0x603e, 0x60f8, 0x63e0, 0x6f80, 0x7e00, 0x7800, 0x6000 };
+                    for(int r = 0; r < 15; r++) {
+                        int yy = y + 3 + r;
+                        if(yy < 48 || yy > bot) continue;
+                        for(int b = 0; b < 16; b++)       /* (its white is drawn too: it covers x 360) */
+                            gint_vram[DWIDTH * (FR_Y + yy) + FR_X + at_right(360) + b] =
+                                (arrow[r] >> (15 - b)) & 1 ? 0x001f : OS_WHITE;
+                    }
+                }
             }
         }
         if(s)
@@ -762,6 +798,7 @@ os_next_t gt_run(void)
     while(1) {
         fnmem_forget();                     /* GT4: a row may have changed */
         fnmem_stack_hit = false;
+        gt_dim_hit = false;
         gt_graph_keep(gt_tab == 1);
         if(gt_tab == 0) gt_draw_functions(NULL, -1);
         else if(gt_tab == 1) gt_graph_screen();
@@ -772,6 +809,13 @@ os_next_t gt_run(void)
             gt_graph_keep(false);
             gt_tab = 0;
             fsel = ftop = 0;
+            continue;
+        }
+        if(gt_tab == 1 && gt_dim_hit) {     /* APPS1: {1,2,3}x+{1,2}: the same, the cursor where it was (measured) */
+            gt_dim_hit = false;
+            popup_message("Dimension ERROR", NULL, gt_draw_bare);
+            gt_graph_keep(false);
+            gt_tab = 0;
             continue;
         }
         dupdate();

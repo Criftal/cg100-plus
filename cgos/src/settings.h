@@ -64,6 +64,10 @@ enum {
        CG100+'s boot and power-off pictures (boot.c). Off: the OS's own off,
        no boot; still no white at ON. Appended: older CG100P.CFG files load */
     SI_BOOTSCREEN,
+    /* APPS1: System > CSV Format (Separator 0 Comma 1 Semi-Colon, Decimal Separator 0 Period
+       1 Comma, Import Sub Name 0 Off 1 On) and System > Capture Format (0 Memory 1 Bitmap).
+       System settings, as Theme: appended, so older CG100P.CFG files load */
+    SI_CSVSEP, SI_CSVDEC, SI_CSVSUB, SI_CAPTURE,
     SI_COUNT
 };
 
@@ -81,6 +85,9 @@ extern int32_t set_gridspace;
 void settings_start_sync(void);
 /* CLK1: the CPU clock follows Power Mode (Normal whenever CG100+'s extras are off) */
 void settings_power_apply(void);
+/* APPS1: System > Reset > Settings: every app's Settings item and System's CSV Format back
+   to the factory values (Display, Power, Battery, Capture Format and CG100+'s own stay), saved */
+void settings_reset_setup(void);
 static inline int set_get(int item) { return set_v[item]; }
 
 /* Getters for the apps (graph apps: Grid 0 On 1 Off 2 Line; Axes 0 On 1 Off 2 Scale) */

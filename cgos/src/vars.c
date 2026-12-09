@@ -727,6 +727,24 @@ void vars_clear_apps(void)
     for(int i = 0; i < VA_APPS; i++) vars_set_app(i, NULL, 0);
 }
 
+/* APPS1: System > Reset > Main Memory: every variable, list, matrix, vector, function,
+   Calculate's history and app record goes; the file is written at once */
+static void exact_clear(void);
+void vars_reset_all(void)
+{
+    vars_init();
+    for(int i = 0; i < 29; i++) ev_vars[i] = ev_real(0);
+    ev_ans = ev_real(0);
+    for(int f = 0; f < VARS_FILES; f++)
+        for(int l = 0; l <= VARS_LISTS; l++) { free(lists[f][l]); lists[f][l] = NULL; }
+    for(int m = 0; m < 27; m++) { free(mats[m]); mats[m] = NULL; free(vcts[m]); vcts[m] = NULL; }
+    for(int f = 0; f < VARS_FUNCS; f++) vars_clear_fn(f);
+    vars_set_hist(NULL, 0);
+    vars_clear_apps();
+    exact_clear();
+    vars_save_if_dirty();
+}
+
 /* Exact forms: lists by (file, list), matrices 0-26 and vectors 27-53. An element
    whose double is not the stored one any more is not written (and comes back as
    the double). */
@@ -741,6 +759,11 @@ static int xslot(int kind, int slot)
 }
 
 static bool needs_exact(value_t const *v) { return v->exact && !v->kind && !v->im && v->n > 0 && !(v->n == 1 && v->t[0].q == 1 && v->t[0].s == 1 && !v->t[0].pi); }
+
+static void exact_clear(void)
+{
+    for(int x = 0; x < XSLOTS; x++) { free(xv[x]); xv[x] = NULL; xn[x] = 0; }
+}
 
 void vars_set_exact(int kind, int slot, value_t const *v, int n)
 {

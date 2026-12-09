@@ -305,7 +305,21 @@ static char const *const builtins[7] = { Y_ "A\x90+B", Y_ "A(\x90-B)^2+C", Y_ "A
 /* Tools on the Function tab. f: the row the cursor is on (a defined function
    when f < gt_nfn). Returns what to do: 0 nothing, 1 Delete Formula, 2
    Delete All, 10 + n Built-In Function n, 20 Linear Equation (templates). */
+static int func_tools(int f, void (*under)(void));
+/* APPS1: while the Tools popup is open the list behind it keeps the look it had (measured: Select
+   flips the switch, the row's box changes when the popup closes) */
+int gt_select_held = -1;
+bool gt_select_was;
 int gt_func_tools(int f, void (*under)(void))
+{
+    gt_select_held = f >= 0 && f < gt_nfn ? f : -1;
+    if(gt_select_held >= 0) gt_select_was = gt_fn[f].on;
+    int r = func_tools(f, under);
+    gt_select_held = -1;
+    return r;
+}
+
+static int func_tools(int f, void (*under)(void))
 {
     static popitem_t const dl[2] = { { "Delete Formula", NULL, 0 }, { "Delete All", NULL, 0 } };
     bool on_fn = f >= 0 && f < gt_nfn;
@@ -347,7 +361,7 @@ int gt_func_tools(int f, void (*under)(void))
         func_t *g = &gt_fn[on_fn ? f : 0];
         int c;
         switch(t) {
-        case 0: g->on = !g->on; return 0;
+        case 0: g->on = !g->on; continue;      /* APPS1: the popup stays, its switch flipped (measured) */
         case 1:
             {
                 popitem_t o[5];

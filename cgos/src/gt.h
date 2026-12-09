@@ -209,6 +209,11 @@ enum { GT_GRID_DOTS, GT_GRID_OFF, GT_GRID_LINE };
 enum { GT_AXES_ON, GT_AXES_OFF, GT_AXES_SCALE };
 void gt_setup_menu(void (*under)(void));
 int gt_func_tools(int f, void (*under)(void));
+void gt_zoom_factors(void (*under)(void));     /* APPS1: Tools > Zoom > Zoom In/Out Factors over under */
+extern double gt_zfx, gt_zfy;
+extern bool gt_dim_hit;        /* APPS1: set while drawing a row with lists of different lengths */
+extern int gt_select_held;      /* APPS1: the row whose Select the open Tools popup may flip, */
+extern bool gt_select_was;      /* and how the list behind shows it */
 
 /* KEYS1 (gt_graph.c): SHIFT . on the Graph tab draws the clipboard's f(x) or y=f(x) over the
    graphs (false: not one); gt_paste_clear when the tab is left */

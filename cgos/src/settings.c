@@ -94,6 +94,10 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_POWERMODE]  = { "Power Mode", "Battery Saver\nNormal\nFast", T_LIST },
     [SI_LOWER]      = { "Lowercase Letters", NULL, T_TOG },
     [SI_BOOTSCREEN] = { "Boot Screen", NULL, T_TOG },
+    [SI_CSVSEP]     = { "Separator", "Comma\nSemi-Colon", T_LIST },
+    [SI_CSVDEC]     = { "Decimal Separator", "Period\nComma", T_LIST },
+    [SI_CSVSUB]     = { "Import Sub Name", NULL, T_TOG },
+    [SI_CAPTURE]    = { "Capture Format", "Memory\nBitmap", T_LIST },
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -266,6 +270,24 @@ void settings_power_apply(void)
 void settings_angle_toggle(void)
 {
     ev_angle = ev_angle == ANGLE_DEG ? ANGLE_RAD : ANGLE_DEG;
+    calc_save_settings();
+}
+
+extern uint8_t settings_default_angle, settings_default_lower;
+void settings_reset_setup(void)
+{
+    for(int a = 0; a < SA_APPS; a++)
+        for(int i = 0; i < lists[a].n; i++) {
+            int it = lists[a].items[i];
+            set_v[it] = factory[it];
+        }
+    set_v[SI_ANGLE] = settings_default_angle;
+    set_v[SI_LOWER] = settings_default_lower;
+    set_v[SI_FMTKEY] = factory[SI_FMTKEY];
+    set_v[SI_ENG] = factory[SI_ENG];
+    set_v[SI_CSVSEP] = set_v[SI_CSVDEC] = set_v[SI_CSVSUB] = 0;
+    set_gridspace = 100;
+    push();
     calc_save_settings();
 }
 

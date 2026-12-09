@@ -10,6 +10,7 @@
 #include "settings.h"
 #include "batt.h"
 #include "badges.h"
+#include "vars.h"
 #include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
@@ -17,12 +18,15 @@
 extern bopti_image_t img_sys_status;
 void calc_save_settings(void);
 
-#define ROWS 9
+/* APPS1: OS 02.20 has ten rows (Capture Format between CSV Format and User
+   Name; emulator, tests/apps1_ref/sys_manager_*.png); the list keeps its place
+   when the app is left and opened again (measured), until CG100+ restarts. */
+#define ROWS 10
 #define VIS  7
 static char const *const names[ROWS] = { "Reset", "Version", "Language", "Country",
-    "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "User Name" };
-/* which icon each row uses (the last two stock icons are not cut yet: none) */
-static int const icon_of[ROWS] = { 0, 1, 2, 3, 4, 5, 6, -1, -1 };
+    "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "Capture Format", "User Name" };
+/* which icon each row uses (sys_icons: 0-6 the OS's first seven, 7 CG100+'s, 8-10 cut in APPS1) */
+static int const icon_of[ROWS] = { 0, 1, 2, 3, 4, 5, 6, 8, 9, 10 };
 static int sel, top;
 
 static void px(int x, int y, uint16_t c) { gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c; }
@@ -44,6 +48,14 @@ static void icon(int k, int y, bool hl)
             }
             px(c, y + r, v);
         }
+}
+
+/* APPS1: a lit icon as cut from the OS (the bar's black left out) */
+static void icon_lit(int k, int y)
+{
+    for(int r = 0; r < 24; r++)
+        for(int c = 0; c < 32; c++)
+            if(sys_icons[k][r][c] != 0) px(c, y + r, sys_icons[k][r][c]);
 }
 
 static void chevron(int y, uint16_t c)
@@ -73,6 +85,19 @@ static void title(char const *t)
     os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, t);
 }
 
+/* APPS1: the System Manager's own scrollbar (measured on the real 10-row list:
+   rows 48-163 for the first 7, 98-214 for the last): a 167-row track, the
+   thumb from the share of rows above the view to the share up to its end; the
+   middle column whole, the outer two a row shorter at each end */
+static void mgr_scrollbar(int n, int vis, int first)
+{
+    int t = 48 + 167 * first / n, b = 48 + 167 * (first + vis) / n - 1, x = FR_X + at_right(381);
+    b += FR_DB * (first + vis) / n;
+    drect(x, FR_Y + t, x, FR_Y + b, OS_BLACK);
+    drect(x - 1, FR_Y + t + 1, x - 1, FR_Y + b - 1, OS_BLACK);
+    drect(x + 1, FR_Y + t + 1, x + 1, FR_Y + b - 1, OS_BLACK);
+}
+
 static void draw_manager(void)
 {
     title("System Manager");
@@ -84,11 +109,15 @@ static void draw_manager(void)
             drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
         }
-        if(icon_of[i] >= 0) icon(icon_of[i], y, hl);
+        /* (APPS1's three icons have their lit pictures too: 11-13, as cut; and
+           Language's, 14: the rule below is 15 pixels off for it, measured) */
+        if(icon_of[i] >= 8 && hl) icon_lit(icon_of[i] + 3, y);
+        else if(icon_of[i] == 2 && hl) icon_lit(14, y);
+        else if(icon_of[i] >= 0) icon(icon_of[i], y, hl);
         os_text(FR_X + 36, FR_Y + y, OSF_MATH, fg, names[i]);
         chevron(y, fg);
     }
-    scrollbar(ROWS, VIS, top);
+    mgr_scrollbar(ROWS, VIS, top);
 }
 
 /* System Manager > Display Settings: the OS has one item, Backlight Level;
@@ -558,10 +587,337 @@ static os_next_t battery_page(void)
     }
 }
 
+//--- APPS1: Reset, Version, Language, Country, CSV Format, Capture Format, User Name -------------
+/* Each page as OS 02.20 draws it (emulator frames, tests/apps1_ref/sys_*.png). CG100+
+   runs in English for the United Kingdom only: picking another language or country,
+   or a Reset of storage, says so plainly instead of pretending. */
+void calc_reset_memory(void);
+extern bopti_image_t img_sys_lang_art, img_sys_country_art, img_sys_country_art2, img_mod_alock;
+
+/* the page's one row: its value, lit, with the chevron (as Battery Settings) */
+/* System's Tools popups have the whole frame (measured: its bottom edge; as Distribution's) */
+static int sys_list(char const *title, popitem_t const *it, int n, void (*behind)(void))
+{
+    popup_whole_frame = true;
+    int r = popup_list(title, it, n, 0, behind);
+    popup_whole_frame = false;
+    return r;
+}
+
+static void value_row(int y, char const *v, bool hl)
+{
+    uint16_t fg = hl ? OS_WHITE : OS_BLACK;
+    if(hl) {
+        drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+        theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+    }
+    os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, v);
+    if(hl) chevron(y, fg);
+}
+
+/* a page of one value: OK (or EXE, RIGHT) opens the choices; returns GO_HOME or GO_QUIT */
+static os_next_t one_value_page(void (*draw)(void), char const *ask, char const *const *opts, int n,
+    int (*cur)(void), void (*pick)(int))
+{
+    while(1) {
+        draw();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK || k == K_LEFT) return GO_QUIT;
+        if(k == K_OK || k == K_EXE || k == K_RIGHT) {
+            int p = popup_choose(ask, opts, n, cur(), draw);
+            if(p >= 0) pick(p);
+        }
+    }
+}
+
+/* Version: the OS's (CG100+ runs on OS 02.20); TOOLS has OS Update, which an add-in cannot do */
+static void draw_version(void)
+{
+    title("Version");
+    os_text(FR_X + 18, FR_Y + 66, OSF_MENU, OS_BLACK, "OS");
+    os_text(FR_X + 18, FR_Y + 96, OSF_MATH, OS_BLACK, "02.20.0202");
+    os_text(FR_X + 18, FR_Y + at_bottom(183), OSF_MENU, OS_BLACK, "(C) 2024 CASIO COMPUTER CO., LTD.");
+}
+
+static os_next_t version_page(void)
+{
+    while(1) {
+        draw_version();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK || k == K_LEFT) return GO_QUIT;
+        if(k == K_TOOLS) {
+            static popitem_t const t[1] = { { "OS Update", NULL, 0 } };
+            if(sys_list("Tools", t, 1, draw_version) == 0)
+                popup_message("OS Update: leave CG100+", "and use the OS's System app", draw_version);
+        }
+    }
+}
+
+/* Language and Country: the value, and Casio's picture under it */
+static char const *const lang_names[6] = { "English", "Espa\xe6\x12ol", "Fran\xe6\x08" "ais", "Italiano",
+    "Portugu\xe6\x0b" "s", "Nederlands" };
+static char const *const country_names[4] = { "International", "Portugal", "United Kingdom", "United States" };
+static void draw_language(void)
+{
+    title("Language");
+    value_row(48, lang_names[0], true);
+    dimage(FR_X + at_mid_x(83), FR_Y + at_mid_y(107), &img_sys_lang_art);
+}
+static void draw_country(void)
+{
+    title("Country");
+    value_row(48, country_names[2], true);
+    /* (in two halves: the globe has more colours than one picture holds) */
+    dimage(FR_X + at_mid_x(79), FR_Y + at_mid_y(104), &img_sys_country_art);
+    dimage(FR_X + at_mid_x(178), FR_Y + at_mid_y(104), &img_sys_country_art2);
+}
+static int cur_english(void) { return 0; }
+static int cur_uk(void) { return 2; }
+static void pick_language(int p)
+{
+    if(p != 0) popup_message("CG100+ is in English only", NULL, draw_language);
+}
+static void pick_country(int p)
+{
+    if(p != 2) popup_message("CG100+ is set up for the UK only", NULL, draw_country);
+}
+
+/* CSV Format: three rows of two lines (as Power Properties), saved with the settings */
+static int csel;
+static char const *const sep_names[2] = { "Comma", "Semi-Colon" };
+static char const *const dec_names[2] = { "Period", "Comma" };
+static char const *const sub_names[2] = { "On", "Off" };
+static char const *const csv_labels[3] = { "Separator:", "Decimal Separator:", "Import Sub Name:" };
+static char const *csv_value(int i)
+{
+    return i == 0 ? sep_names[set_v[SI_CSVSEP] & 1] : i == 1 ? dec_names[set_v[SI_CSVDEC] & 1]
+         : sub_names[set_v[SI_CSVSUB] == 1 ? 0 : 1];
+}
+static void draw_csv(void)
+{
+    title("CSV Format");
+    for(int i = 0; i < 3; i++) {
+        int y = 48 + 48 * i;
+        bool hl = i == csel;
+        uint16_t fg = hl ? OS_WHITE : OS_BLACK;
+        char const *v = csv_value(i);
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47);
+        }
+        os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, csv_labels[i]);
+        os_text(FR_X + at_right(360) - os_text_width(OSF_MATH, v), FR_Y + y + 24, OSF_MATH, fg, v);
+        if(hl) chevron(y + 24, fg);
+    }
+}
+static os_next_t csv_page(void)
+{
+    csel = 0;
+    while(1) {
+        draw_csv();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK || k == K_LEFT) return GO_QUIT;
+        if(k == K_UP) csel = (csel + 2) % 3;
+        if(k == K_DOWN) csel = (csel + 1) % 3;
+        if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
+        char t[24];
+        strcpy(t, csv_labels[csel]);
+        int p;
+        if(csel == 0) {
+            p = popup_choose(t, sep_names, 2, set_v[SI_CSVSEP] & 1, draw_csv);
+            if(p < 0) continue;
+            set_v[SI_CSVSEP] = (uint8_t)p;
+            if(p == 0) set_v[SI_CSVDEC] = 0;    /* a comma between values: the decimal point is a period */
+        }
+        else if(csel == 1) {
+            p = popup_choose(t, dec_names, 2, set_v[SI_CSVDEC] & 1, draw_csv);
+            if(p < 0) continue;
+            /* the manual: with Comma as the separator, Comma cannot be chosen here */
+            if(p == 1 && set_v[SI_CSVSEP] == 0) continue;
+            set_v[SI_CSVDEC] = (uint8_t)p;
+        }
+        else {
+            p = popup_choose(t, sub_names, 2, set_v[SI_CSVSUB] == 1 ? 0 : 1, draw_csv);
+            if(p < 0) continue;
+            set_v[SI_CSVSUB] = p == 0;
+        }
+        calc_save_settings();
+    }
+}
+
+/* Capture Format: Memory (.g4p) or Bitmap (.bmp). CG100+'s capture (capture.c)
+   can only write .bmp; the setting is kept as the OS shows it */
+static char const *const capture_names[2] = { "Memory", "Bitmap" };
+static void draw_capture(void)
+{
+    title("Capture Format");
+    value_row(48, capture_names[set_v[SI_CAPTURE] & 1], true);
+}
+static int cur_capture(void) { return set_v[SI_CAPTURE] & 1; }
+static void pick_capture(int p)
+{
+    if(p == set_v[SI_CAPTURE]) return;
+    set_v[SI_CAPTURE] = (uint8_t)p;
+    calc_save_settings();
+}
+
+/* User Name: two lines of up to 19 characters (CG100P.USR), typed with the
+   alpha lock on as the page opens (its icon in the status bar); ALPHA turns it
+   off for digits. The lit line has Casio's pencil at its end. "ID" is the
+   calculator's number: CG100+ cannot read it, so it shows the emulator's zeros */
+#define UN_MAX 19
+#define USER_FILE "CG100P.USR"
+static char uname[2][UN_MAX + 1];
+static bool uloaded;
+static int usel;
+static bool ualock;
+static uint16_t const pencil[15] = { 0x0018,0x003c,0x001e,0x00ce,0x01e4,0x03f0,0x07f0,0x0fe0,0x1fc0,0x3f80,
+    0x7f00,0xfe00,0xfc00,0xf800,0xf000 };
+
+static void user_load(void)
+{
+    if(uloaded) return;
+    uloaded = true;
+    char b[2 * (UN_MAX + 1)];
+    if(file_read(USER_FILE, b, sizeof b) != (int)sizeof b) return;
+    for(int i = 0; i < 2; i++) {
+        memcpy(uname[i], b + i * (UN_MAX + 1), UN_MAX);
+        uname[i][UN_MAX] = 0;
+    }
+}
+static void user_save(void)
+{
+    char b[2 * (UN_MAX + 1)];
+    memset(b, 0, sizeof b);
+    for(int i = 0; i < 2; i++) memcpy(b + i * (UN_MAX + 1), uname[i], strlen(uname[i]));
+    file_write(USER_FILE, b, sizeof b);
+}
+
+static void draw_user(void)
+{
+    title("User Name");
+    if(ualock) dsubimage(FR_X + 16, FR_Y, &img_mod_alock, 0, 0, 23, 23, DIMAGE_NONE);
+    for(int i = 0; i < 2; i++) {
+        int y = 48 + 72 * i;
+        bool hl = i == usel;
+        uint16_t fg = hl ? OS_WHITE : OS_BLACK;
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+            for(int r = 0; r < 15; r++)
+                for(int c = 0; c < 16; c++)
+                    if((pencil[r] >> (15 - c)) & 1) px(at_right(362) + c, y + 4 + r, fg);
+        }
+        os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, uname[i]);
+        drect(FR_X + 18, FR_Y + y + 26, FR_X + at_right(359), FR_Y + y + 26, OS_BLACK);
+    }
+    os_text(FR_X, FR_Y + 96, OSF_MATH, 0x001f, "Organization");
+    os_text(FR_X + 24, FR_Y + at_bottom(183), OSF_MENU, OS_BLACK, "ID: 00000000");
+}
+
+/* the letter each key types with ALPHA (the orange legends) */
+static char alpha_char(int k)
+{
+    static int const keys[27] = { K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE, K_EXP, K_COMMA, K_SIN, K_COS,
+        K_TAN, K_LPAR, K_RPAR, K_7, K_8, K_9, K_4, K_5, K_6, K_MUL, K_DIV, K_1, K_2, K_3, K_PLUS, K_MINUS,
+        K_0, K_DOT };
+    for(int i = 0; i < 27; i++) if(keys[i] == k) return i < 26 ? (char)('A' + i) : ' ';
+    return 0;
+}
+static char digit_char(int k)
+{
+    static int const keys[11] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_DOT };
+    for(int i = 0; i < 11; i++) if(keys[i] == k) return "0123456789."[i];
+    return 0;
+}
+
+static os_next_t user_page(void)
+{
+    user_load();
+    usel = 0;
+    ualock = true;
+    os_next_t next = GO_QUIT;
+    while(1) {
+        draw_user();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) { next = GO_HOME; break; }
+        if(k == K_BACK) break;
+        if(k == K_UP || k == K_DOWN) { usel ^= 1; continue; }
+        if(k == K_ALPHA) { ualock = !ualock; continue; }
+        if(k == K_TOOLS) {
+            static popitem_t const t[1] = { { "Delete All", NULL, 0 } };
+            if(sys_list("Tools", t, 1, draw_user) == 0) uname[0][0] = uname[1][0] = 0;
+            continue;
+        }
+        char *s = uname[usel];
+        int n = (int)strlen(s);
+        if(k == K_DEL && n) s[n - 1] = 0;
+        else if(k == K_AC) s[0] = 0;
+        else if(k == K_OK || k == K_EXE) usel ^= 1;
+        else {
+            char c = ualock ? alpha_char(k) : digit_char(k);
+            if(c && n < UN_MAX) { s[n] = c; s[n + 1] = 0; }
+        }
+    }
+    user_save();
+    return next;
+}
+
+/* Reset: the OS's five kinds. Settings and Main Memory are CG100+'s own (its
+   settings, and its variables, lists, matrices, functions and history); the
+   storage ones would wipe the calculator's files, CG100+ included, so they
+   are left to the OS's own System app, and the page says so. */
+static int rsel;
+static char const *const reset_names[5] = { "Settings", "Main Memory", "Storage Memory", "Main&Storage",
+    "Initialize All" };
+static void draw_reset(void)
+{
+    title("Reset");
+    for(int i = 0; i < 5; i++) {
+        int y = 48 + 24 * i;
+        bool hl = i == rsel;
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+        }
+        os_text(FR_X + 18, FR_Y + y, OSF_MATH, hl ? OS_WHITE : OS_BLACK, reset_names[i]);
+    }
+}
+static os_next_t reset_page(void)
+{
+    rsel = 0;
+    while(1) {
+        draw_reset();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK || k == K_LEFT) return GO_QUIT;
+        if(k == K_UP) rsel = (rsel + 4) % 5;
+        if(k == K_DOWN) rsel = (rsel + 1) % 5;
+        if(k != K_OK && k != K_EXE) continue;
+        if(rsel >= 2) {
+            popup_message("Storage is reset by", "the OS's own System app", draw_reset);
+            continue;
+        }
+        static char const *const yn[2] = { "OK", "Cancel" };
+        if(popup_ask("Reset OK?", yn, 2, draw_reset) != 0) continue;
+        if(rsel == 0) settings_reset_setup();
+        else { vars_reset_all(); calc_reset_memory(); }
+        popup_message("Reset!", NULL, draw_reset);
+    }
+}
+
 os_next_t sys_run(void)
 {
     key_wait_release();
-    sel = top = 0;
+    /* APPS1: the list keeps its place (sel, top) from the last time */
     while(1) {
         if(sel < top) top = sel;
         if(sel >= top + VIS) top = sel - VIS + 1;
@@ -571,11 +927,20 @@ os_next_t sys_run(void)
         if(k == K_HOME || k == K_BACK) return GO_HOME;
         if(k == K_UP) sel = (sel + ROWS - 1) % ROWS;
         if(k == K_DOWN) sel = (sel + 1) % ROWS;
-        if((k == K_OK || k == K_EXE || k == K_RIGHT) && sel == 4)
-            if(display_page() == GO_HOME) return GO_HOME;
-        if((k == K_OK || k == K_EXE || k == K_RIGHT) && sel == 5)
-            if(power_page() == GO_HOME) return GO_HOME;
-        if((k == K_OK || k == K_EXE || k == K_RIGHT) && sel == 6)
-            if(battery_page() == GO_HOME) return GO_HOME;
+        if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
+        os_next_t r = GO_QUIT;
+        switch(sel) {
+        case 0: r = reset_page(); break;
+        case 1: r = version_page(); break;
+        case 2: r = one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language); break;
+        case 3: r = one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country); break;
+        case 4: r = display_page(); break;
+        case 5: r = power_page(); break;
+        case 6: r = battery_page(); break;
+        case 7: r = csv_page(); break;
+        case 8: r = one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture); break;
+        case 9: r = user_page(); break;
+        }
+        if(r == GO_HOME) return GO_HOME;
     }
 }

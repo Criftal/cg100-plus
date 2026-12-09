@@ -140,7 +140,8 @@ enum { VA_APP_EQ, VA_APP_SOLVER, VA_APP_RECUR, VA_APP_DIST, VA_APP_NUMINEQ, VA_A
        VA_APP_XFORM, VA_APP_XFB, VA_APP_STATT, VA_APP_STATV /* ST3: fn_stat.c */, VA_APP_XEQX /* UX8: x_eqx.c shared f(x) */, VA_APPS = 16 };
 void vars_set_app(int app, uint8_t const *d, uint32_t len);     /* NULL or 0: none */
 uint8_t const *vars_app(int app, uint32_t *len);
-void vars_clear_apps(void);             /* every app-state record (for a later Reset) */
+void vars_clear_apps(void);
+void vars_reset_all(void);              /* APPS1: System > Reset > Main Memory (written at once) */             /* every app-state record (for a later Reset) */
 
 typedef struct { uint8_t *p; uint32_t n, cap; bool fail; } vpack_t;
 void vp_begin(vpack_t *w, int version);

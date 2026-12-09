@@ -186,6 +186,7 @@ bool popup_whole_frame;
 int popup_typed = -1;
 int popup_from;
 int popup_ask_title_y = 45;
+bool popup_title_left;          /* APPS1: popup_choose's long lists: the title at the left */
 static bool drawing_only;
 void (*popup_art)(int i, int y, bool sel);
 
@@ -314,7 +315,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     }
     else {
         int tw = os_text_width(OSF_MENU, title);
-        os_text(OS_X + 191 - tw / 2, OS_Y + 45, OSF_MENU, OS_BLACK, title);
+        os_text(OS_X + (popup_title_left ? 43 : 191 - tw / 2), OS_Y + 45, OSF_MENU, OS_BLACK, title);
     }
 
 list:;
@@ -586,6 +587,18 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
    measured on OS 02.20: the same panel, rows and badges) */
 static int choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void), bool plain)
 {
+    /* APPS1: more than five choices (System > Language, measured): the list popup's
+       panel from y 35, five rows that scroll with its scrollbar, the title at the left */
+    if(n > 5 && n <= 16 && !plain) {
+        popitem_t it[16];
+        for(int k = 0; k < n; k++) it[k] = (popitem_t){ items[k], NULL, POP_CHECK_ANY | (k == checked ? POP_CHECK : 0) };
+        bool wf = popup_whole_frame;
+        popup_title_left = popup_whole_frame = true;
+        int r = popup_list(title, it, n, 0, behind);
+        popup_title_left = false;
+        popup_whole_frame = wf;
+        return r;
+    }
     int sel = 0, dx = plain ? CH_PLAIN_DX : CH_DX;
     bool first = true;
     key_wait_release();

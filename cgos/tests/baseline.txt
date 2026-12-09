@@ -85,3 +85,4 @@ boot2test 59 59
 keys1test 62 62
 theme2test 336 336
 basen1test 205 205
+apps1test 108 108

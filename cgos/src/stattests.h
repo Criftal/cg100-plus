@@ -61,6 +61,8 @@ bool stat_line_value(int i, double *v);         /* line i's number, for Save Res
 void stat_note_value(double v);                 /* ... of the line just added */
 int stat_gather(int xl, int yl, int fl, double **x, double **y, double **f, char const **why);
 void stat_draw_results(void);
+/* APPS1: LinearReg t Test > Save Function: b x + a into the y memory picked (stat.c) */
+void stat_save_line(double a, double b, void (*behind)(void));
 void stat_draw_form(void);              /* the setup form (UX6) */
 void stat_tabs_test(int kind);          /* 0 "Setup | Results", 1 "Results | Graph" */
 void stat_tabs_table(bool graph);       /* under a results table */
