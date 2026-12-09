@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """FEMBOY: the Femboy theme (Sayer 7 Dec 17:47: public, "at the very bottom of the themes"; "obv fem gets
 extra stuff") and its extras (src/theme.c, FEMBOY).   tests/femboytest.py [-v] [--sheet FILE]
-1. The palette: the last of the palettes, the only one with extras; its text pairs are checked by
+1. The palette: number 12 (saved settings keep it), the only one with extras; its text pairs are checked by
    themetest (WCAG 4.5); here every colour of the bars' gradient keeps the bar text >= 4.5.
-2. The novice's route from HOME: System > Display Settings > Theme; Femboy is the last row of the list,
-   below every other theme; OK shows it at once, it is saved, a restart starts in it (with the splash).
+2. The novice's route from HOME: System > Display Settings > Theme; Femboy is the last card of the
+   picker (THEME2), after every other theme; OK shows it at once, it is saved, a restart starts in it (with the splash).
 3. The extras, on the main screens from HOME. Each is found as the difference between the frame and the
    same frame with the extras left out (SIM_FBPLAIN), and each must be there:
    - the status bar's heart (46 pixels, pastel pink) and the gradient (rose at the left, lavender at the right);
    - the splash line on the first HOME screen (bar text colour), not in the text log, gone after a key;
-   - a heart on a lit list row (27 pixels, pastel pink: a decoration, not the row's text colour) after its name;
+   - a heart on a lit list row (27 pixels, pastel pink: a decoration, not the row's text colour) after its name,
+     and none on a row with a value or a button (THEME2: "Angle ♥ Degree" read as part of the value);
    - the lit HOME tile's two sparkles (17 + 9 pixels);
    - the cursor: hot pink with a heart on its top 7 wide, blinking as before (shown, hidden, shown).
 4. The extras cover nothing: every pixel they change is, in Casio's colours (the Light frame), the page's
@@ -71,22 +72,25 @@ for line in out.splitlines():
         i, name, rest = line[4:].split('|')
         PAL.append((name, {k: int(v, 16) for k, v in (kv.split('=') for kv in rest.split())}))
 N = len(PAL)
-FB = N - 1
+FB = [n for n, _ in PAL].index('Femboy')
 P = PAL[FB][1]
-check('Femboy is the last palette', PAL[FB][0] == 'Femboy', PAL[FB][0])
+check('Femboy keeps its number (12: a saved Femboy stays Femboy)', FB == 12, FB)
 check('only Femboy has extras', [n for n, p in PAL if p.get('ex')] == ['Femboy'])
 HEART, CURSOR, G0, G1 = c8(0xFFC8E6), c8(0xD81B67), c8(0xC03A7C), c8(0x8456C0)
 
 #--- 2. The route from HOME -------------------------------------------------------------------------
 
 ROUTE = 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK DOWN DOWN'
-rc, ppm, log = run(ROUTE + ' OK' + ' DOWN' * (N - 1))
+# THEME2: the picker, three cards a row: Femboy is the last card (the others in the list's order before it)
+ORDER = [n for n, p in PAL if not p.get('ex')] + [n for n, p in PAL if p.get('ex')]
+DOWNS = ' DOWN' * ((N + 2) // 3)
+rc, ppm, log = run(ROUTE + ' OK' + DOWNS)
 last = log.split('KEY DOWN')[-1]
-rows = re.findall(r'TEXT 85 (72|97|122|147|172) (.+)', last)
-check('the Theme list: Femboy is the last row, below every other theme', rows and rows[-1][1] == 'Femboy'
-      and [n for _, n in rows] == [n for n, _ in PAL[N - len(rows):]], str(rows))
+rows = [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', last) if int(y) > 100]
+check('the Theme picker: Femboy is the last card, after every other theme', rows and rows[-1] == 'Femboy'
+      and rows == ORDER[N - len(rows):], str(rows))
 with tempfile.TemporaryDirectory() as st:
-    rc, ppm, log = run(ROUTE + ' OK' + ' DOWN' * (N - 1) + ' OK', SIM_STORE=st)
+    rc, ppm, log = run(ROUTE + ' OK' + DOWNS + ' OK', SIM_STORE=st)
     w, h, f = frame(ppm)
     check('OK on Femboy: the page is Femboy at once', rc == 0 and f[w * 150 + 200] == P['bg'], '%04x' % f[w * 150 + 200])
     check('...and the row says Femboy', re.search(r'TEXT \d+ \d+ Femboy\n', log.split('KEY OK')[-1]) is not None)
@@ -113,16 +117,16 @@ SCREENS = [     # name, keys from HOME, the extras it must show
     ('Calculate cursor hidden', 'OK 1 PLUS 2 PAUSE=500', {'nocursor'}),
     ('Calculate cursor back', 'OK 1 PLUS 2 PAUSE=1000', {'cursor'}),
     ('Calculate result', 'OK 1 FRAC 2 RIGHT PLUS SQRT 3 EXE', {'cursor'}),
-    ('Calculate Settings', 'OK SETTINGS', {'rowheart'}),
+    ('Calculate Settings', 'OK SETTINGS', {'norowheart'}),     # THEME2: rows with a value: no heart between the two
     ('Calculate Tools', 'OK TOOLS', {'rowheart'}),
-    ('Calculate Catalog', 'OK CATALOG', {'rowheart'}),
+    ('Calculate Catalog', 'OK CATALOG', {'norowheart'}),
     ('Search', 'SHIFT CATALOG', {'rowheart'}),
     ('System Manager', 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK', {'rowheart'}),
     ('Display Settings', 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK', {'rowheart'}),
-    ('Theme list', ROUTE + ' OK', {'rowheart'}),
+    ('Theme list', ROUTE + ' OK', {'norowheart'}),               # (the picker: a name too short for one)
     ('Equation', 'RIGHT OK', {'sparkle'}),
     ('Trig Solve', 'RIGHT OK DOWN DOWN DOWN EXE', set()),
-    ('Graph functions', GR, {'rowheart'}),
+    ('Graph functions', GR, {'norowheart'}),                    # (the row's ... button: no heart in the entry)
     ('Graph', GR + ' NEXTTAB EXE', {'heart', 'gradient'}),
     ('Distribution', 'RIGHT RIGHT OK', {'sparkle'}),
     ('Statistics', 'RIGHT RIGHT RIGHT OK 1 EXE 2 EXE 3 EXE', set()),
@@ -190,9 +194,11 @@ for name, keys, want, ok, shown, plain, raw, light, bad, log in res:
               '%d px' % len(cur))       # (at a line's start the heart's left is past the frame's edge)
     if 'nocursor' in want:
         check(name + ': the cursor blinks off (no heart)', not cur, '%d px' % len(cur))
-    if not want & {'rowheart', 'sparkles', 'sparkle'}:
+    if 'norowheart' in want:
+        check(name + ': no heart between a lit row\'s name and its value', not rowh, '%d px' % len(rowh))
+    if not want & {'rowheart', 'norowheart', 'sparkles', 'sparkle'}:
         check(name + ': no hearts or sparkles where nothing is lit', not lit and not rowh, '%d px' % len(lit + rowh))
-    elif 'rowheart' in want:
+    elif want & {'rowheart', 'norowheart'}:
         check(name + ': no sparkles on a list row', not lit, '%d px' % len(lit))
     shots.append((name, shown))
 
@@ -203,7 +209,7 @@ def other(args):
     a = run(keys, SIM_THEME=str(t))[1]
     b = run(keys, SIM_THEME=str(t), SIM_FBPLAIN='1')[1]
     return t, keys, a, b
-jobs = [(t, k) for t in range(1, N - 1) for k in ('', 'OK 1 PLUS 2', 'OK SETTINGS')]
+jobs = [(t, k) for t in range(1, N) if t != FB for k in ('', 'OK 1 PLUS 2', 'OK SETTINGS')]
 with ThreadPoolExecutor(16) as ex:
     for t, keys, a, b in ex.map(other, jobs):
         w, h, s = frame(a)

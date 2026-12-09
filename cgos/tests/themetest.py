@@ -8,8 +8,8 @@
 2. The tags (theme.h) are colours no Casio screen or picture uses (the scraped OS frames, the assets).
 3. Light is Casio's own colours: frames with SIM_THEME=light are byte for byte the frames without it,
    vanilla and with CG100+'s additions.
-4. The novice's route from HOME: System, Display Settings, Theme; the list is Casio's (checked, scrolls
-   past 5, the bar starts on the current theme); OK shows the theme at once, it is saved in CG100P.CFG and
+4. The novice's route from HOME: System, Display Settings, Theme; the picker (THEME2: cards in the
+   list's order, scrolls a row at a time, opens on the current theme); OK shows the theme at once, it is saved in CG100P.CFG and
    a restart starts in it. Vanilla (SIM_VANILLA) has no Theme row: the page is as before.
 5. Old settings files: a CG13 record from before themes (one value fewer) loads, keeps its values, Light;
    a CG12 record loads, Light; a record with a theme past the list is refused (factory settings).
@@ -158,17 +158,21 @@ check('Display Settings has a Theme row showing Light', rc == 0 and re.search(r'
 rc, ppm, log = run(ROUTE, vanilla=True)
 check('vanilla Display Settings: no Theme row', rc == 0 and 'Theme' not in log and 'Full Screen' in log)
 rc, ppm, log = run(ROUTE + ' OK')
-names = re.findall(r'TEXT 85 (?:72|97|122|147|172) (.+)', log.split('KEY OK')[-1])
-check('the list: Casio\'s popup, first 5 themes', names[:5] == [n for n, _ in PAL[:5]], str(names[:6]))
-rc, ppm, log = run(ROUTE + ' OK' + ' DOWN' * 6)
-last = log.split('KEY DOWN')[-1]
-check('the list scrolls past 5 (Forest in, Light out)', 'Forest' in last and 'TEXT 85 72 Light' not in last)
+# THEME2: a full-screen picker, three cards a row, two rows: the names under them (Femboy's extras last)
+ORDER = [n for n, p in PAL if not p.get('ex')] + [n for n, p in PAL if p.get('ex')]
+def cards(log, after='KEY OK'):
+    return [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', log.split(after)[-1]) if int(y) > 100]
+names = cards(log)
+check('the picker: cards in order, the first 6 themes', names == ORDER[:6], str(names))
+rc, ppm, log = run(ROUTE + ' OK DOWN DOWN')
+last = cards(log, 'KEY DOWN')
+check('the picker scrolls a row at a time (Forest in, Light out)', 'Forest' in last and 'Light' not in last, str(last))
 def px(ppm, x, y):
     im = Image.open(io.BytesIO(ppm)).convert('RGB')
     r, g, b = im.getpixel((x, y))
     return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
 with tempfile.TemporaryDirectory() as st:
-    rc, ppm, log = run(ROUTE + ' OK DOWN OK', SIM_STORE=st)
+    rc, ppm, log = run(ROUTE + ' OK RIGHT OK', SIM_STORE=st)
     dark = PAL[1][1]
     check('OK on Dark: the page is Dark at once', rc == 0 and px(ppm, 200, 150) == dark['bg'], '%04x' % px(ppm, 200, 150))
     check('...and the row says Dark', re.search(r'TEXT \d+ \d+ Dark\n', log.split('KEY OK')[-1]) is not None)
@@ -177,12 +181,12 @@ with tempfile.TemporaryDirectory() as st:
     rc, ppm, log = run('', SIM_STORE=st)
     check('a restart starts in Dark (HOME)', rc == 0 and px(ppm, 200, 120) == dark['bg'], '%04x' % px(ppm, 200, 120))
     rc, ppm, log = run(ROUTE + ' OK', SIM_STORE=st)
-    check('the list opens on Dark, checked', re.search(r'TEXT \d+ \d+ Dark', log.split('KEY OK')[-1]) is not None
-          and px(ppm, 200, 101) == dark['sel'], 'bar %04x' % px(ppm, 200, 101))
-    rc, ppm, log = run(ROUTE + ' OK UP OK', SIM_STORE=st)
+    check('the picker opens on Dark, its name lit', re.search(r'TEXT \d+ \d+ Dark', log.split('KEY OK')[-1]) is not None
+          and px(ppm, 200, 112) == dark['sel'], 'bar %04x' % px(ppm, 200, 112))
+    rc, ppm, log = run(ROUTE + ' OK LEFT OK', SIM_STORE=st)
     rc, ppm, log = run('', SIM_STORE=st)
     check('back to Light: Casio\'s HOME again', rc == 0 and ppm == run('')[1])
-    rc, ppm, log = run(ROUTE + ' OK DOWN BACK', SIM_STORE=st)
+    rc, ppm, log = run(ROUTE + ' OK RIGHT BACK', SIM_STORE=st)
     check('BACK leaves the theme as it was', px(ppm, 200, 150) == 0xffff)
 
 #--- 5. Old settings files ----------------------------------------------------------------------

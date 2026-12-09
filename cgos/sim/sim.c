@@ -178,6 +178,8 @@ static int nkeys, ki;
 #include <linux/perf_event.h>
 long sim_cost[COST_N];
 _Bool sim_slow;
+static int sim_argc;            /* (the keys, for the logs) */
+static char **sim_argv;
 static long cost_px, cost_img, cost_frames, cost_write;   /* (cost_write: bytes written to storage files) */
 static int cost_on, cost_fd = -1;
 static char const *cost_key = "(open)";
@@ -257,8 +259,82 @@ static long long pz_ins0;
 static bool pauselog;
 #define SIM_PAUSE (-100)
 extern bool batt_frame(void) __attribute__((weak));
-void dupdate(void) { if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) theme_frame(); /* THEME1: as the calculator's (theme.c) */ }
-void cg_update_rect(int x0, int y0, int x1, int y1) { if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); }
+/* THEME2: the panel's frame, as the calculator's (theme.c __wrap_dupdate: theme_present into
+   one buffer, sent by one DMA). SIM_PANELCOST=1: a line per frame on stderr,
+   "PANEL <instructions> <rows mapped>" (this PC's instructions in theme_present: what a
+   theme adds to a frame; Light adds none). SIM_PANELCHECK=<file>: each frame is also
+   mapped whole, afresh; a line in the file for each frame where the two differ. */
+static uint16_t sim_panel[DWIDTH * DHEIGHT];
+static void panel_frame(void)
+{
+    static int fd = -2;
+    if(fd == -2) {
+        fd = -1;
+        if(getenv("SIM_PANELCOST")) {
+            struct perf_event_attr a;
+            memset(&a, 0, sizeof a);
+            a.type = PERF_TYPE_HARDWARE; a.size = sizeof a; a.config = PERF_COUNT_HW_INSTRUCTIONS;
+            a.exclude_kernel = 1; a.exclude_hv = 1;
+            fd = syscall(SYS_perf_event_open, &a, 0, -1, -1, 0);
+        }
+    }
+    long long i0 = 0, i1 = 0;
+    if(fd >= 0 && read(fd, &i0, sizeof i0) != sizeof i0) i0 = 0;
+    /* (not in a key's cost: SIM_COST counts the app's work, the same in every theme) */
+    if(cost_fd >= 0) ioctl(cost_fd, PERF_EVENT_IOC_DISABLE, 0);
+    int n = theme_present(sim_panel);
+    if(cost_fd >= 0 && !getenv("SIM_PANELCHECK") && !getenv("SIM_LITLOG")) ioctl(cost_fd, PERF_EVENT_IOC_ENABLE, 0);
+    if(fd >= 0) {
+        if(read(fd, &i1, sizeof i1) != sizeof i1) i1 = 0;
+        fprintf(stderr, "PANEL %lld %d\n", i1 - i0, n);
+    }
+    else if(getenv("SIM_PANELCOST")) fprintf(stderr, "PANEL 0 %d\n", n);
+    /* THEME2 (audit): SIM_LITLOG=<file>: a black bar (>= 120 columns, >= 12 rows) on the page
+       that is not a registered lit row (theme_sel_rect) is logged: it shows as an ink bar */
+    char const *ll = getenv("SIM_LITLOG");
+    if(ll) {
+        int run = 0, y0 = -1;
+        for(int y = FR_Y + 23; y < FR_Y + FR_H - 23; y++) {
+            uint16_t const *r = gint_vram + DWIDTH * y;
+            int best = 0, cur = 0;
+            for(int x = FR_X; x < FR_X + FR_W; x++) { cur = r[x] == 0x0000 ? cur + 1 : 0; if(cur > best) best = cur; }
+            if(best >= 40) { if(!run) y0 = y; run++; }
+            else {
+                if(run >= 12) {
+                    FILE *f = fopen(ll, "a");
+                    if(f) { fprintf(f, "LIT y=%d..%d key=%s |", y0 - FR_Y, y - 1 - FR_Y, cost_key);
+                            for(int i = 1; i < sim_argc; i++) fprintf(f, " %s", sim_argv[i]);
+                            fprintf(f, " | %s\n", getenv("SIM_APP") ? getenv("SIM_APP") : ""); fclose(f); }
+                }
+                run = 0;
+            }
+        }
+    }
+    char const *chk = getenv("SIM_PANELCHECK");
+    if(chk) {
+        static uint16_t fresh[DWIDTH * DHEIGHT];
+        theme_frame();
+        for(int y = 0; y < DHEIGHT; y++) theme_row(fresh + DWIDTH * y, gint_vram + DWIDTH * y, 0, DWIDTH, y);
+        int bad = 0, first = -1;
+        for(int y = 0; y < DHEIGHT; y++)
+            if(memcmp(fresh + DWIDTH * y, sim_panel + DWIDTH * y, DWIDTH * 2)) { bad++; if(first < 0) first = y; }
+        if(bad) {
+            FILE *f = fopen(chk, "a");
+            if(f) {
+                int fx = 0;
+                while(fx < DWIDTH && fresh[DWIDTH * first + fx] == sim_panel[DWIDTH * first + fx]) fx++;
+                fprintf(f, "%s rows=%d first=%d x=%d raw=%04x panel=%04x fresh=%04x key=%s |", palettes[theme_cur].name, bad, first, fx,
+                        gint_vram[DWIDTH * first + fx], sim_panel[DWIDTH * first + fx], fresh[DWIDTH * first + fx], cost_key);
+                for(int i = 1; i < sim_argc; i++) fprintf(f, " %s", sim_argv[i]);
+                fprintf(f, "\n");
+                fclose(f);
+            }
+        }
+    }
+    if(cost_fd >= 0 && (getenv("SIM_PANELCHECK") || getenv("SIM_LITLOG"))) ioctl(cost_fd, PERF_EVENT_IOC_ENABLE, 0);
+}
+void dupdate(void) { if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ }
+void cg_update_rect(int x0, int y0, int x1, int y1) { if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); if(theme_cur) theme_dirty(y0, y1); }
 void cg_tick_ms(int ms) { (void)ms; }
 /* CLK1: the real lib/clock.c, with its own register file instead of the CPG (here, so
    that every harness that builds sim.c has it too) */
@@ -409,17 +485,16 @@ static bool th_role(uint16_t c)
     for(unsigned i = 0; i < sizeof r / sizeof r[0]; i++) if(r[i] == c) return true;
     return false;
 }
-/* 0 the page, 1 a lit row, 2 a bar's rows, 3 dimmed, 4 the grid */
-static int th_class(uint16_t raw, int y)
+/* 0 the page, 1 a lit row, 2 a bar's rows, 3 dimmed, 4 the grid, 5 the active tab (THEME2) */
+static int th_class(uint16_t raw, int x, int y)
 {
     if(raw == TH_T_DIM) return 3;
     if(raw == TH_T_GRID) return 4;
     if(raw == TH_T_SEL || raw == TH_T_SEL_INK) return 1;
+    if(theme_tab_at(x, y)) return 5;
     return theme_bar_row(y) ? 2 : 0;
 }
-static bool th_surface(uint16_t c, int cls) { return cls ? c == 0x0000 : (c == 0xffff || c == 0x967f); }
-static int sim_argc;
-static char **sim_argv;
+static bool th_surface(uint16_t c, int cls) { return cls == 5 ? c == 0xffff : cls ? c == 0x0000 : (c == 0xffff || c == 0x967f); }
 static void theme_check(uint16_t const *raw, uint16_t const *shown)
 {
     char const *log = getenv("SIM_THEMELOG");
@@ -435,8 +510,9 @@ static void theme_check(uint16_t const *raw, uint16_t const *shown)
                 uint16_t ra = raw[DWIDTH * y + x], rb = raw[DWIDTH * Y + X];
                 uint16_t a = theme_untag(ra), b = theme_untag(rb);
                 if(a == b) continue;
-                int ca = th_class(ra, y), cb = th_class(rb, Y);
+                int ca = th_class(ra, x, y), cb = th_class(rb, X, Y);
                 if(ca != cb || ca >= 3) continue;
+                if(theme_raw_at(x, y) || theme_raw_at(X, Y)) continue;     /* THEME2: a preview card: another theme's colours */
                 uint16_t A = shown[DWIDTH * y + x], B = shown[DWIDTH * Y + X];
                 bool sa = th_surface(a, ca), sb = th_surface(b, cb);
                 if(sa && sb) continue;
@@ -983,9 +1059,9 @@ int main(int argc, char **argv)
         for(int i = 0; i < theme_count; i++) {
             palette_t const *p = &palettes[i];
             printf("PAL %d|%s|bg=%04x ink=%04x bar=%04x bar_ink=%04x sel=%04x sel_ink=%04x accent=%04x muted=%04x hi=%04x "
-                   "dim=%04x bezel=%04x red=%04x green=%04x magenta=%04x cyan=%04x yellow=%04x ex=%x\n", i, p->name,
+                   "dim=%04x bezel=%04x red=%04x green=%04x magenta=%04x cyan=%04x yellow=%04x ic1=%04x ic2=%04x ic3=%04x ex=%x\n", i, p->name,
                    p->bg, p->ink, p->bar, p->bar_ink, p->sel, p->sel_ink, p->accent, p->muted, p->hi, p->dim, p->bezel,
-                   p->red, p->green, p->magenta, p->cyan, p->yellow, p->extras);
+                   p->red, p->green, p->magenta, p->cyan, p->yellow, p->ic1, p->ic2, p->ic3, p->extras);
         }
         printf("TAGS %04x %04x %04x %04x %04x\n", TH_T_DIM, TH_T_SEL, TH_T_SEL_INK, TH_T_INK, TH_T_GRID);
         theme_set(1);

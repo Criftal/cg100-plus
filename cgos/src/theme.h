@@ -34,7 +34,7 @@ typedef struct {
     uint16_t dim;              /* the dots that dim the screen behind a popup */
     uint16_t bezel;            /* round the frame (not in Full Screen) */
     uint16_t red, green, magenta, cyan, yellow;   /* the graph colours (Plot/Line Color) */
-    uint8_t grey;              /* 1: icons and pictures in greys (the graph colours keep theirs) */
+    uint16_t ic1, ic2, ic3;    /* THEME2: icon colours: Casio's blues, its reds/oranges, its yellows/greens (theme.c recolour) */
     uint8_t extras;            /* FEMBOY: 1 = the palette's own extras (theme.c: gradient bars, hearts,
                                   sparkles, the heart cursor, pastel icons, the splash line) */
 } palette_t;
@@ -48,6 +48,7 @@ void theme_set(int t);
 /* What a Casio colour becomes in the active theme, on the page (0), in a
    status/tab bar row (1) or on a lit row (TH_ON_SEL: colours of an icon) */
 #define TH_ON_SEL 2
+#define TH_ON_TAB 3            /* THEME2: the active tab of a tab bar */
 uint16_t theme_map(uint16_t c, int bar);
 /* n pixels of VRAM row y from column x0, mapped into dst (the display's copy) */
 void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y);
@@ -55,6 +56,14 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y);
 void theme_frame(void);
 /* ... and whether VRAM row y was found to be a bar's (tests) */
 bool theme_bar_row(int y);
+/* THEME2: ... and whether (x, y) is on the active tab (tests) */
+bool theme_tab_at(int x, int y);
+/* THEME2: the frame into fb (DWIDTH x DHEIGHT), as the panel shows it: theme_frame,
+   then only the rows that changed since the last call are mapped (the others are
+   fb's already). Returns how many were. The calculator sends fb by one DMA. */
+int theme_present(uint16_t *fb);
+/* ... rows y0..y1 mapped again at the next theme_present (sent another way) */
+void theme_dirty(int y0, int y1);
 
 /* Drawing (all do nothing in Light):
    - the dots of popup_dim();
@@ -66,6 +75,12 @@ bool theme_bar_row(int y);
    - black that stays the ink inside a lit row (the Black swatch) */
 uint16_t theme_dim_colour(void);
 void theme_sel_rect(int x0, int y0, int x1, int y1);
+/* THEME2: a box drawn in its own colours, never mapped (the Theme picker's
+   preview cards); forgotten with the lit rows (theme_sel_drop: os_clear) */
+void theme_raw_rect(int x0, int y0, int x1, int y1);
+bool theme_raw_at(int x, int y);
+/* ... palette t's status bar colour at column i of w (Femboy: its gradient) */
+uint16_t theme_card_bar(int t, int i, int w);
 void theme_sel_drop(void);
 uint16_t theme_ink_colour(void);
 /* the graph grid (Casio's cyan lines and dots): in a theme, a quiet mix of

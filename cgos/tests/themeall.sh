@@ -14,6 +14,7 @@ REF=${CG_REF:-$HOME/dev/cg100/emu/ref}
 [ -e sim ] || ln -s ../sim/build sim
 ../sim/build.sh
 export SIM_VANILLA=1 SIM_RAD=1
+export SIM_LOWER=0        # THEME2: as run.sh (EZ3: a fresh CG100+ draws a, b, c; the frames are capitals)
 export SIM_THEME=$T SIM_THEMECHECK=1
 O=out-$T
 mkdir -p $O
