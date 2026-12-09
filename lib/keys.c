@@ -143,6 +143,25 @@ int key_held_ms(void)
     return g_last_rep ? (int)(cg_ms() - g_rep_down) : 0;
 }
 
+/* GINT1: the key waits sleep with cg_idle_for() on the CG100+ gint (GINT_CU):
+   until the timeout or the held key's next repeat, whichever is first; with
+   neither, until a key (cg_idle_for() polls while a key is held). Elsewhere
+   one tick at a time, as before. */
+#if defined(GINT_CU) || defined(KEYS_TICKLESS)
+static int key_sleep_ms(int left)
+{
+    if(g_rep_code >= 0) {
+        int r = (int)(g_rep_at - cg_ms());
+        if(r < 0) r = 0;
+        if(left < 0 || r < left) left = r;
+    }
+    return left;
+}
+#define KEY_IDLE(left) cg_idle_for(key_sleep_ms(left))
+#else
+#define KEY_IDLE(left) cg_idle()
+#endif
+
 int key_wait_timeout(int ms)
 {
     uint32_t t0 = cg_ms();
@@ -156,9 +175,10 @@ int key_wait_timeout(int ms)
             g_last_rep = true;
             return g_rep_code;
         }
-        if((int)(cg_ms() - t0) >= ms)
+        int gone = (int)(cg_ms() - t0);
+        if(gone >= ms)
             return -1;
-        cg_idle();          /* BAT1: asleep until the clock's next tick */
+        KEY_IDLE(ms - gone);   /* BAT1: asleep until the clock's next tick (GINT1: or the deadline) */
     }
 }
 
@@ -174,7 +194,7 @@ int key_wait(void)
             g_last_rep = true;
             return g_rep_code;
         }
-        cg_idle();
+        KEY_IDLE(-1);
     }
 }
 

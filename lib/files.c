@@ -13,6 +13,9 @@
 #include <gint/kmalloc.h>
 #include <gint/usb.h>
 #include <string.h>
+#if defined(GINT_CU) && GINT_CU >= 1
+#include <gint/cu.h>
+#endif
 
 #define ERR_NAME    -100   /* not an 8.3 name */
 #define ERR_MEMORY  -101   /* no P1 memory for the transfer */
@@ -265,9 +268,15 @@ static void os_call(job_t *job)
     cg_clock_os();          /* CLK1: no flash access at a raised clock: the OS's first */
     bool usb = usb_is_open();
     if(usb) cg_remote_stop();
+#if defined(GINT_CU) && GINT_CU >= 1
+    uint64_t t0 = cu_clock_us();    /* GINT1: each OS call goes in the crash log */
+#endif
     gint_world_switch(GINT_CALL(os_job, (void *)job));
     gtlb_repair();
     g_os_calls++;
+#if defined(GINT_CU) && GINT_CU >= 1
+    cu_log("file op %d: %d, %u us", job->op, job->result, (unsigned)(cu_clock_us() - t0));
+#endif
     if(usb) cg_remote_start();
 }
 

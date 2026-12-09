@@ -12,6 +12,11 @@
 #include <gint/timer.h>
 #include <stdlib.h>
 #include <string.h>
+#include <gint/usb.h>
+#if defined(GINT_CU) && GINT_CU >= 1
+#include <gint/cu.h>
+#include "idle.h"
+#endif
 
 /* Provided by the CG100 gint fork: which OS address table gint picked. */
 extern int gint_cg100_get_CASIOWIN_API(void);
@@ -81,22 +86,33 @@ uint32_t cg_image_size(void)
 
 /* 250 Hz unless cg_tick_ms() changed it. Also watches the kill chord, so it works inside an endless loop:
    SHIFT (0x71) + 7 (0x41) + 3 (0x23) + AC (0x07), read from the raw matrix. */
-static int tick(void)
+static void chord_step(int ms)
 {
-    g_ms += g_tick;
-
     bool chord = g_chord_on
         && (KEYSC[3] & 0x4000)    /* row 7, column 6: SHIFT */
         && (KEYSC[2] & 0x0040)    /* row 4, column 6: 7 */
         && (KEYSC[1] & 0x0010)    /* row 2, column 4: 3 */
         && (KEYSC[0] & 0x0001);   /* row 0, column 0: AC */
-    g_chord_ms = chord ? g_chord_ms + g_tick : 0;
+    g_chord_ms = chord ? g_chord_ms + ms : 0;
     if(g_chord_ms >= 2000 && g_abort_armed) {
         g_abort_armed = false;
         abort();   /* gint runs the destructors, then returns to MPM */
     }
+}
+
+static int tick(void)
+{
+    g_ms += g_tick;
+    chord_step(g_tick);
     return TIMER_CONTINUE;
 }
+
+/* GINT1: on the CG100+ gint, real time from its free-running clock */
+#if defined(GINT_CU) && GINT_CU >= 1
+static bool g_cu;               /* cu_clock running: cg_ms() is real time */
+static uint32_t g_cu0;          /* cu_clock_ms() at cg_init */
+static cg_kw_t g_kw;            /* the key wake's state (idle.h) */
+#endif
 
 void cg_kill_chord(bool enabled)
 {
@@ -105,6 +121,10 @@ void cg_kill_chord(bool enabled)
 
 uint32_t cg_ms(void)
 {
+#if defined(GINT_CU) && GINT_CU >= 1
+    if(g_cu)
+        return cu_clock_ms() - g_cu0;
+#endif
     return g_ms;
 }
 
@@ -138,7 +158,7 @@ void cg_remote_idle(void);
 
 /* BAT1: asleep until the next tick. sleep() also ends on any other
    interrupt (USB, DMA), so it goes back to sleep until the clock has moved. */
-void cg_idle(void)
+static void idle_tick(void)
 {
     cg_clock_wait();        /* CLK1: waiting: back to the power mode's own clock */
     cg_remote_idle();
@@ -149,6 +169,66 @@ void cg_idle(void)
     }
     while(g_ms == t)
         sleep();
+}
+
+#if defined(GINT_CU) && GINT_CU >= 1
+extern uint8_t cg_remote_rows[12];
+static bool any_down(void)
+{
+    for(int i = 0; i < 6; i++)
+        if(KEYSC[i]) return true;
+    for(int i = 0; i < 12; i++)
+        if(cg_remote_rows[i]) return true;
+    return false;
+}
+#endif
+
+/* GINT1: see cg.h. The tick (the kill chord's watch while working) is paused
+   during the sleep; with a key down the chord is counted here instead. */
+#if defined(GINT_CU) && GINT_CU >= 1
+_Static_assert(CG_WAKE_TIMEOUT == CU_WAKE_TIMEOUT && CG_WAKE_KEY == CU_WAKE_KEY
+    && CG_WAKE_OTHER == CU_WAKE_OTHER, "lib/idle.h's wake reasons are gint's");
+#endif
+
+void cg_idle_for(int ms)
+{
+#if defined(GINT_CU) && GINT_CU >= 1
+    if(!g_cu || g_timer < 0) {
+        idle_tick();
+        return;
+    }
+    cg_clock_wait();
+    cg_remote_idle();
+    bool down = any_down(), kw_ok = cu_keywake_available(), armed;
+    ms = cg_idle_plan(&g_kw, ms, down, kw_ok, usb_is_open(),
+        cg_clock_level() == CG_CLOCK_HIGH, g_tick, CG_CLOCK_DROP_MS, &armed);
+    if(ms <= 0)
+        return;
+    uint32_t t0 = cg_ms();
+    timer_pause(g_timer);
+    int why = cu_wait_ms(ms, CU_WAIT_ANY | (armed ? CU_WAIT_KEY : 0));
+    timer_start(g_timer);
+    bool now_down = any_down();
+    if(down || now_down)
+        chord_step((int)(cg_ms() - t0));
+    cg_idle_learn(&g_kw, armed, kw_ok, why, now_down);
+#else
+    (void)ms;
+    idle_tick();
+#endif
+}
+
+void cg_idle(void)
+{
+    cg_clock_wait();        /* CLK1: waiting: back to the power mode's own clock
+                               (again in the paths below; a second call is a no-op) */
+#if defined(GINT_CU) && GINT_CU >= 1
+    if(g_cu) {
+        cg_idle_for(g_tick);
+        return;
+    }
+#endif
+    idle_tick();
 }
 
 void cg_update_rect(int x0, int y0, int x1, int y1)
@@ -294,6 +374,12 @@ bool cg_init(void)
     clock_start(TICK_MS);
     if(g_timer < 0)
         g_abort_armed = false;
+#if defined(GINT_CU) && GINT_CU >= 1
+    /* GINT1: the free-running clock (cg_ms) and the tickless key waits */
+    g_cu = cu_clock_start();
+    g_cu0 = g_cu ? cu_clock_ms() : 0;
+    g_kw = (cg_kw_t){ CG_KW_UNSEEN, 0, 0 };
+#endif
 
     /* BAT1: gint's own keyboard driver scans the keys 128 times a second
        for getkey(), which add-ins on this base never use (keys.c reads the

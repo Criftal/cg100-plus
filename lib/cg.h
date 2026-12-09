@@ -32,7 +32,9 @@ extern bool cg_trace;
    returning from main(). */
 void cg_quit(void);
 /* Milliseconds since cg_init() (one step per tick: 4 ms unless cg_tick_ms()
-   changed it; pauses during file access). */
+   changed it; pauses during file access). GINT1: on the CG100+ gint
+   (GINT_CU) it is real time from a free-running 32768 Hz timer, file access
+   and the OS's power-off included. */
 uint32_t cg_ms(void);
 void cg_sleep_ms(int ms);
 /* BAT1: the clock's tick, in ms (4 by default: 250 wake-ups a second). Every
@@ -43,6 +45,13 @@ void cg_tick_ms(int ms);
    key_wait() and key_wait_timeout() wait this way, one key scan per tick.
    It also looks after the remote link (closed while no cable is in). */
 void cg_idle(void);
+/* GINT1: sleep for up to ms (ms < 0: no deadline of the caller's own). On the
+   CG100+ gint (GINT_CU, toolchain-gint1) nothing ticks while nobody presses a
+   key: one timer for the deadline, and the key scanner's interrupt wakes it
+   on a key (once that interrupt has been seen to work; until then, and while
+   a key is held, it wakes every tick as cg_idle() does). On any other gint it
+   is cg_idle(). key_wait() and key_wait_timeout() wait this way. */
+void cg_idle_for(int ms);
 /* BAT1: send only this box of the VRAM to the display (corners included),
    e.g. a blinking cursor, instead of the whole frame with dupdate(). */
 void cg_update_rect(int x0, int y0, int x1, int y1);
