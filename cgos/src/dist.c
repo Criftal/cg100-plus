@@ -33,6 +33,7 @@
 #include "x_formula.h"
 #include "x_statnotes.h"
 #include "x_eqx.h"
+#include "art.h"          /* OPT1: the shared pictures (art.c) */
 bool stat_binom_from(double x, double n, double p, int tail);     /* stat.c (UX6) */
 
 #include <stdio.h>
@@ -1531,12 +1532,6 @@ static void view_window(void)
 //--- Menus -----------------------------------------------------------------------------
 
 /* The two fraction pictures of the Fraction Result and FORMAT Key lists */
-static uint32_t const frac_art[16] = { 0x3ffe0000, 0x3ffe0000, 0x3ffe0000, 0x3ffe0000, 0x3ffe0000,
-    0x3ffe0000, 0x00000000, 0xffff8000, 0xffff8000, 0x00000000, 0x3ffe0000, 0x3ffe0000, 0x30060000,
-    0x30060000, 0x3ffe0000, 0x3ffe0000 };
-static uint32_t const mixed_art[16] = { 0x000fff80, 0x000fff80, 0x000c0180, 0x000c0180, 0x000fff80,
-    0xff8fff80, 0xff800000, 0xffbfffe0, 0xffbfffe0, 0xff800000, 0xff8fff80, 0x000fff80, 0x000c0180,
-    0x000c0180, 0x000fff80, 0x000fff80 };
 
 /* (popup_art gets popup coordinates: at_mid_x/y make them the frame's) */
 static void fraction_rows(int i, int y, bool sel)

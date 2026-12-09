@@ -107,9 +107,9 @@ static int bracket_depth;         /* HIST1 (measured): nested brackets are blue,
 
 #ifdef M2_HOST
 extern uint8_t const *m2_os;      /* host test: the OS image, file offset = address - 0x80000000 */
-static inline uint8_t rd8(uint32_t a) { return m2_os[os_rom(a) - 0x80000000u]; }
+static inline uint8_t const *rom_at(uint32_t a) { return m2_os + (os_rom(a) - 0x80000000u); }
 #else
-static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)os_rom(a); }
+static inline uint8_t const *rom_at(uint32_t a) { return (uint8_t const *)os_rom(a); }
 #endif
 
 static int glyph(int x, int y, uint16_t code, bool small);
@@ -229,12 +229,14 @@ static void glyph1(int x, int y, uint16_t code, bool small)
     if(code < 0x100) { s[0] = code; s[1] = 0; }
     cell = math_cell(s, &len);
     if(cell < 0) { ink = saved; return; }
+    /* OPT1: the cell's bytes found once (they lie in one block of the font, os_rom), and each row's
+       bits walked only up to its last set one: the same pixels */
     if(!small) {
-        uint32_t g = 0x8049b184u + 72 * cell;
-        for(int r = 0; r < 24; r++) {
-            uint32_t b = (rd8(g + 3 * r) << 16) | (rd8(g + 3 * r + 1) << 8) | rd8(g + 3 * r + 2);
-            for(int i = 0; b && i < 24; i++)
-                if((b >> (23 - i)) & 1) px(x + i, y + r);
+        uint8_t const *g = rom_at(0x8049b184u + 72 * cell);
+        for(int r = 0; r < 24; r++, g += 3) {
+            uint32_t b = (g[0] << 16) | (g[1] << 8) | g[2];
+            for(int i = 0; b; i++, b = (b << 1) & 0xffffff)
+                if(b & 0x800000) px(x + i, y + r);
         }
     }
     else {
@@ -244,11 +246,11 @@ static void glyph1(int x, int y, uint16_t code, bool small)
         if(code >> 8 == 0xE5) code = 217 + (code & 0xFF);
         else if(code >> 8 == 0xE6) code = 471 + (code & 0xFF);
         else if(code > 0xD8) { ink = saved; return; }
-        uint32_t g = 0x804ae804u + 36 * code;
-        for(int r = 0; r < 18; r++) {
-            unsigned b = (rd8(g + 2 * r) << 8) | rd8(g + 2 * r + 1);
-            for(int i = 0; b && i < 16; i++)
-                if((b >> (15 - i)) & 1) px(x + i, y + r);
+        uint8_t const *g = rom_at(0x804ae804u + 36 * code);
+        for(int r = 0; r < 18; r++, g += 2) {
+            unsigned b = (g[0] << 8) | g[1];
+            for(int i = 0; b; i++, b = (b << 1) & 0xffff)
+                if(b & 0x8000) px(x + i, y + r);
         }
     }
     ink = saved;

@@ -91,15 +91,17 @@ static int prop_char(int x, int y, propfont_t const *f, unsigned c, uint16_t col
     if(!w)
         return 0;
     if(draw) {
+        /* OPT1: the glyph's bytes found once (one block of the font: os_rom), each row walked only up
+           to its last set bit (bits past the width are never drawn, as before) */
         int bpr = (w <= 8) ? 1 : 2;
-        uint32_t g = f->data + off;
-        for(int r = 0; r < f->rows; r++) {
-            unsigned bits = rd8(g + bpr * r);
-            if(bpr == 2)
-                bits = (bits << 8) | rd8(g + 2 * r + 1);
-            int top = 8 * bpr - 1;
-            for(int i = 0; i < w; i++)
-                if((bits >> (top - i)) & 1)
+        uint8_t const *g = OS_AT(os_rom(f->data + off));
+        unsigned top = 1u << (8 * bpr - 1), keep = (1u << (8 * bpr)) - 1;
+        unsigned mask = w >= 8 * bpr ? keep : keep & ~((1u << (8 * bpr - w)) - 1);
+        for(int r = 0; r < f->rows; r++, g += bpr) {
+            unsigned bits = bpr == 2 ? (g[0] << 8) | g[1] : g[0];
+            bits &= mask;
+            for(int i = 0; bits; i++, bits = (bits << 1) & keep)
+                if(bits & top)
                     plot(x + i, y + r, color);
         }
     }
@@ -126,13 +128,11 @@ static void math_char(int x, int y, int cell, uint16_t color)
     COST(COST_GLYPH);
     if(cell < 0)
         return;
-    uint32_t g = MATH_BASE + 72 * cell;
-    for(int r = 0; r < 24; r++) {
-        uint32_t bits = (rd8(g + 3 * r) << 16) | (rd8(g + 3 * r + 1) << 8) | rd8(g + 3 * r + 2);
-        if(!bits)
-            continue;
-        for(int i = 0; i < 24; i++)
-            if((bits >> (23 - i)) & 1)
+    uint8_t const *g = OS_AT(os_rom(MATH_BASE + 72 * cell));      /* OPT1: as prop_char */
+    for(int r = 0; r < 24; r++, g += 3) {
+        uint32_t bits = (g[0] << 16) | (g[1] << 8) | g[2];
+        for(int i = 0; bits; i++, bits = (bits << 1) & 0xffffff)
+            if(bits & 0x800000)
                 plot(x + i, y + r, color);
     }
 }

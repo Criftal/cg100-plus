@@ -15,6 +15,7 @@
 #include "vars.h"
 #include "catalog.h"
 #include "fn_fnmem.h"
+#include "art.h"          /* OPT1: the shared pictures (art.c) */
 
 func_t gt_fn[NFUNC];
 int gt_nfn;                 /* rows in use (defined functions) */
@@ -25,9 +26,6 @@ bool gt_show_vwin = true;     /* Settings > Show V-Win Settings */
 bool gt_derivative;           /* Settings > Derivative */
 static bopti_image_t const *const styles[3] = { &img_gt_style_blue, &img_gt_style_red, &img_gt_style_green };
 
-static uint32_t const more_icon[24] = {0,0,0,0x000f8000,0x003fe000,0x00fff800,0x00fff800,0x01fffc00,
-    0x01fffc00,0x03fffe00,0x0318c600,0x0318c600,0x0318c600,0x03fffe00,0x01fffc00,0x01fffc00,
-    0x00fff800,0x00fff800,0x003fe000,0x000f8000,0,0,0,0};
 
 //--- Function tab ---------------------------------------------------------------
 

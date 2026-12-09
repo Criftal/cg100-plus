@@ -204,9 +204,13 @@ static void cost_report(void)
     if(cost_fd >= 0 && read(cost_fd, &ins, sizeof ins) != sizeof ins) ins = 0;
     for(int i = 0; i < DWIDTH * DHEIGHT; i++) changed += gint_vram[i] != cost_prev[i];
     memcpy(cost_prev, gint_vram, sizeof cost_prev);
-    fprintf(stderr, "COST %s %lld %ld %ld %ld %ld %ld %ld %ld %ld %ld\n", cost_key, ins, cost_px, changed,
+    /* OPT1: a 12th number, the screen as the key left it (FNV-1a of the VRAM): tests/perfbench.py
+       checks that an optimised build leaves every screen the same */
+    uint32_t h = 2166136261u;
+    for(int i = 0; i < DWIDTH * DHEIGHT; i++) h = (h ^ gint_vram[i]) * 16777619u;
+    fprintf(stderr, "COST %s %lld %ld %ld %ld %ld %ld %ld %ld %ld %ld %08x\n", cost_key, ins, cost_px, changed,
         sim_cost[COST_GLYPH], sim_cost[COST_MEASURE], sim_cost[COST_EVAL], cost_img, cost_frames,
-        sim_cost[COST_COPY], cost_write);
+        sim_cost[COST_COPY], cost_write, h);
     memset(sim_cost, 0, sizeof sim_cost);
     cost_px = cost_img = cost_frames = cost_write = 0;
     if(cost_fd >= 0) ioctl(cost_fd, PERF_EVENT_IOC_RESET, 0);
@@ -1076,6 +1080,32 @@ int main(int argc, char **argv)
         while(fgets(in, sizeof in, stdin)) {
             in[strcspn(in, "\r\n")] = 0;
             printf("%d\n", os_text_width(OSF_MENU, in));
+        }
+        return 0;
+    }
+    if(argc > 1 && !strcmp(argv[1], "--value")) {
+        /* OPT1: ev_value() as graphs call it: each line of stdin worked out for x = each of the values
+           below (Radian, then Degree), one line out per value: ok, the bits of the result, the reason.
+           tests/opt1test.py compares this with SIM_NOEVCACHE=1 (the line cache off) */
+        static double const xs[] = { 0, 1, -1, 2, -2, 0.5, -0.5, 3, 1e-9, -1e-9, 1e8, -1e8, 0.1, 1.5707963267948966,
+            3.141592653589793, -3.141592653589793, 45, 90, 180, 270, 360, 30, 60, 1e-300, 7.25, -7.25, 0.3333333333333333,
+            2.718281828459045, 1e15, 123456789, 0.999999999, 1.000000001, 4, 9, 16, -8, -27, 0.25, 100, 1e-5 };
+        char line[300];
+        while(fgets(line, sizeof line, stdin)) {
+            line[strcspn(line, "\n")] = 0;
+            for(int ang = 0; ang < 2; ang++) {
+                ev_angle = ang ? ANGLE_DEG : ANGLE_RAD;
+                for(unsigned i = 0; i < sizeof xs / sizeof *xs; i++) {
+                    ev_vars[26].d = xs[i]; ev_vars[26].exact = false; ev_vars[26].n = 0; ev_vars[26].im = 0;
+                    ev_vars[0].d = xs[i] / 2; ev_vars[0].exact = false; ev_vars[0].n = 0; ev_vars[0].im = 0;
+                    double r = 0;
+                    extern char const *ev_reason;
+                    ev_reason = NULL;
+                    bool ok = ev_value(line, &r);
+                    uint64_t b; memcpy(&b, &r, 8);
+                    printf("%d %016llx %s\n", ok, (unsigned long long)b, ev_reason ? ev_reason : "-");
+                }
+            }
         }
         return 0;
     }

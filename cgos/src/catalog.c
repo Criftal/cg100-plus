@@ -271,6 +271,16 @@ static int hint_font(char const *s, int room)
 /* The name a category row gives the item ("Circle Through 3 Points"), or NULL */
 static char const *item_name(int item)
 {
+    /* OPT1: the row of every item looked up once (the search asked for each item and word, every key) */
+    static int16_t row[CAT_ITEMS];
+    static bool made;
+    if(!made) {
+        for(int i = 0; i < CAT_ITEMS; i++) row[i] = -1;
+        for(int r = CAT_NAMED - 1; r >= 0; r--)
+            if(cat_names[r] && cat_refs[r] < CAT_ITEMS) row[cat_refs[r]] = (int16_t)r;
+        made = true;
+    }
+    if(item >= 0 && item < CAT_ITEMS) return row[item] >= 0 ? row_name(cat_names[row[item]]) : NULL;
     for(int r = 0; r < CAT_NAMED; r++)
         if(cat_refs[r] == item && cat_names[r]) return row_name(cat_names[r]);
     return NULL;
@@ -863,7 +873,8 @@ static int find_in(char const *s, int n, char const *q, bool kw)
         while(j < n && word_char(s[j])) j++;
         int wl = j - i;
         bool hit = wl >= ql && same(s + i, q, ql) && (!kw || wl == ql || ql >= 5);
-        if(!hit) hit = stem_len(s + i, wl) == qs && same(s + i, q, qs);
+        /* OPT1: the cheap test first (the stem is never longer than the word): the same answer */
+        if(!hit) hit = wl >= qs && same(s + i, q, qs) && stem_len(s + i, wl) == qs;
         if(hit) { int v = i == 0 ? 3 : 2; if(v > best) best = v; }
         else if(!kw && best < 1 && ql < 4)      /* NOV3FIX3: a word of 4 letters or more never inside another (term: deTERMinant) */
             for(int k = i + 1; k + ql <= j; k++) if(same(s + k, q, ql)) { best = 1; break; }
@@ -888,27 +899,42 @@ static bool stop_word(char const *w)
    ("equation of the tangent"): each one missing puts the item a step (MISS) lower */
 #define MISS 8
 #define MISSES 6
+/* OPT1: the query's words, split and checked against the filler list once per query (words_score was
+   asked for every item and screen, and split the query twice each time) */
+static struct { char q[80]; int n; char w[40][32]; } wq;   /* (zero: the query "", which has no words) */
+static void words_split(char const *q)
+{
+    if(!strcmp(wq.q, q)) return;
+    int named = 0, k = 0;
+    static char w[40][32];
+    static bool stop[40];
+    for(char const *p = q; *p && k < 40; ) {
+        while(*p == ' ') p++;
+        int n = 0;
+        while(p[n] && p[n] != ' ') n++;
+        if(!n) break;
+        int m = n > 31 ? 31 : n;        /* (a longer word goes on as the next one, as before) */
+        memcpy(w[k], p, m); w[k][m] = 0;
+        p += m;
+        stop[k] = stop_word(w[k]);
+        named += !stop[k++];
+    }
+    wq.n = 0;
+    for(int j = 0; j < k; j++)
+        if(!named || !stop[j]) memcpy(wq.w[wq.n++], w[j], 32);
+    snprintf(wq.q, sizeof wq.q, "%s", q);
+}
 static int words_score(int (*one)(int, char const *), int i, char const *q)
 {
-    char w[32];
-    int worst = -1, named = 0, all = 0, hit = 0;
-    for(int pass = 0; pass < 2; pass++)
-        for(char const *p = q; *p; ) {
-            while(*p == ' ') p++;
-            int n = 0;
-            while(p[n] && p[n] != ' ') n++;
-            if(!n) break;
-            if(n > 31) n = 31;
-            memcpy(w, p, n); w[n] = 0;
-            p += n;
-            if(!pass) { named += !stop_word(w); continue; }
-            if(named && stop_word(w)) continue;
-            all++;
-            int s = one(i, w);
-            if(s == 255) continue;
-            hit++;
-            if(s > worst) worst = s;
-        }
+    int worst = -1, all = 0, hit = 0;
+    words_split(q);
+    for(int j = 0; j < wq.n; j++) {
+        all++;
+        int s = one(i, wq.w[j]);
+        if(s == 255) continue;
+        hit++;
+        if(s > worst) worst = s;
+    }
     if(!hit || all - hit >= MISSES) return 255;
     return (all - hit) * MISS + worst;
 }
@@ -1306,7 +1332,9 @@ static bool topic_word(char const *q, char const *t)
 static int search_fill(char const *q, uint16_t *found)
 {
     static uint8_t score[CAT_ITEMS];
+    static int ss[NSCREENS];                /* OPT1: each screen's score, worked out once (it was asked up to 90 times a screen) */
     int n = 0;
+    for(int k = 0; *q && k < NSCREENS; k++) ss[k] = screen_score(k, q);
     for(int h = 0; h < NHIDE; h++) hide_on[h] = *q && query_has(q, hide[h].words) && !query_has(q, hide[h].keep);
     for(int i = 0; i < CAT_ITEMS; i++)
         score[i] = (i >= cat_letter[27] && i < CAT_ALG_FIRST) || !searchable(i) || hidden(i) ? 255 : *q ? search_score(i, q) : 0;
@@ -1356,7 +1384,7 @@ static int search_fill(char const *q, uint16_t *found)
        series, "area of the shaded region": Area) is what the words mean: the ones that miss a word are not listed */
     bool whole = n > 0;
     for(int k = 0; *q && !whole && k < NSCREENS; k++)
-        if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && screen_score(k, q) < MISS) whole = true;   /* (a "where it is" note is no tool) */
+        if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && ss[k] < MISS) whole = true;   /* (a "where it is" note is no tool) */
     /* NOV3FIX3: "gradient of C" (AQA 7357/1 Jun21 Q14a, a parametric C): the letter names the curve, and nothing
        else (single letters match nothing): paramdiff() and the parametric tangent's note first, as NOV3FIX2 had them */
     int first_say = -1;
@@ -1373,16 +1401,16 @@ static int search_fill(char const *q, uint16_t *found)
     for(int m = 0; m < MISSES * MISS; m += MISS) {
         for(int s = m; s < m + SCORES && !(whole && m); s++) {
             /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
-            for(int k = 0; *q && k < NSCREENS; k++) if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && s - m < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
+            for(int k = 0; *q && k < NSCREENS; k++) if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && s - m < 5 && ss[k] == s) found[n++] = (uint16_t)(SCREEN0 + k);
             for(int pass = 0; pass < 2; pass++)
                 for(int i = pass ? 0 : CAT_ALG_FIRST; i < (pass ? CAT_ALG_FIRST : CAT_ITEMS); i++)
                     if(score[i] == s) found[n++] = (uint16_t)i;
         }
         for(int s = m; s < m + SCORES; s++)         /* the ones that only say where: after every command (a word missed too) */
-            for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind == SC_SAY && k != first_say && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
+            for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind == SC_SAY && k != first_say && ss[k] == s) found[n++] = (uint16_t)(SCREEN0 + k);
     }
     for(int k = 0; *q && k < NSCREENS; k++)  /* q only inside a word (TANGENT in cotangent): last */
-        if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && screen_score(k, q) % MISS == 5 && (!whole || screen_score(k, q) < MISS)) found[n++] = (uint16_t)(SCREEN0 + k);
+        if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && ss[k] % MISS == 5 && (!whole || ss[k] < MISS)) found[n++] = (uint16_t)(SCREEN0 + k);
     return n;
 }
 
@@ -1444,6 +1472,16 @@ bool catalog_search(cursor_t *c)
             snprintf(qs, sizeof qs, "%s", q);
             if(capped && strchr(qs, ' ')) *strrchr(qs, ' ') = 0;
             n = search_fill(qs, found); sel = top = 0; fresh = false;
+#ifdef M2_HOST
+            {   /* OPT1: SIM_SEARCHLOG=1: the whole list found, on stderr (tests/opt1test.py compares it with main's) */
+                extern char *getenv(char const *);
+                if(getenv("SIM_SEARCHLOG")) {
+                    fprintf(stderr, "SEARCH %s|%d:", qs, catalog_fields);
+                    for(int i = 0; i < n; i++) fprintf(stderr, " %u", found[i]);
+                    fprintf(stderr, "\n");
+                }
+            }
+#endif
         }
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;

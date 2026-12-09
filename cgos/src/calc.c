@@ -40,6 +40,7 @@
 #include "help.h"
 #include "x_eqx.h"
 #include "working.h"
+#include "art.h"          /* OPT1: the shared pictures (art.c) */
 #include <stdlib.h>
 
 #include <math.h>
@@ -112,9 +113,6 @@ static int list_sel[3], list_top[3];
    button at x 354; other rows end in a chevron at x 366, y+7; scrollbar at
    x 380-382 over rows 48-191. */
 #define LIST_ITEMS 27           /* A-Z and Ans */
-static uint32_t const more_icon[24] = {0,0,0,0x000f8000,0x003fe000,0x00fff800,0x00fff800,0x01fffc00,
-    0x01fffc00,0x03fffe00,0x0318c600,0x0318c600,0x0318c600,0x03fffe00,0x01fffc00,0x01fffc00,
-    0x00fff800,0x00fff800,0x003fe000,0x000f8000,0,0,0,0};
 static uint8_t const row_chevron[10] = {0xc0,0xe0,0x70,0x38,0x1c,0x1c,0x38,0x70,0xe0,0xc0};
 
 /* the scrollbar's thumb: 3 px at x 380-382 (the right edge), the middle

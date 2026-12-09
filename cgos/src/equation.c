@@ -27,6 +27,7 @@
 #include "vars.h"
 #include "eqapp.h"
 #include "x_eqx.h"
+#include "art.h"          /* OPT1: the shared pictures (art.c) */
 
 #include <math.h>
 #include <stdio.h>
@@ -753,12 +754,6 @@ static int menu(char const *title, popitem_t const *items, int n, int sel, void 
 }
 
 /* The fraction pictures of the Fraction Result and FORMAT Key lists */
-static uint32_t const frac_art[16] = { 0x3ffe0000, 0x3ffe0000, 0x3ffe0000, 0x3ffe0000, 0x3ffe0000,
-    0x3ffe0000, 0x00000000, 0xffff8000, 0xffff8000, 0x00000000, 0x3ffe0000, 0x3ffe0000, 0x30060000,
-    0x30060000, 0x3ffe0000, 0x3ffe0000 };
-static uint32_t const mixed_art[16] = { 0x000fff80, 0x000fff80, 0x000c0180, 0x000c0180, 0x000fff80,
-    0xff8fff80, 0xff800000, 0xffbfffe0, 0xffbfffe0, 0xff800000, 0xff8fff80, 0x000fff80, 0x000c0180,
-    0x000c0180, 0x000fff80, 0x000fff80 };
 
 /* x, y: popup coordinates (the middle of the panel) */
 static void bits(int x, int y, uint32_t const *r, int h, int w, uint16_t c)

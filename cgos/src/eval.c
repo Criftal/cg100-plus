@@ -738,6 +738,85 @@ static value_t ev_again(char const *at, value_t const *a, int n)
     return v;
 }
 
+/* the built-in functions (OPT1: at file level, for the line cache) */
+static struct { char const *name; int fn, nargs; } const fns[] = {
+    { "asin(", 1, 1 }, { "acos(", 2, 1 }, { "atan(", 3, 1 }, { "sin(", 4, 1 }, { "cos(", 5, 1 },
+    { "tan(", 6, 1 }, { "sqrt(", 7, 1 }, { "ln(", 8, 1 }, { "log(", 9, 1 }, { "logb(", 10, 2 },
+    { "root(", 11, 2 }, { "mixed(", 12, 3 }, { "abs(", 13, 1 }, { "GCD(", 14, 2 },
+    { "LCM(", 15, 2 }, { "Int(", 16, 1 }, { "Frac(", 17, 1 }, { "Intg(", 18, 1 },
+    { "sinh(", 19, 1 }, { "cosh(", 20, 1 }, { "tanh(", 21, 1 },
+    { "asinh(", 22, 1 }, { "acosh(", 23, 1 }, { "atanh(", 24, 1 }, { "Rnd(", 25, 1 }, { "RndFix(", 26, 2 },
+    { "cosec(", 27, 1 }, { "sec(", 28, 1 }, { "cot(", 29, 1 },       /* NOV0FIX1: typed from the search (+ on) */
+};
+
+/* A built-in function's value from its arguments (numbers: lists and matrices are dealt with before).
+   OPT1: out of primary(), so that the line cache (ev_value) works a function out with the same code */
+static value_t fn_apply(int fn, value_t const *a)
+{
+    if(a[0].im && ((fn >= 1 && fn <= 6) || (fn >= 19 && fn <= 24) || fn >= 27)) { err = EV_NONREAL, ev_reason = "This needs real numbers"; return inexact(0); }   /* CX1: sin(i) */
+    if(a[0].im && fn == 13) return cx_abs(a[0]);                                       /* CX1: |3+4i| */
+    if((fn == 8 || fn == 9) && (a[0].im || (ev_complex && a[0].d < 0))) return cx_ln(a[0], fn == 9);   /* CX1: ln(-1) */
+    if((fn == 8 || fn == 9) && a[0].d < 0) { err = EV_NONREAL, ev_reason = "ln and log of a negative number are not real"; return inexact(0); }   /* CX1: as the OS */
+    switch(fn) {
+    case 1: case 2: case 3: return atrig(fn - 1, a[0]);
+    case 4: case 5: case 6: return trig(fn - 4, a[0]);
+    case 27: case 28: case 29: {            /* NOV0FIX1: cosec = 1/sin, sec = 1/cos, cot = cos/sin */
+        value_t d = trig(fn == 28 ? 1 : 0, a[0]);
+        if(err) return inexact(0);
+        if(is_zero(d) || fabs(d.d) < 1e-15) { err = EV_MATH, ev_reason = "1/0: undefined at this angle"; return inexact(0); }
+        return v_div(fn == 29 ? trig(1, a[0]) : rational(1, 1), d); }
+    case 7: saw_exact = true; return v_sqrt(a[0]);
+    case 8: if(a[0].d <= 0) { err = EV_MATH, ev_reason = "ln of zero or a negative number"; return inexact(0); } return inexact(log(a[0].d));
+    case 9: {
+        if(a[0].d <= 0) { err = EV_MATH, ev_reason = "log of zero or a negative number"; return inexact(0); }
+        double l = log10(a[0].d);
+        if(a[0].exact && fabs(l - round(l)) < 1e-12) return rational(llround(l), 1);
+        return inexact(l); }
+    case 10:
+        if(a[0].d <= 0 || a[0].d == 1 || a[1].d <= 0) { err = EV_MATH, ev_reason = "log base must be positive and not 1"; return inexact(0); }
+        return inexact(log(a[1].d) / log(a[0].d));
+    case 11: {
+        saw_exact = true;
+        if(is_zero(a[0])) { err = EV_MATH, ev_reason = "There is no 0th root"; return inexact(0); }
+        int64_t nn, nd;
+        if(is_rational(a[0], &nn, &nd) && nd == 1 && a[1].d < 0 && (nn % 2)) {
+            value_t r = v_neg(v_pow(v_neg(a[1]), v_inv(a[0])));
+            return r;
+        }
+        return v_pow(a[1], v_inv(a[0])); }
+    case 13: {
+        if(a[0].exact && a[0].n <= 1) { value_t r = a[0]; if(r.n) r.t[0].p = r.t[0].p < 0 ? -r.t[0].p : r.t[0].p; r.d = fabs(r.d); return r; }
+        return a[0].d < 0 ? v_neg(a[0]) : a[0]; }
+    case 14: case 15: {
+        int64_t x1, d1, x2, d2;
+        if(!is_rational(a[0], &x1, &d1) || !is_rational(a[1], &x2, &d2) || d1 != 1 || d2 != 1) { err = EV_MATH, ev_reason = "GCD/LCM need whole numbers"; return inexact(0); }
+        int64_t g = gcd64(x1, x2);
+        if(fn == 14) return rational(g, 1);
+        if(g == 0) return rational(0, 1);
+        return rational((x1 < 0 ? -x1 : x1) / g * (x2 < 0 ? -x2 : x2), 1); }
+    case 16: return rational((int64_t)trunc(a[0].d), 1);
+    case 17: return v_sub(a[0], rational((int64_t)trunc(a[0].d), 1));
+    case 18: return rational((int64_t)floor(a[0].d), 1);
+    case 19: return inexact(sinh(a[0].d));
+    case 20: return inexact(cosh(a[0].d));
+    case 21: return inexact(tanh(a[0].d));
+    case 22: return inexact(asinh(a[0].d));
+    case 23: if(a[0].d < 1) { err = EV_MATH, ev_reason = "cosh\xe5\xca needs a value of 1 or more"; return inexact(0); } return inexact(acosh(a[0].d));
+    case 24: if(a[0].d <= -1 || a[0].d >= 1) { err = EV_MATH, ev_reason = "tanh\xe5\xca needs a value between -1 and 1"; return inexact(0); } return inexact(atanh(a[0].d));
+    case 25: return a[0].exact && a[0].n <= 1 && (a[0].n == 0 || (a[0].t[0].s == 1 && !a[0].t[0].pi && a[0].t[0].q == 1)) ? a[0] : inexact(round_sig(a[0].d, 10));
+    case 26: {
+        int64_t k;
+        if(!ev_whole(a[1], &k) || k < 0 || k > 9) { err = EV_MATH, ev_reason = "RndFix needs 0 to 9 decimal places"; return inexact(0); }
+        double sc = pow(10, (double)k);
+        return inexact(round(a[0].d * sc) / sc); }
+    case 12: {
+        saw_exact = true;
+        value_t f = v_div(a[1], a[2]);
+        return a[0].d < 0 ? v_sub(a[0], f) : v_add(a[0], f); }
+    }
+    return inexact(0);
+}
+
 static value_t primary(void)
 {
     if(!inject && lst_starts(p)) return lst_primary(&p, expr);  /* LST1: {..}, List 1, Seq( */
@@ -836,15 +915,6 @@ static value_t primary(void)
         saw_exact = true;
         return rationalise_calc(r);
     }
-    static struct { char const *name; int fn, nargs; } const fns[] = {
-        { "asin(", 1, 1 }, { "acos(", 2, 1 }, { "atan(", 3, 1 }, { "sin(", 4, 1 }, { "cos(", 5, 1 },
-        { "tan(", 6, 1 }, { "sqrt(", 7, 1 }, { "ln(", 8, 1 }, { "log(", 9, 1 }, { "logb(", 10, 2 },
-        { "root(", 11, 2 }, { "mixed(", 12, 3 }, { "abs(", 13, 1 }, { "GCD(", 14, 2 },
-        { "LCM(", 15, 2 }, { "Int(", 16, 1 }, { "Frac(", 17, 1 }, { "Intg(", 18, 1 },
-        { "sinh(", 19, 1 }, { "cosh(", 20, 1 }, { "tanh(", 21, 1 },
-        { "asinh(", 22, 1 }, { "acosh(", 23, 1 }, { "atanh(", 24, 1 }, { "Rnd(", 25, 1 }, { "RndFix(", 26, 2 },
-        { "cosec(", 27, 1 }, { "sec(", 28, 1 }, { "cot(", 29, 1 },       /* NOV0FIX1: typed from the search (+ on) */
-    };
     if(*p == '(') {
         p++;
         if(*p == '(') saw_exact = true;        /* "((" is a fraction template */
@@ -853,6 +923,7 @@ static value_t primary(void)
         return v;
     }
     for(unsigned i = 0; i < sizeof fns / sizeof *fns; i++) {
+        if(*p != fns[i].name[0]) continue;      /* OPT1: a number or x starts no name (it was 29 strlen and strncmp) */
         size_t n = strlen(fns[i].name);
         if(strncmp(p, fns[i].name, n)) continue;
         p += n;
@@ -863,67 +934,7 @@ static value_t primary(void)
         if(!err && lst_any(a, fns[i].nargs)) return lst_each(fn_at, a, fns[i].nargs, ev_again);    /* LST1 */
         if(fns[i].fn == 13 && a[0].kind) return mat_abs(a[0]);
         for(int k = 0; k < fns[i].nargs; k++) if(a[k].kind) return mat_bad();
-        if(a[0].im && ((fns[i].fn >= 1 && fns[i].fn <= 6) || (fns[i].fn >= 19 && fns[i].fn <= 24) || fns[i].fn >= 27)) { err = EV_NONREAL, ev_reason = "This needs real numbers"; return inexact(0); }   /* CX1: sin(i) */
-        if(a[0].im && fns[i].fn == 13) return cx_abs(a[0]);                                       /* CX1: |3+4i| */
-        if((fns[i].fn == 8 || fns[i].fn == 9) && (a[0].im || (ev_complex && a[0].d < 0))) return cx_ln(a[0], fns[i].fn == 9);   /* CX1: ln(-1) */
-        if((fns[i].fn == 8 || fns[i].fn == 9) && a[0].d < 0) { err = EV_NONREAL, ev_reason = "ln and log of a negative number are not real"; return inexact(0); }   /* CX1: as the OS */
-        switch(fns[i].fn) {
-        case 1: case 2: case 3: return atrig(fns[i].fn - 1, a[0]);
-        case 4: case 5: case 6: return trig(fns[i].fn - 4, a[0]);
-        case 27: case 28: case 29: {            /* NOV0FIX1: cosec = 1/sin, sec = 1/cos, cot = cos/sin */
-            value_t d = trig(fns[i].fn == 28 ? 1 : 0, a[0]);
-            if(err) return inexact(0);
-            if(is_zero(d) || fabs(d.d) < 1e-15) { err = EV_MATH, ev_reason = "1/0: undefined at this angle"; return inexact(0); }
-            return v_div(fns[i].fn == 29 ? trig(1, a[0]) : rational(1, 1), d); }
-        case 7: saw_exact = true; return v_sqrt(a[0]);
-        case 8: if(a[0].d <= 0) { err = EV_MATH, ev_reason = "ln of zero or a negative number"; return inexact(0); } return inexact(log(a[0].d));
-        case 9: {
-            if(a[0].d <= 0) { err = EV_MATH, ev_reason = "log of zero or a negative number"; return inexact(0); }
-            double l = log10(a[0].d);
-            if(a[0].exact && fabs(l - round(l)) < 1e-12) return rational(llround(l), 1);
-            return inexact(l); }
-        case 10:
-            if(a[0].d <= 0 || a[0].d == 1 || a[1].d <= 0) { err = EV_MATH, ev_reason = "log base must be positive and not 1"; return inexact(0); }
-            return inexact(log(a[1].d) / log(a[0].d));
-        case 11: {
-            saw_exact = true;
-            if(is_zero(a[0])) { err = EV_MATH, ev_reason = "There is no 0th root"; return inexact(0); }
-            int64_t nn, nd;
-            if(is_rational(a[0], &nn, &nd) && nd == 1 && a[1].d < 0 && (nn % 2)) {
-                value_t r = v_neg(v_pow(v_neg(a[1]), v_inv(a[0])));
-                return r;
-            }
-            return v_pow(a[1], v_inv(a[0])); }
-        case 13: {
-            if(a[0].exact && a[0].n <= 1) { value_t r = a[0]; if(r.n) r.t[0].p = r.t[0].p < 0 ? -r.t[0].p : r.t[0].p; r.d = fabs(r.d); return r; }
-            return a[0].d < 0 ? v_neg(a[0]) : a[0]; }
-        case 14: case 15: {
-            int64_t x1, d1, x2, d2;
-            if(!is_rational(a[0], &x1, &d1) || !is_rational(a[1], &x2, &d2) || d1 != 1 || d2 != 1) { err = EV_MATH, ev_reason = "GCD/LCM need whole numbers"; return inexact(0); }
-            int64_t g = gcd64(x1, x2);
-            if(fns[i].fn == 14) return rational(g, 1);
-            if(g == 0) return rational(0, 1);
-            return rational((x1 < 0 ? -x1 : x1) / g * (x2 < 0 ? -x2 : x2), 1); }
-        case 16: return rational((int64_t)trunc(a[0].d), 1);
-        case 17: return v_sub(a[0], rational((int64_t)trunc(a[0].d), 1));
-        case 18: return rational((int64_t)floor(a[0].d), 1);
-        case 19: return inexact(sinh(a[0].d));
-        case 20: return inexact(cosh(a[0].d));
-        case 21: return inexact(tanh(a[0].d));
-        case 22: return inexact(asinh(a[0].d));
-        case 23: if(a[0].d < 1) { err = EV_MATH, ev_reason = "cosh\xe5\xca needs a value of 1 or more"; return inexact(0); } return inexact(acosh(a[0].d));
-        case 24: if(a[0].d <= -1 || a[0].d >= 1) { err = EV_MATH, ev_reason = "tanh\xe5\xca needs a value between -1 and 1"; return inexact(0); } return inexact(atanh(a[0].d));
-        case 25: return a[0].exact && a[0].n <= 1 && (a[0].n == 0 || (a[0].t[0].s == 1 && !a[0].t[0].pi && a[0].t[0].q == 1)) ? a[0] : inexact(round_sig(a[0].d, 10));
-        case 26: {
-            int64_t k;
-            if(!ev_whole(a[1], &k) || k < 0 || k > 9) { err = EV_MATH, ev_reason = "RndFix needs 0 to 9 decimal places"; return inexact(0); }
-            double sc = pow(10, (double)k);
-            return inexact(round(a[0].d * sc) / sc); }
-        case 12: {
-            saw_exact = true;
-            value_t f = v_div(a[1], a[2]);
-            return a[0].d < 0 ? v_sub(a[0], f) : v_add(a[0], f); }
-        }
+        return fn_apply(fns[i].fn, a);
     }
     int xi = ext_find(X_FN, 0);
     if(xi >= 0) {
@@ -1468,6 +1479,200 @@ void ev_show(value_t v, int mode, expr_t *out)
 }
 
 /* A plain numeric value of a line (graphs, tables): no display, Ans kept */
+
+/* OPT1: the line cache. A graph, a table or a numeric tool works the same text out for hundreds of
+   values of x; each time the text was read again (the strncmp of every name, a value_t handed up a
+   dozen levels). A text made only of numbers, variables, pi, e, + - * / ^, brackets, implied
+   products and the built-in functions (fns[]) is read once into a list of steps, which a later call
+   with the same text runs: the same v_add, v_mul, v_pow, fn_apply ... calls, on the same values, in
+   the same order as the reading would make them. Anything else is not kept (the reading as before).
+   A step that sets an error stops the run, and the line is read again the old way, so an error's
+   value, reason and place are the reading's own. ec_* mirror primary() .. expr() rule for rule. */
+enum { EC_CONST, EC_VAR, EC_NEG, EC_ADD, EC_SUB, EC_MUL, EC_DIV, EC_POW, EC_FN };
+#define EC_STEPS 48
+#define EC_CONSTS 8
+#define EC_DEPTH 12
+#define EC_TEXT 128
+#define EC_LINES 4
+typedef struct {
+    char text[EC_TEXT];
+    int exts;                       /* next_ext when it was read (a name registered later: read again) */
+    bool ok;                        /* false: a text the cache does not take */
+    bool decimal, exact;            /* saw_decimal, saw_exact as the reading sets them */
+    uint8_t n, nc;
+    struct { uint8_t k, a, b; } s[EC_STEPS];
+    value_t c[EC_CONSTS];
+} ec_line_t;
+static ec_line_t ec_lines[EC_LINES];
+static int ec_next;
+static ec_line_t *ec;               /* the line being read */
+static int ec_sp;
+static bool ec_step(int k, int a, int b, int pop, int push)
+{
+    if(ec->n >= EC_STEPS) return false;
+    ec_sp += push - pop;
+    if(ec_sp > EC_DEPTH) return false;
+    ec->s[ec->n].k = (uint8_t)k; ec->s[ec->n].a = (uint8_t)a; ec->s[ec->n].b = (uint8_t)b;
+    ec->n++;
+    return true;
+}
+static bool ec_const(value_t v)
+{
+    if(ec->nc >= EC_CONSTS) return false;
+    ec->c[ec->nc] = v;
+    return ec_step(EC_CONST, ec->nc++, 0, 0, 1);
+}
+static bool ec_expr(void);
+static bool ec_primary(void)
+{
+    if(lst_starts(p) || mat_starts(p)) return false;
+    if(!strncmp(p, "sigma(", 6) || !strncmp(p, "deriv(", 6) || !strncmp(p, "integ(", 6)) return false;
+    if(*p == '(') {
+        p++;
+        if(*p == '(') ec->exact = true;
+        if(!ec_expr()) return false;
+        if(*p == ')') p++;
+        return true;
+    }
+    for(unsigned i = 0; i < sizeof fns / sizeof *fns; i++) {
+        if(*p != fns[i].name[0]) continue;
+        size_t n = strlen(fns[i].name);
+        if(strncmp(p, fns[i].name, n)) continue;
+        p += n;
+        int k = 0;                              /* as args(a, 3) */
+        while(1) {
+            if(k >= 3) return false;
+            if(!ec_expr()) return false;
+            k++;
+            if(*p == ',') { p++; continue; }
+            break;
+        }
+        if(*p == ')') p++;
+        if(k != fns[i].nargs) return false;
+        return ec_step(EC_FN, fns[i].fn, k, k, 1);
+    }
+    if(ext_find(X_FN, 0) >= 0) return false;
+    if(!strncmp(p, "pi", 2)) { p += 2; ec->exact = true; return ec_const(pi_value()); }
+    if(*p == 'i' || !strncmp(p, "Ans", 3)) return false;
+    if(*p == 'e') { p++; return ec_const(inexact(M_E)); }
+    int len, vi = var_index(p, &len);
+    if(vi >= 0) { p += len; return ec_step(EC_VAR, vi, 0, 0, 1); }
+    if(!((*p >= '0' && *p <= '9') || *p == '.')) return false;
+    bool sd = saw_decimal;
+    value_t v = number();
+    if(err) return false;
+    if(saw_decimal && !sd) ec->decimal = true;
+    return ec_const(v);
+}
+static bool ec_postfix(void)
+{
+    if(!ec_primary()) return false;
+    return *p != '!' && ext_find(X_POSTFIX, 0) < 0 && strncmp(p, "deg", 3);
+}
+static bool ec_power(void)
+{
+    if(!ec_postfix()) return false;
+    if(*p == '^') { p++; return ec_power() && ec_step(EC_POW, 0, 0, 2, 1); }
+    return true;
+}
+static bool ec_unary(void)
+{
+    if(*p == '-' || *p == '~') { p++; return ec_unary() && ec_step(EC_NEG, 0, 0, 1, 1); }
+    if(*p == '+') { p++; return ec_unary(); }
+    return ec_power();
+}
+static bool ec_implied(void)
+{
+    if(!ec_unary()) return false;
+    while(starts_value(*p) && ext_find(X_INFIX, 14) < 0 && ext_find(X_INFIX, 15) < 0) {
+        if((*p >= '0' && *p <= '9') || *p == '.') return false;     /* a Syntax ERROR: read the old way */
+        if(!ec_unary() || !ec_step(EC_MUL, 0, 0, 2, 1)) return false;
+    }
+    return true;
+}
+static bool ec_infix(int level, bool (*next)(void)) { return next() && ext_find(X_INFIX, level) < 0; }
+static bool ec_level9(void) { return ec_infix(9, ec_implied); }
+static bool ec_term(void)
+{
+    if(!ec_level9()) return false;
+    while(1) {
+        if(*p == '*') { p++; if(!ec_level9() || !ec_step(EC_MUL, 0, 0, 2, 1)) return false; }
+        else if(*p == '/') { p++; if(!ec_level9() || !ec_step(EC_DIV, 0, 0, 2, 1)) return false; }
+        else return ext_find(X_INFIX, 11) < 0;
+    }
+}
+static bool ec_sum(void)
+{
+    if(!ec_term()) return false;
+    while(*p == '+' || *p == '-') {
+        char op = *p++;
+        if(!ec_term() || !ec_step(op == '+' ? EC_ADD : EC_SUB, 0, 0, 2, 1)) return false;
+    }
+    return true;
+}
+static bool ec_level13(void) { return ec_infix(13, ec_sum); }
+static bool ec_level14(void) { return ec_infix(14, ec_level13); }
+static bool ec_expr(void) { return ec_infix(15, ec_level14); }
+
+/* the line for this text, read now if it is not kept; NULL: not one the cache takes */
+static ec_line_t *ec_find(char const *ascii)
+{
+#ifdef M2_HOST
+    static int off = -1;            /* SIM_NOEVCACHE=1: never (tests/opt1test.py compares the two) */
+    if(off < 0) { extern char *getenv(char const *); off = getenv("SIM_NOEVCACHE") != NULL; }
+    if(off) return NULL;
+#endif
+    if(inject || ev_busy || strlen(ascii) >= EC_TEXT) return NULL;
+    for(int i = 0; i < EC_LINES; i++)
+        if(ec_lines[i].exts == next_ext && ec_lines[i].text[0] && !strcmp(ec_lines[i].text, ascii))
+            return ec_lines[i].ok ? &ec_lines[i] : NULL;
+    ec = &ec_lines[ec_next];
+    ec_next = (ec_next + 1) % EC_LINES;
+    strcpy(ec->text, ascii);
+    ec->exts = next_ext;
+    ec->n = ec->nc = 0;
+    ec->decimal = ec->exact = false;
+    ec_sp = 0;
+    char const *sp = p, *sr = ev_reason;    /* (reading it changes nothing a reading would not) */
+    int se = err;
+    bool sd = saw_decimal, so = ovf;
+    p = ascii;
+    err = EV_OK;
+    ec->ok = ec_expr() && !*p && !err && ec_sp == 1;
+    p = sp;
+    err = se;
+    saw_decimal = sd;
+    ovf = so;
+    ev_reason = sr;
+    return ec->ok ? ec : NULL;
+}
+
+/* run the line's steps (ev_value's state already set as for a reading); false: an error was met */
+static bool ec_run(ec_line_t const *l, value_t *out)
+{
+    value_t st[EC_DEPTH];
+    int sp = 0;
+    if(l->decimal) saw_decimal = true;
+    if(l->exact) saw_exact = true;
+    for(int i = 0; i < l->n; i++) {
+        int a = l->s[i].a;
+        switch(l->s[i].k) {
+        case EC_CONST: st[sp++] = l->c[a]; break;
+        case EC_VAR: if(ev_vars[a].kind) return false; st[sp++] = ev_vars[a]; break;
+        case EC_NEG: st[sp - 1] = v_neg(st[sp - 1]); break;
+        case EC_ADD: sp--; st[sp - 1] = v_add(st[sp - 1], st[sp]); break;
+        case EC_SUB: sp--; st[sp - 1] = v_sub(st[sp - 1], st[sp]); break;
+        case EC_MUL: sp--; st[sp - 1] = v_mul(st[sp - 1], st[sp]); break;
+        case EC_DIV: sp--; st[sp - 1] = v_div(st[sp - 1], st[sp]); break;
+        case EC_POW: sp--; st[sp - 1] = v_pow(st[sp - 1], st[sp]); break;
+        case EC_FN: sp -= l->s[i].b; st[sp] = fn_apply(a, st + sp); sp++; break;
+        }
+        if(err) return false;
+    }
+    *out = st[0];
+    return true;
+}
+
 bool ev_value(char const *ascii, double *out)
 {
     COST(COST_EVAL);
@@ -1478,9 +1683,16 @@ bool ev_value(char const *ascii, double *out)
     ovf = false;
     err = EV_OK;
     saw_decimal = saw_exact = false;
+    ec_line_t const *l = ec_find(ascii);      /* OPT1: read once (above) */
     if(!ev_busy) mat_begin();
     ev_busy++;
-    value_t v = expr();
+    value_t v;
+    char const *sr = ev_reason;
+    if(!l || !ec_run(l, &v)) {
+        if(l) { ovf = false; err = EV_OK; saw_decimal = saw_exact = false; ev_reason = sr; }   /* an error: the reading's own */
+        v = expr();
+    }
+    else p += strlen(p);                    /* (all of it read, as expr() leaves it) */
     ev_busy--;
     bool ok = !err && !*p && !v.im && !v.kind;
     *out = v.d;

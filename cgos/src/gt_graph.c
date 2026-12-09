@@ -67,8 +67,10 @@ static void dot3(int x, int y, uint16_t c)
        (measured: at the bottom a dot centred below it is not drawn at all) */
     if(y > PY1) return;
     int r = brush;
-    for(int dx = -r; dx <= r; dx++) for(int dy = -r; dy <= r; dy++)
-        if(x + dx >= PX0 && x + dx <= PX1 && y + dy >= PY0 && y + dy <= PY1) plot(x + dx, y + dy, c);
+    /* OPT1: the square clipped once, not each of its pixels tested (one colour: the same pixels) */
+    int x0 = x - r < PX0 ? PX0 : x - r, x1 = x + r > PX1 ? PX1 : x + r;
+    int y0 = y - r < PY0 ? PY0 : y - r, y1 = y + r > PY1 ? PY1 : y + r;
+    for(int yy = y0; yy <= y1; yy++) for(int xx = x0; xx <= x1; xx++) plot(xx, yy, c);
 }
 
 static void seg3(int x0, int y0, int x1, int y1, uint16_t c)

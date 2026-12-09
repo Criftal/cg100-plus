@@ -145,7 +145,11 @@ check('cost-pan-quick', len(ev_) >= 4 and ev_[0] > 300 and all(v <= 40 for v in 
       'a held pan: the press draws exactly (%d evals), each repeat only the new columns (%s evals)' % (ev_[0] if ev_ else 0, sorted(set(ev_[1:-1]))))
 check('cost-pan-exact', len(ev_) >= 4 and ev_[-1] > 300, 'let go: the exact picture again (%d evals)' % (ev_[-1] if ev_ else 0))
 q = [int(x[2]) for x in c[1:-1]]
-check('cost-pan-step', q and max(q) * 2 < int(c[0][2]), "a repeat's frame costs under half the exact one: %s vs %s" % (q[:2], c[0][2] if c else 0))
+# OPT1: was "under half the exact frame". The line cache (eval.c) made the exact frame's 381 evals cheap
+# (6.6M on main, 2.3M now), so the two differ only by the drawing both do. The repeat's own cost is what
+# the 50 ms step needs: under 2.2M (main's repeats: 2.8-2.9M), and under the exact frame's
+check('cost-pan-step', q and max(q) < 2200000 and max(q) < int(c[0][2]),
+      "a repeat's frame costs under 2.2M and under the exact one: %s vs %s" % (q[:2], c[0][2] if c else 0))
 
 print('ez2test: passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)
