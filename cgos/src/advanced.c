@@ -15,6 +15,9 @@ bool cg_advanced(void)
 /* ADVANCED ENTRIES: each thing the Advanced tube adds goes here, one line, in the order the
    Level setting should name them. The code that adds it asks cg_advanced(). Empty today. */
 static adv_entry_t const adv_entries[] = {
+#if defined(CG_GIAC) && CG_GIAC
+    { "giac commands" },        /* GIAC1: Catalog > Algebra > giac Command, giac(...) in Calculate (cas_cmd.c) */
+#endif
     { NULL },       /* (the end; keeps the array from being empty) */
 };
 

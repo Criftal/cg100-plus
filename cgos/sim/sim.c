@@ -1107,6 +1107,7 @@ int main(int argc, char **argv)
     if(getenv("SIM_FBPLAIN")) theme_fb_plain = true;    /* FEMBOY: the extras over the frame left out (tests) */
     /* the angle unit, for tests (cleartest.py); set_v too: a Settings menu writes it back */
     if(getenv("SIM_DEG")) { ev_angle = ANGLE_DEG; set_v[SI_ANGLE] = 0; }
+    if(getenv("SIM_ADVANCED")) set_v[SI_LEVEL] = 1;     /* GIAC1: the Advanced tube (giac1test.py) */
     for(char const *sv = getenv("SIM_VARS"); sv && sv[0] >= 'A' && sv[0] <= 'Z' && sv[1] == '='; ) {     /* SIM_VARS=A=2,B=0.5 */
         char *end;
         ev_vars[sv[0] - 'A'].d = strtod(sv + 2, &end);

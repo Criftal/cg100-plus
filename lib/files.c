@@ -272,7 +272,8 @@ static void os_call(job_t *job)
     uint64_t t0 = cu_clock_us();    /* GINT1: each OS call goes in the crash log */
 #endif
     gint_world_switch(GINT_CALL(os_job, (void *)job));
-    gtlb_repair();
+    if(!cg_flash_mode())        /* FLASH1 */
+        gtlb_repair();
     g_os_calls++;
 #if defined(GINT_CU) && GINT_CU >= 1
     cu_log("file op %d: %d, %u us", job->op, job->result, (unsigned)(cu_clock_us() - t0));

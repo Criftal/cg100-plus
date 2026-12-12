@@ -9,12 +9,14 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "binomtest.h"
+#include "giac_fb.h"
+#include "advanced.h"
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
        OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE, OP_SHOWTHAT, OP_STATPTS, OP_FIRSTP, OP_FACTORTHM, OP_INDUCT, OP_FNRANGE, OP_COMPOSE, OP_DTABLE, OP_CPDF, OP_MDET, OP_MINV, OP_VANGLE, OP_VMEET, OP_VPLANE, OP_VDIST, OP_ZSOLVE, OP_PCART, OP_PAREA, OP_FIXEDPT, OP_TRANSF, OP_CIRCLE, OP_CIRCLE3, OP_RTH, OP_VTRI, OP_LINMODEL, OP_LEASTN, OP_CIS, OP_CISBIN, OP_ROOTPAT, OP_SERIESX, OP_BINTERM, OP_DSOLVEC, OP_DSOLVESYS,
        OP_INTSUB, OP_INTPARTS, OP_INTFORM, OP_MEANVAL, OP_RMSVAL, OP_DEPROP, OP_DETANK, OP_DEFORCE, OP_DERATES, OP_ROOTMAP, OP_SMALLANGLE,
-       OP_COSRULE, OP_COSRULEA, OP_TRISIN, OP_TRIGEXACT, OP_QUADTP, OP_GRADPT, OP_VMAG, OP_VRATIO, OP_VPAR, OP_VPGRAM, OP_CEXAMPLE, OP_NPROOF };   /* WK1 (cas_wk1.c) */
+       OP_GIAC, OP_COSRULE, OP_COSRULEA, OP_TRISIN, OP_TRIGEXACT, OP_QUADTP, OP_GRADPT, OP_VMAG, OP_VRATIO, OP_VPAR, OP_VPGRAM, OP_CEXAMPLE, OP_NPROOF };   /* WK1 (cas_wk1.c) */
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
     { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
@@ -27,6 +29,7 @@ static struct { char const *name; int op; } const cmds[] = {
     { "deprop(", OP_DEPROP }, { "detank(", OP_DETANK }, { "deforce(", OP_DEFORCE }, { "derates(", OP_DERATES },
     { "cosrule(", OP_COSRULE }, { "cosrulea(", OP_COSRULEA }, { "trisin(", OP_TRISIN }, { "trigexact(", OP_TRIGEXACT }, { "quadtp(", OP_QUADTP },
     { "gradpt(", OP_GRADPT }, { "vmag(", OP_VMAG }, { "vratio(", OP_VRATIO }, { "vpar(", OP_VPAR }, { "vpgram(", OP_VPGRAM }, { "cexample(", OP_CEXAMPLE }, { "nproof(", OP_NPROOF },
+    { "giac(", OP_GIAC },
 };
 
 static bool typed_logs;          /* PFIX4: the line has log( or log_a( typed: answers keep logs (cas_show_logb) */
@@ -713,6 +716,73 @@ static bool showthat_equation(char const *s, expr_t *out, int *code)
     return true;
 }
 
+extern bool cas_keep_ans;
+extern cx cas_last;
+/* GIAC1: giac(...) in the Advanced tube: the line inside goes to giac as it is typed (giac_line_text), and
+   its answer comes back in CG100+'s 2D form when it is one CG100+ can show exactly, else as giac's text
+   (a decimal always: giac's digits, more than Calculate's 10) */
+static bool giac_command(char const *s, expr_t *out, int *code)
+{
+    static char text[600];
+    if(!cg_advanced()) {
+        *code = EV_ARG;
+        ev_reason = "giac() is in the Advanced level:\nSystem > CG100+ > Level";
+        return true;
+    }
+    if(!giac_on()) {
+        *code = EV_MATH;
+        ev_reason = "This CG100+ is built without giac";
+        return true;
+    }
+    int r = giac_line(s, text, sizeof text);
+    if(r == GIAC_LINE_SYNTAX) { *code = EV_SYNTAX; return true; }
+    if(r == GIAC_LINE_BREAK) { *code = EV_MATH; ev_reason = "Stopped (AC)"; return true; }
+    if(r != GIAC_LINE_OK) {
+        static char why[72];
+        snprintf(why, sizeof why, "giac: %.62s", text[0] ? text : "no answer");
+        *code = EV_MATH;
+        ev_reason = why;
+        return true;
+    }
+    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
+    cas_reset();
+    cx a = strchr(text, '.') ? 0 : giac_parse(text);
+    /* numbers giac kept apart (ifactor: 2^2*3) stay apart: as text, not the one number CG100+ makes of them */
+    if(a && (c_has_float(a) || (c_type(a) == C_NUM && strpbrk(text, "*^")))) a = 0;
+    cursor_t c = { out, 0 };
+    if(a) {
+        cas_last = a;
+        if(!cas_keep_ans) cas_set_ans(a);
+        cas_show(a, out);
+    }
+    else {
+        for(char *p = text; *p; p++) if(*p == '*') *p = (char)0xA9;     /* giac's * as the calculator's x */
+        m2_insert_string(&c, text);
+    }
+    *code = EV_OK;
+    return true;
+}
+
+/* GIAC1: integrate(f, v, lo, hi) by giac where CG100+ found no antiderivative (numbers as limits): the value
+   (checked against a numerical integral) and, when giac's antiderivative is checked, short, and F(b)-F(a) is
+   that value, the Working CG100+ shows for its own (F(x)=, the limits put in, F(b)-F(a)=); 0 if none */
+static cx giac_definite(cx a, int v, cx lo, cx hi)
+{
+    cx val = giac_defint(a, v, lo, hi);
+    if(!val) return 0;
+    cx F = giac_integrate(a, v);
+    char t[160];
+    /* the Working only with an F short enough to read (and to put the limits in quickly on the calculator) */
+    if(F && giac_text(F, t, sizeof t) >= 0 && giac_ends_ok(F, v, lo, hi, val)) {
+        int nw = cas_work_n();
+        cas_work("F(x)=", F);
+        cas_work_limits(F, v, lo, hi);
+        cas_work("F(b)-F(a)=", val);
+        if(cas_error) { cas_work_trim(nw); cas_error = 0; }
+    }
+    return val;
+}
+
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     work_posfirst = !strncmp(ascii, "showthat(", 9);
@@ -752,7 +822,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         switch(op) {
         case OP_VALUE: r = a; break;
         case OP_EXPAND: r = cas_expand(a); break;
-        case OP_SIMPLIFY:
+        case OP_SIMPLIFY: {
+            int nw0 = cas_work_n();
             r = cas_simplify_more(a);       /* CQ1 */
             if(r && !cas_error && typed_logs) {     /* PFIX4: logs of one base as one log (log_3(2x) - log_3(x) = log_3 2) */
                 int nw = cas_work_n(), e0 = cas_error;
@@ -760,7 +831,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(c && !cas_error && count_ln(c) < count_ln(r)) r = c;
                 else { cas_work_trim(nw); cas_error = e0; }
             }
-            break;
+            if(r && !cas_error && !typed_logs && giac_on()) {
+                /* GIAC1: CG100+'s answer untidy (2/sin x came out as a long fraction): giac's form when it is much
+                   shorter and equals what was typed at 8 points (giac_fb.c); CG100+'s Working led to its own */
+                cx g = giac_simplify(a, r);
+                if(g) { cas_work_trim(nw0); r = g; }
+            }
+            break; }
         case OP_TOGETHER: r = cas_together(a); break;
         case OP_FACTOR: {
             int64_t n;
@@ -820,6 +897,23 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(r && c_n(r) == 0) r = 0;
                     if(r) cas_work(cas_solve_approx() ? "No exact method. Numerical: sign change search" : "Found by a sign change search, then checked exactly", 0);
                     cas_error = 0;
+                }
+                if(!cas_error && !ev_complex && giac_on() && (!r || c_n(r) == 0 || (c_has_float(r) && !c_has_float(a)))) {
+                    /* GIAC1: a polynomial CG100+ answers only in decimals (or not at all): giac's exact real roots, each
+                       checked to make it 0, all different, as many as Sturm's sequence counts (giac_fb.c) */
+                    cx g = giac_solve_poly(a, v);
+                    if(g) {
+                        cas_work_trim(nw);          /* (CG100+'s lines led to its decimals) */
+                        if(c_n(g) == 0) {           /* none real: as when CG100+ finds only complex roots */
+                            int nc = cas_complex_count(a, v);
+                            if(nc > 0) snprintf(cas_note, sizeof cas_note, "+%d complex root%s (Complex Mode: a+bi)", nc, nc > 1 ? "s" : "");
+                            cursor_t c = { out, 0 };
+                            m2_insert_string(&c, "No Real Roots");
+                            *code = EV_OK;
+                            return true;
+                        }
+                        r = g;
+                    }
                 }
                 if(r && !cas_error && c_n(r) == 0) {
                     /* UX3: never "No Solution" while a sign change search finds a root (x^x=4 said
@@ -1342,6 +1436,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 int st = 0;
                 r = cas_limit_inf(cas_simplify(a), v, cas_eval(at, NULL) > 0 ? 1 : -1, &st);
                 if(st == 1) { *code = EV_MATH; ev_reason = "No finite limit"; return true; }
+                if(!r && !cas_error && giac_on()) r = giac_limit(a, v, at);    /* GIAC1: checked against f's values */
                 if(!r && !cas_error) { *code = EV_MATH; ev_reason = "No limit found"; return true; }
                 if(r) cas_work("From the values as x grows", 0);
                 break;
@@ -1352,6 +1447,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 r = cas_limit_num(a, v, at);
                 if(r) cas_work("From the values close to it on both sides", 0);
             }
+            if(!r && at && !cas_error && giac_on()) r = giac_limit(a, v, at);  /* GIAC1: checked against f's values on both sides */
             if(!r && at && cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = "No finite limit"; return true; }
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = at ? "No limit found" : "limit(f, value) or limit(f, x, value)"; return true; }
             break; }
@@ -1572,6 +1668,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(!r && !cas_error && st != 3 && (cas_has_letter(lo) || cas_has_letter(hi))) {
                     /* AS2: a letter as a limit (the integral from 1 to k = 18): F(k) - F(1) */
                     cx F = cas_integrate(a, v);
+                    if(!F && !cas_error) F = giac_integrate(a, v);      /* GIAC1 */
                     if(F && !cas_error) {
                         cas_work("F(x)=", F);
                         cas_work_limits(F, v, lo, hi);      /* NOV0FIX3 */
@@ -1581,6 +1678,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                         break;
                     }
                 }
+                if(!r && !cas_error && st == 2 && giac_on()) {
+                    /* GIAC1: giac's value, checked against a numerical integral. Its Working (F(x), the limits put
+                       in, F(b)-F(a)) only with an antiderivative that is checked and has no jump between the limits */
+                    r = giac_definite(a, v, lo, hi);
+                    if(r) break;
+                    cas_error = 0;
+                }
                 if(!r && !cas_error) {
                     *code = EV_MATH;
                     ev_reason = st == 3 ? "The function is undefined between the limits" : "No exact integral found";
@@ -1589,6 +1693,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 break;
             }
             r = cas_integrate(a, v);
+            if(!r && cas_error != CAS_MEMORY && !typed_why && giac_on()) {
+                /* GIAC1: where CG100+'s integrator gives up, giac's antiderivative, checked by differentiating it */
+                int e0 = cas_error;
+                cas_error = 0;
+                r = giac_integrate(a, v);
+                if(!r) cas_error = e0;
+            }
             if(!r) {
                 if(!cas_error) { *code = EV_MATH; ev_reason = "No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb"; return true; }
                 break;
@@ -2004,6 +2115,15 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
 }
 static bool cas_line_main(char const *ascii, expr_t *out, int *code)
 {
+    if(!strncmp(ascii, "giac(", 5)) {          /* GIAC1: giac's own syntax: none of the checks below */
+        cas_work_reset();
+        cas_work_rows = NULL;
+        cas_work_nrows = 0;
+        cas_note[0] = 0;
+        cas_area_note[0] = cas_area_note_dec[0] = 0;
+        cas_last = 0;
+        return giac_command(ascii + 5, out, code);
+    }
     typed_logs = strstr(ascii, "logb(") || strstr(ascii, "log(");      /* PFIX4 */
     cas_show_logb = false;
     cas_note[0] = 0;

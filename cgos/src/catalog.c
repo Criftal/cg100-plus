@@ -14,6 +14,8 @@
 #include "os.h"
 #include "osfont.h"
 #include "catalog.h"
+#include "advanced.h"
+#include "giac_fb.h"
 #include "settings.h"
 #include "fn_dist.h"
 #include "fn_stat.h"     /* ST3 */
@@ -564,9 +566,16 @@ static int root_menu, extra_menu;   /* of the app */
 static uint16_t view[HIST_MAX];     /* History as shown: set when the Catalog opens */
 static int nview;
 
+/* GIAC1: giac() is the Advanced tube's (advanced.c), and only in a CG100+ built with giac: else it is in no
+   list, search or History */
+static bool adv_hidden(int i)
+{
+    return i >= CAT_ALG_FIRST && i < CAT_ITEMS && (!cg_advanced() || !giac_on()) && !strcmp(item_label(i), "giac()");
+}
+
 static void add(list_t *l, uint16_t name, uint16_t ref)
 {
-    if(l->n >= ROWS_MAX) return;
+    if(l->n >= ROWS_MAX || adv_hidden(ref)) return;
     l->name[l->n] = name;
     l->ref[l->n++] = ref;
 }
@@ -1267,6 +1276,7 @@ static int lead_one(int l, char const *q)
 static bool searchable(int i)
 {
     if(cat_nosearch[i >> 3] >> (i & 7) & 1) return false;
+    if(adv_hidden(i)) return false;         /* GIAC1 */
     /* NOV3FIX3: Further Maths (AQA A-level Maths only): typable, never listed by search */
     static char const *const fm[] = { "cis(", "cisbin(", "induct(", "rootpat(", "mdet(" };
     char const *l = item_label(i);
@@ -1590,7 +1600,7 @@ bool catalog_run(cursor_t *c, int app)
     for(int pass = 0; pass < 2; pass++)
         for(int i = 0; i < nhist; i++) {
             int item = hist[i] & ~PIN;
-            if(((hist[i] & PIN) != 0) == (pass == 0) && (os_extras || item < CAT_ALG_FIRST))
+            if(((hist[i] & PIN) != 0) == (pass == 0) && (os_extras || item < CAT_ALG_FIRST) && !adv_hidden(item))
                 view[nview++] = (uint16_t)item;
         }
 
@@ -1681,7 +1691,7 @@ bool catalog_run(cursor_t *c, int app)
 bool cat_help_command(int k, char *sig, int size, char const **name)
 {
     for(int h = 0; h < CAT_HELP_N; h++) {
-        if(cat_help_item[h] < CAT_ALG_FIRST) continue;
+        if(cat_help_item[h] < CAT_ALG_FIRST || adv_hidden(cat_help_item[h])) continue;     /* GIAC1 */
         if(k-- == 0) {
             signature(h, sig, size, -1, NULL, NULL, 1);      /* UX6: "if you like:" before what can be left out */
             *name = item_name(cat_help_item[h]);

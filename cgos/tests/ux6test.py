@@ -23,13 +23,15 @@ SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 src = open('../tools/mkcatalog.py', encoding='latin1').read()
 order = lambda name: re.findall(r"'(\w+)\(\)'", re.search(name + r' = \[(.*?)\]', src, re.S).group(1))
 ALG, CALC = order('ALG_ORDER'), order('CALC_ORDER')
+ADV = order('ADVANCED_ONLY')            # GIAC1: Advanced with giac only: not in this build's Catalog
+ALG, CALC = [c for c in ALG if c not in ADV], [c for c in CALC if c not in ADV]
 PICK = {}
 for menu, rows in (('SQUARE', ALG), ('EXP', CALC)):
     for k, n in enumerate(rows):
         PICK.setdefault(n, 'CATALOG %s %sOK' % (menu, 'DOWN ' * k))
 ns = {}
 exec(re.search(r"\nTT = .*?\nACT = ", src, re.S).group(0)[:-6], ns)
-HELP, OSHELP = ns['HELP'], ns['OSHELP']
+HELP, OSHELP = {k: v for k, v in ns['HELP'].items() if k not in ADV}, ns['OSHELP']
 LETTER = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
 word = lambda w: ' '.join(LETTER[c] for c in w.upper() if c in LETTER)
 DOTS = '\xe5\x94'

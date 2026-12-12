@@ -109,11 +109,15 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', 'dy
            ('dsolvec()', '2nd-Order DE (Any)', ''), ('dsolvesys()', 'Coupled DEs', ''),
            ('intsub()', 'Integral: Substitution', ''), ('intparts()', 'Integral: By Parts', ''), ('intform()', 'Integral: Match Form', ''),
            ('meanval()', 'Mean Value of f', ''), ('rmsval()', 'RMS Value of f', ''), ('smallangle()', 'Small Angles', ''),
-           ('deprop()', 'Form DE: Proportional', ''), ('detank()', 'Form DE: Tank', ''), ('deforce()', 'Form DE: Forces (F=ma)', ''), ('derates()', 'Form DE: Linked Rates', '')]
+           ('deprop()', 'Form DE: Proportional', ''), ('detank()', 'Form DE: Tank', ''), ('deforce()', 'Form DE: Forces (F=ma)', ''), ('derates()', 'Form DE: Linked Rates', ''),
+           ('giac()', 'giac Command', '')]   # GIAC1: Advanced only (catalog.c adv_hidden)
 # the category's rows, in the order calc.c had them
 ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'trigsolve()', 'simult()', 'partfrac()',
              'compsq()', 'polydiv()', 'rform()', 'verify()', 'binomtest()', 'inverse()', 'compose()', 'texpand()', 'rationalise()', 'logcombine()', 'showthat()', 'factorthm()', 'induct()', 'dtable()', 'cpdf()', 'mdet()', 'minv()', 'vangle()', 'vmeet()', 'vplane()', 'vdist()', 'zsolve()', 'pcart()', 'transf()', 'circle()', 'circle3()', 'rth()', 'vtri()', 'linmodel()', 'leastn()', 'rootpat()',
-             'cosrule()', 'cosrulea()', 'trisin()', 'trigexact()', 'quadtp()', 'vmag()', 'vratio()', 'vpar()', 'vpgram()', 'cexample()', 'nproof()']
+             'cosrule()', 'cosrulea()', 'trisin()', 'trigexact()', 'quadtp()', 'vmag()', 'vratio()', 'vpar()', 'vpgram()', 'cexample()', 'nproof()', 'giac()']
+# GIAC1: in the Catalog only in the Advanced tube of a CG100+ built with giac (catalog.c adv_hidden): the tests
+# that walk the commands in a build without it (toktest, uxtest, ux6test) leave these out
+ADVANCED_ONLY = ['giac()']
 # CG100+'s second category
 CALC_ORDER = ['diff()', 'integrate()', 'binomial()', 'series()', 'sumseries()', 'dsolve()', 'dsolve2()', 'dsolvec()', 'dsolvesys()',
               'statpts()', 'fnrange()', 'firstp()', 'parea()', 'implicit()', 'paramdiff()', 'limit()', 'newton()', 'fixedpt()', 'trap()', 'signchange()', 'cis()', 'cisbin()', 'seriesx()', 'binterm()',
@@ -140,6 +144,7 @@ HELP = {
  'expand': ('expression:e:like (x+2)(x-3)' + SQ, 'brackets multiply out'),
  'factor': ('expression:e:like x' + CU + '-7x+6', 'factorise brackets'),
  'integrate': ('function:e:like x ln x,?variable:s:' + VT + ',?from:v:the lower limit: like 1,?to:v:the upper limit: like 2', 'integral area antiderivative'),
+ 'giac': ('command:x:giac\'s own: like IFACTOR(2^67-1)', 'giac xcas command advanced precision digits'),   # GIAC1
  'partfrac': ('fraction:e:like (5x+1)/((x+1)(x-2)),?variable:s:' + VT, 'split'),
  'series': ('function:e:like ln(1+2x),?variable:s:' + VT + ',?up to:n:the highest power: like 3 (1 to 12)', 'taylor expansion'),
  'simplify': ('expression:e:like (x' + SQ + '-9)/(x+3)', 'tidy cancel collect'),

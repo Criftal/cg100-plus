@@ -243,4 +243,22 @@ typedef struct {
 } cg_protect_t;
 cg_protect_t cg_protect_info(void);
 
+/* FLASH1: true when the Casio Unlocked loader runs this add-in from flash (it was too big
+   to copy to RAM): its code pages are 4 KiB flash blocks that gint-cu maps on demand
+   (GINT_CU_FLASH), so lib/tlb's snapshot and pinning are not used. Always false with a gint
+   without GINT_CU_FLASH. */
+#if defined(__has_include)
+#if __has_include(<gint/config.h>)        /* (not in the host builds of lib/ files: tests/gint1test.py) */
+#include <gint/config.h>
+#endif
+#endif
+#if defined(GINT_CU) && GINT_CU >= 1
+#include <gint/cu.h>
+#endif
+#if defined(GINT_CU_FLASH)
+static inline bool cg_flash_mode(void) { return gint_cu_flash_pages != 0; }
+#else
+static inline bool cg_flash_mode(void) { return false; }
+#endif
+
 #endif /* CG_H */

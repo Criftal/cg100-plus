@@ -375,7 +375,8 @@ bool cg_init(void)
     if(!safe)
         cg_clock_init();
     trace(2, safe ? "protecting code pages (safe start)" : "protecting code pages");
-    gtlb_init(safe, cg_image_size());
+    if(!cg_flash_mode())        /* FLASH1: run from flash, gint maps the pages: no snapshot, no pinning */
+        gtlb_init(safe, cg_image_size());
     trace(3, "starting the clock");
 
     g_ms = 0;
@@ -434,5 +435,6 @@ static void cg_unprotect(void)
 {
     g_abort_armed = false;
     cg_clock_os();          /* CLK1: (gint's CPG driver also restores it as it leaves) */
-    gtlb_quit();
+    if(!cg_flash_mode())
+        gtlb_quit();
 }

@@ -3,12 +3,13 @@
     ~/dev/cg100/venv/bin/python3 tests/cqsweep.py [cases file] [-v]
 One command per line (calculator ASCII form; INF = the infinity glyph 7F 53). Prints WRONG / REFUSED / UNCHECKED lines and
 a count. The comparison is by value (random points, roots found by sign changes), so it does not judge the form."""
-import math, os, random, re, subprocess, sys
+import atexit, math, os, random, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import sympy as sp
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = HERE + '/../sim/build/sim'
-exe = '/tmp/cqharness'
+exe = '/tmp/cqharness-%d' % os.getpid()   # one per process: cqtest and wa1test run in parallel (run.sh)
+atexit.register(lambda: os.path.exists(exe) and os.remove(exe))
 SRC = ('cas.c', 'cas_alg.c', 'cas_int.c', 'cas_trig.c', 'cas_ineq.c', 'cas_sim.c', 'cas_series.c', 'cas_ode.c', 'cas_tools.c')
 def build_harness():
     subprocess.check_call(['gcc', '-O1', '-g', '-I', HERE + '/../src', '-o', exe, HERE + '/castest.c'] + [HERE + '/../src/' + f for f in SRC] + ['-lm'])

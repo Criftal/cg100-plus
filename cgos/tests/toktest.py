@@ -24,6 +24,8 @@ SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 src = open('../tools/mkcatalog.py', encoding='latin1').read()
 order = lambda name: re.findall(r"'(\w+)\(\)'", re.search(name + r' = \[(.*?)\]', src, re.S).group(1))
 ALG, CALC = order('ALG_ORDER'), order('CALC_ORDER')
+ADV = order('ADVANCED_ONLY')            # GIAC1: Advanced with giac only: not in this build's Catalog
+ALG, CALC = [c for c in ALG if c not in ADV], [c for c in CALC if c not in ADV]
 PICK = {}
 for menu, rows in (('SQUARE', ALG), ('EXP', CALC)):
     for k, n in enumerate(rows):
