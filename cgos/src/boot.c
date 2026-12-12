@@ -1,48 +1,45 @@
-/* BOOT1: CG100+'s boot screen (Sayer, 8 Dec: "a custom 3d cg100+ boot screen
-   that looks super high quality and clean").
+/* BOOT1/BOOT3: the mark at rest, and CG100+'s power-off.
 
-   About 1.5 s on black: the C of the Casio Unlocked mark, a solid extruded in
-   3D, turns in from edge-on and settles face-on, lit from the upper left, a
-   soft red glow coming up behind it and a sheen crossing its face; then the
-   wordmark "CG100+" (white, the + red) comes in letter by letter beside it;
-   then it fades into the screen that follows. Any key ends it at once.
-
-   It shows only when the calculator is switched on: after an off from inside
-   CG100+ (keywait.c, os_power_off) or when the loader starts CG100+ at power-on
-   ("Start in CG100+", main.c). Never on a normal start from the Add-ins menu.
-
-   Rendered live, every frame, in fixed point (no float, no libm, no picture:
-   the shapes are about 3 KB of edges in boot_geom.h, tools/mkboot.py):
+   The mark (Sayer, 8 Dec: "a custom 3d cg100+ boot screen that looks super
+   high quality and clean"): the C of the Casio Unlocked mark, a solid
+   extruded in 3D, face-on, lit from the upper left, a soft red glow behind it,
+   scanlines on its face; the wordmark "CG100+" (white, the + red) beside it.
+   BOOT1 turned it in as a boot screen; BOOT3 (Sayer, 9 Dec: "remove our power
+   on screen and only have a power off one") keeps only the picture at rest,
+   which the power-off starts from. Drawn live, once, in fixed point (no float,
+   no libm, no picture: the shapes are about 3 KB of edges in boot_geom.h,
+   tools/mkboot.py):
    - the C: its outline (98 points) at the front and the back, a side wall per
-     edge; turned (yaw, pitch), moved, projected in perspective. Faces turned
-     away are dropped; the rest are drawn back to front;
+     edge, projected in perspective (the walls the C's place off the middle
+     shows). Walls turned away are dropped; the rest are drawn back to front;
    - anti-aliasing: 16 samples a pixel (4 sub-rows, 4 samples each, every
      sample at its own x: 16 levels on every edge). A row's polygons are
      filled into four byte-per-sample rows as ids (even-odd spans), then each
      pixel is resolved: one id (most pixels) is one colour, else the 16 are
      added up. Shared edges leave no seams, since every sample has one owner;
-   - shading: Lambert from one light for the walls, the front face per pixel
-     (a slight top-to-bottom fall-off and the moving sheen), the glow a
-     separable Gaussian;
-   - output: an ordered 4x4 dither into RGB565, so the glow and the sheen have
-     no bands.
-   Only the rectangle the picture changes in is drawn each frame. The colours
-   are the brand's (black, white, red #ff1a08) in every theme: the screen
-   is sent past the theme's palette (gint's own dupdate, not theme.c's). */
+   - shading: Lambert from one light for the walls, the front face per row (a
+     slight top-to-bottom fall-off and the scanlines), the glow a separable
+     Gaussian;
+   - output: an ordered 4x4 dither into RGB565, so the glow has no bands.
+   The colours are the brand's (black, white, red #ff1a08) in every theme: the
+   picture goes to the panel past the theme's palette.
+
+   The power-off (BOOT3, below boot_still): that picture, held, then an old
+   TV's switch-off in red. */
 #include <stdint.h>
 #include <string.h>
 #include "os.h"
 #include "boot.h"
 #include "boot_geom.h"
+#include <stdlib.h>
 #ifdef M2_HOST
 #include <stdio.h>
-#include <stdlib.h>
 #endif
 
 #define W DWIDTH
 #define H DHEIGHT
 
-/* ---- layout (panel pixels) and timing (ms) */
+/* ---- layout (panel pixels) */
 #define MARK_CX   94            /* the C's centre at rest */
 #define MARK_CY   112
 #define DEPTH     760           /* extrusion, model units (the C is 2048 high) */
@@ -50,56 +47,17 @@
 #define FOCAL     258           /* px: the C's front face ~86 px high at rest */
 #define TEXT_X    162           /* wordmark's left end, px (C 104 px + 16 + text 192: centred) */
 #define TEXT_BASE 125           /* and its baseline */
-#define T_TURN    880           /* the turn-in */
-#define T_TEXT    600           /* first letter starts */
-#define T_LETTER  60            /* each next letter later by */
-#define T_FADEL   300           /* a letter's fade */
 
 /* brand colours */
 #define RED_R 255
 #define RED_G 26
 #define RED_B 8
 
-/* ---- fixed point helpers */
-/* angle: 65536 a turn; result Q15 */
-static int isin(int a)
-{
-    a &= 0xffff;
-    int q = a >> 14, r = a & 0x3fff;        /* quadrant, 0..16383 inside it */
-    if(q & 1) r = 0x4000 - r;
-    int i = r >> 6, f = r & 63;
-    int v = boot_sin[i] + (((boot_sin[i + (i < 256)] - boot_sin[i]) * f) >> 6);
-    return q & 2 ? -v : v;
-}
-static int icos(int a) { return isin(a + 0x4000); }
-
-/* 0..65536 progress of t through [t0, t0+len) */
-static int prog(int t, int t0, int len)
-{
-    if(t <= t0) return 0;
-    if(t >= t0 + len) return 65536;
-    return (int)(((int64_t)(t - t0) << 16) / len);
-}
-/* ease out (cubic), Q16 */
-static int ease(int u)
-{
-    int v = 65536 - u;
-    int v3 = (int)(((int64_t)v * v >> 16) * v >> 16);
-    return 65536 - v3;
-}
-/* smoothstep, Q16 */
-static int smooth(int u)
-{
-    return (int)(((int64_t)u * u >> 16) * (3 * 65536 - 2 * u) >> 16);
-}
-static int lerp(int a, int b, int u) { return a + (int)(((int64_t)(b - a) * u) >> 16); }
-
 /* ---- the frame's polygons */
 typedef struct { int32_t x0, y0, h, slope; } edge_t;     /* y0 top, 1/64 px; h > 0; slope Q16 */
 typedef struct {
     uint16_t e0, n;             /* edges eidx[e0 .. e0+n) */
     uint8_t id, big;            /* big: 1 + its active-edge list (A[]), 0 for a wall (4 edges) */
-    uint8_t still;              /* as it was last frame: drawn only with its row's glow */
     int16_t py0, py1, px0, px1; /* pixel box, ends excluded */
     int32_t key;                /* depth: drawn far to near */
 } poly_t;
@@ -162,7 +120,6 @@ static poly_t *poly_begin(int id, bool big)
     if(big && nbig < MAXBIG) { p->big = ++nbig; A[nbig - 1].next = A[nbig - 1].nact = 0; }
     p->py0 = p->px0 = 0x7fff; p->py1 = p->px1 = -0x8000;
     p->key = 0;
-    p->still = 0;
     return p;
 }
 static void poly_edge(poly_t *p, int e)
@@ -213,16 +170,11 @@ static int new_id(int r, int g, int b, int alpha)
     return nid++;
 }
 
-/* ---- per frame state */
+/* ---- the picture's state */
 static int front_r, front_g, front_b;           /* the front face, lit */
-static int sheen_pos, sheen_amp;                 /* the sheen: where (1/64 px along x + y/3) and how strong (Q8) */
-static int stripe_amp, stripe_y;                 /* the scanlines (Q8) and how far down they have come */
-static int glow_amp;                             /* Q8 */
 static uint8_t gx[W], gy[H];                     /* the glow's two halves, Q8 */
 static uint8_t frow[H][3];                       /* the front face's colour on each row (fall-off, scanlines) */
 static uint16_t frow565[H][4];                   /* ... as pixels, per dither step of the row */
-static int16_t sheen_x0[H], sheen_x1[H];         /* where the sheen is on each row */
-static uint16_t sheen_k[50];                     /* its lift (Q8) across the band, from sheen_x0 */
 /* the glow: 64 levels; its colour (8-bit) and, per dither step, its pixel */
 static uint8_t bg8[64][3];
 static uint16_t bglut[64][16];
@@ -258,27 +210,20 @@ static int lit(int nx, int ny, int nz)          /* normal Q14 -> brightness Q8, 
     return (b * 256) / (4096 + ((12288 * 13355) >> 14));
 }
 
-static void build_mark(int t)
+/* the C at rest: face-on (no yaw, no pitch: cos 32767, sin 0, Q15) */
+static void build_mark(void)
 {
-    int u = ease(prog(t, 0, T_TURN));
-    int yaw = lerp(-14200, 0, u);                /* -78 deg -> 0 */
-    int pitch = lerp(3900, 0, u);                /* 21 deg -> 0 */
-    int dist = lerp(CAM_D * 17 / 10, CAM_D, u);  /* from further away */
-    int cy = icos(yaw), sy = isin(yaw), cp = icos(pitch), sp = isin(pitch);
+    int const dist = CAM_D;
+    int const cy = 32767, sy = 0, cp = 32767, sp = 0;
 
     for(int k = 0; k < BOOT_MARK_N; k++) {
         project(boot_mark[k][0], boot_mark[k][1], -DEPTH / 2, cy, sy, cp, sp, dist, &fx[k], &fy[k], &fz[k]);
         project(boot_mark[k][0], boot_mark[k][1], DEPTH / 2, cy, sy, cp, sp, dist, &bx[k], &by[k], &bz[k]);
     }
-    /* the front face's normal (0,0,-1), turned (Q15), and whether it faces us */
+    /* the front face's normal (0,0,-1) (it faces us) */
     int nfx = -sy, nfy = (int)(((int64_t)cy * sp) >> 15), nfz = -(int)(((int64_t)cy * cp) >> 15);
-    int h = DEPTH / 2;
-    int cfx = -(int)(((int64_t)h * sy) >> 15);
-    int cfy = (int)(((int64_t)h * ((int64_t)cy * sp >> 15)) >> 15);
-    int cfz = dist - (int)(((int64_t)h * ((int64_t)cy * cp >> 15)) >> 15);
-    bool front = (int64_t)nfx * cfx + (int64_t)nfy * cfy + (int64_t)nfz * cfz < 0;
 
-    /* edges: front ring, back ring (only the face that is seen), front-to-back joins */
+    /* edges: front ring, back ring, front-to-back joins */
     static int16_t fe[BOOT_MARK_N], be[BOOT_MARK_N], ce[BOOT_MARK_N];
     for(int k = 0; k < BOOT_MARK_N; k++) {
         int j = k + 1 < BOOT_MARK_N ? k + 1 : 0;
@@ -287,12 +232,6 @@ static void build_mark(int t)
         ce[k] = add_edge(fx[k], fy[k], bx[k], by[k]);
     }
 
-    if(!front) {
-        int l = lit(-nfx >> 1, -nfy >> 1, -nfz >> 1) * 6 / 10;
-        poly_t *p = poly_begin(new_id(RED_R * l >> 8, RED_G * l >> 8, RED_B * l >> 8, 256), true);
-        for(int k = 0; k < BOOT_MARK_N; k++) { poly_edge(p, be[k]); poly_pt(p, bx[k], by[k]); }
-        poly_end(p);
-    }
     int w0 = np;
     for(int k = 0; k < BOOT_MARK_N; k++) {
         int j = k + 1 < BOOT_MARK_N ? k + 1 : 0;
@@ -317,34 +256,28 @@ static void build_mark(int t)
         p->key = fz[k] + fz[j] + bz[k] + bz[j];
         if(!p->n) np--;
     }
-    /* walls: far first (insertion sort of the order; it hardly changes) */
+    /* walls: far first (insertion sort of the order) */
     for(int i = w0 + 1; i < np; i++) {
         uint8_t v = order[i];
         int j = i - 1;
         while(j >= w0 && P[order[j]].key < P[v].key) { order[j + 1] = order[j]; j--; }
         order[j + 1] = v;
     }
-    if(front) {
-        poly_t *p = poly_begin(ID_FRONT, true);
-        for(int k = 0; k < BOOT_MARK_N; k++) { poly_edge(p, fe[k]); poly_pt(p, fx[k], fy[k]); }
-        poly_end(p);
-        int l = lit(nfx >> 1, nfy >> 1, nfz >> 1);
-        front_r = RED_R * l >> 8; front_g = RED_G * l >> 8; front_b = RED_B * l >> 8;
-        if(front_r > 255) front_r = 255;
-    }
+    poly_t *p = poly_begin(ID_FRONT, true);
+    for(int k = 0; k < BOOT_MARK_N; k++) { poly_edge(p, fe[k]); poly_pt(p, fx[k], fy[k]); }
+    poly_end(p);
+    int l = lit(nfx >> 1, nfy >> 1, nfz >> 1);
+    front_r = RED_R * l >> 8; front_g = RED_G * l >> 8; front_b = RED_B * l >> 8;
+    if(front_r > 255) front_r = 255;
 }
 
-static int text_last_t = -1;    /* the last frame's t (a letter in place then is still now) */
-static void build_text(int t)
+/* the wordmark: white, the + red */
+static void build_text(void)
 {
+    int const dy = 0;
     for(int g = 0; g < BOOT_TEXT_GLYPHS; g++) {
-        int u = prog(t, T_TEXT + T_LETTER * g, T_FADEL);
-        if(u == 0) continue;
-        int a = smooth(u) >> 8;                              /* alpha 0..256 */
-        int dy = (int)(((int64_t)(65536 - ease(u)) * 6 * 64) >> 16);   /* rises 6 px into place */
         bool plus = g == BOOT_TEXT_GLYPHS - 1;
-        poly_t *p = poly_begin(plus ? new_id(RED_R, RED_G, RED_B, a) : new_id(255, 255, 255, a), true);
-        p->still = u == 65536 && prog(text_last_t, T_TEXT + T_LETTER * g, T_FADEL) == 65536;
+        poly_t *p = poly_begin(plus ? new_id(RED_R, RED_G, RED_B, 256) : new_id(255, 255, 255, 256), true);
         for(int r = boot_text_glyph[g][0]; r < boot_text_glyph[g][0] + boot_text_glyph[g][1]; r++) {
             int first = boot_text_ring[r][0], n = boot_text_ring[r][1];
             for(int k = 0; k < n; k++) {
@@ -457,49 +390,11 @@ static void fill_row(poly_t *p, int py)
 }
 
 
-/* the front face at (x, y): 8-bit channels, times n samples */
-static inline void front_at(int x, int y, int n, int *r, int *g, int *b)
+/* the front face on row y: 8-bit channels, times n samples */
+static inline void front_at(int y, int n, int *r, int *g, int *b)
 {
-    int fr = frow[y][0], fg = frow[y][1], fb = frow[y][2];
-    unsigned o = (unsigned)x - sheen_x0[y];
-    if(o < (unsigned)(sheen_x1[y] - sheen_x0[y])) {
-        int k = sheen_k[o];
-        fr += ((255 - fr) * k) >> 8; fg += ((255 - fg) * k) >> 9; fb += ((255 - fb) * k) >> 9;
-    }
-    *r = fr * n; *g = fg * n; *b = fb * n;
+    *r = frow[y][0] * n; *g = frow[y][1] * n; *b = frow[y][2] * n;
 }
-
-/* ---- the moments everything happens at */
-#define T_GLOW0  200            /* the glow comes up */
-#define T_GLOW   900
-#define T_SHEEN0 520            /* the sheen crosses */
-#define T_SHEEN  620
-#define T_STRIPE 250            /* the scanlines come down, after the turn */
-/* from here nothing moves until the fade: the last letter (the +) is in */
-#define T_STILL  (T_TEXT + (BOOT_TEXT_GLYPHS - 1) * T_LETTER + T_FADEL)
-_Static_assert(T_STILL >= T_GLOW0 + T_GLOW && T_STILL >= T_SHEEN0 + T_SHEEN && T_STILL >= T_TURN + T_STRIPE,
-               "something still moves after T_STILL");
-_Static_assert(T_STILL < BOOT_MS - BOOT_FADE_MS, "the picture must be still before the fade");
-#define GLOW_MAX 70             /* the glow at its height: 0.27 */
-
-static int16_t was_x0[H], was_x1[H];            /* each row's moving polygons, this frame */
-static int16_t old_x0[H], old_x1[H];            /* ... and last frame */
-#define was_x0_prev(y) old_x0[y]
-#define was_x1_prev(y) old_x1[y]
-static int16_t glow_hw[H];                       /* each row's glow: half its width (0: none) */
-static uint8_t glow_row[H];                      /* the glow each row was last drawn with */
-static int16_t shade[H];                         /* the front face's fall-off, Q8 */
-static int16_t front_y0, front_y1;               /* the rows the front face is on */
-static int last_glow, frame_no;
-static int last_t;
-static bool started;
-
-void boot_reset(void)
-{
-    started = false;
-    text_last_t = -1;
-}
-
 /* the glow: sigma 54 px across, 40 px down, about the C */
 #define GLOW_SX 54
 #define GLOW_SY 40
@@ -547,31 +442,17 @@ static uint16_t __attribute__((noinline)) mixed(int x, int y, int gyv, int d)
     int B = (rb >> 16) + ((bg8[gi][2] * w) >> 8);
     if(nf) {
         int fr, fg, fb;
-        front_at(x, y, nf, &fr, &fg, &fb);
+        front_at(y, nf, &fr, &fg, &fb);
         R += fr; G += fg; B += fb;
     }
     return out565(R, G, B, d);
 }
 
-/* the front face, all of it, from a to b: its colour, dithered, but for the
-   sheen's band */
+/* the front face, all of it, from a to b: its colour, dithered */
 static void __attribute__((noinline)) front_run(uint16_t *row, int a, int b, int y)
 {
     uint16_t const *f565 = frow565[y];
-    int s0 = sheen_x0[y], s1 = sheen_x1[y];
-    if(s1 <= a || s0 >= b) s0 = s1 = b;
-    if(s0 < a) s0 = a;
-    if(s1 > b) s1 = b;
-    for(int x = a; x < s0; x++) row[x] = f565[x & 3];
-    if(s1 > s0) {
-        uint8_t const *br = bayer[y & 3];
-        int fr = frow[y][0], fg = frow[y][1], fb = frow[y][2];
-        int dr = 255 - fr, dg = 255 - fg, db = 255 - fb;
-        uint16_t const *k = &sheen_k[s0 - sheen_x0[y]];
-        for(int x = s0; x < s1; x++, k++)
-            row[x] = out565((fr + ((dr * *k) >> 8)) << 4, (fg + ((dg * *k) >> 9)) << 4, (fb + ((db * *k) >> 9)) << 4, br[x & 3]);
-    }
-    for(int x = s1; x < b; x++) row[x] = f565[x & 3];
+    for(int x = a; x < b; x++) row[x] = f565[x & 3];
 }
 
 /* a row's pixels from x0 to x1, from its samples: most hold one thing only */
@@ -621,151 +502,90 @@ static void resolve(uint16_t *row, int x0, int x1, int y, int gyv)
     resolve_px(row, x0, x1, y, gyv);
 }
 
-int boot_frame(int t, int rect[4])
-{
-    if(t < 0) t = 0;
-    rect[0] = rect[1] = 0; rect[2] = rect[3] = -1;
-    bool first = !started;
-    if(first) {
-        started = true;
-        memset(gint_vram, 0, W * H * 2);
-        last_glow = -1;
-        frame_no = 0;
-        for(int x = 0; x < W; x++) {
-            /* one value for 4 pixels (background() draws them together) */
-            int d = ((x & ~3) | 2) - MARK_CX; if(d < 0) d = -d;
-            int i = d * 64 / GLOW_SX;
-            gx[x] = i > 256 ? 0 : boot_gauss[i];
-        }
-        for(int y = 0; y < H; y++) {
-            int d = y - MARK_CY; if(d < 0) d = -d;
-            int i = d * 64 / GLOW_SY;
-            gy[y] = i > 256 ? 0 : boot_gauss[i];
-            int hw = 0;             /* how far the glow reaches on this row */
-            if(gy[y]) while(MARK_CX + hw < W && (gx[MARK_CX + hw] || gx[MARK_CX - hw])) hw++;
-            glow_hw[y] = hw;
-            glow_row[y] = 0;
-            was_x0[y] = old_x0[y] = W; was_x1[y] = old_x1[y] = 0;
-            /* the front face: 6% lighter at the top of the C, 8% darker at its foot */
-            int s = 256 + ((MARK_CY - y) * 22) / 43;
-            shade[y] = s < 200 ? 200 : s > 300 ? 300 : s;
-        }
-    }
-    else if(t >= T_STILL && last_t >= T_STILL && last_glow == GLOW_MAX) {
-        bool done = true;
-        for(int y = 0; y < H && done; y++) done = !gy[y] || glow_row[y] == GLOW_MAX;
-        if(done) { last_t = t; return 0; }   /* nothing moves: nothing to draw */
-    }
-    last_t = t;
-    frame_no++;
 
+/* ---- the picture at rest */
+static int mark_box[2][4];      /* the C's and the wordmark's boxes, x0 y0 x1 y1 (ends excluded) */
+#define GLOW_AMP   70           /* the glow at the C: 0.27 */
+#define STRIPE_AMP 200          /* the scanlines: 2 rows in 6 darker by this (Q8) ... */
+#define STRIPE_Y   (MARK_CY + 60)   /* ... above this row */
+
+void boot_still(void)
+{
+    for(int x = 0; x < W; x++) {
+        /* one value for 4 pixels (background() draws them together) */
+        int d = ((x & ~3) | 2) - MARK_CX; if(d < 0) d = -d;
+        int i = d * 64 / GLOW_SX;
+        gx[x] = i > 256 ? 0 : boot_gauss[i];
+    }
+    for(int y = 0; y < H; y++) {
+        int d = y - MARK_CY; if(d < 0) d = -d;
+        int i = d * 64 / GLOW_SY;
+        gy[y] = i > 256 ? 0 : boot_gauss[i];
+    }
     ne = nei = np = nbig = 0;
     nid = ID_PAL;
     pal_rb[ID_BG] = 0; pal_gw[ID_BG] = 256u << 16;
     pal_rb[ID_FRONT] = 0; pal_gw[ID_FRONT] = 0;
-    build_mark(t);
-    build_text(t);
-    text_last_t = t;
-
-    /* light, glow, scanlines for this moment */
-    glow_amp = (smooth(prog(t, T_GLOW0, T_GLOW)) * GLOW_MAX) >> 16;
-    int su = prog(t, T_SHEEN0, T_SHEEN);
-    sheen_amp = su > 0 && su < 65536 ? (isin(su >> 1) * 150) >> 15 : 0;   /* rises and falls */
-    sheen_pos = lerp((MARK_CX - 90) * 64 + MARK_CY * 21, (MARK_CX + 110) * 64 + MARK_CY * 21, su);
-    for(int o = 0; o < 50; o++) {
-        /* the band's lift at o px from its left end (|v| < 24 px; rounded) */
-        int v = o * 64 - 24 * 64 - 32;
-        if(v < 0) v = -v;
-        int k = v >= 24 * 64 ? 0 : 24 * 64 - v;
-        k = (k * k) >> 13;
-        sheen_k[o] = (k * sheen_amp) >> 8;
+    build_mark();
+    int nmark = np;
+    build_text();
+    /* the boxes the C and the wordmark are in (BOOT3: outside them the
+       picture is the glow alone) */
+    for(int b = 0; b < 2; b++) {
+        int *r = mark_box[b];
+        r[0] = W; r[1] = H; r[2] = 0; r[3] = 0;
+        for(int i = b ? nmark : 0; i < (b ? np : nmark); i++) {
+            if(P[i].px0 < r[0]) r[0] = P[i].px0;
+            if(P[i].py0 < r[1]) r[1] = P[i].py0;
+            if(P[i].px1 > r[2]) r[2] = P[i].px1;
+            if(P[i].py1 > r[3]) r[3] = P[i].py1;
+        }
+        if(r[0] < 0) r[0] = 0;
+        if(r[1] < 0) r[1] = 0;
+        if(r[2] > W) r[2] = W;
+        if(r[3] > H) r[3] = H;
     }
-    int st = prog(t, T_TURN, T_STRIPE);
-    stripe_amp = (smooth(st) * 200) >> 16;
-    stripe_y = MARK_CY - 50 + (int)(((int64_t)ease(st) * 110) >> 16);
-    front_y0 = H; front_y1 = 0;
+
+    int front_y0 = H, front_y1 = 0;
     for(int i = 0; i < np; i++)
         if(P[i].id == ID_FRONT) { front_y0 = P[i].py0 < 0 ? 0 : P[i].py0; front_y1 = P[i].py1 > H ? H : P[i].py1; }
     for(int y = front_y0; y < front_y1; y++) {
-        /* the scanlines: 2 rows in 6, aligned on the C */
-        int s = shade[y];
-        if(stripe_amp && y < stripe_y && (y - MARK_CY + 300) % 6 >= 4) s = (s * (256 - stripe_amp)) >> 8;
+        /* 6% lighter at the top of the C, 8% darker at its foot; the
+           scanlines: 2 rows in 6, aligned on the C */
+        int s = 256 + ((MARK_CY - y) * 22) / 43;
+        s = s < 200 ? 200 : s > 300 ? 300 : s;
+        if(y < STRIPE_Y && (y - MARK_CY + 300) % 6 >= 4) s = (s * (256 - STRIPE_AMP)) >> 8;
         int r = (front_r * s) >> 8, g = (front_g * s) >> 8, b = (front_b * s) >> 8;
         frow[y][0] = r > 255 ? 255 : r; frow[y][1] = g > 255 ? 255 : g; frow[y][2] = b > 255 ? 255 : b;
         for(int k = 0; k < 4; k++) frow565[y][k] = out565(frow[y][0] << 4, frow[y][1] << 4, frow[y][2] << 4, bayer[y & 3][k]);
-        /* the sheen's band on this row: |x * 64 + y * 21 - pos| < 24 px */
-        if(sheen_amp) {
-            sheen_x0[y] = (sheen_pos - y * 21 - 24 * 64) >> 6;
-            sheen_x1[y] = sheen_x0[y] + 49;
-        }
-        else sheen_x0[y] = sheen_x1[y] = 0;
     }
-    if(glow_amp != last_glow) {
-        last_glow = glow_amp;
-        for(int i = 0; i < 64; i++) {
-            int v = i * glow_amp;                /* x 63 x 256 */
-            int r = RED_R * v / (63 * 256), g = RED_G * v / (63 * 256), b = RED_B * v / (63 * 256);
-            bg8[i][0] = r; bg8[i][1] = g; bg8[i][2] = b;
-            for(int d = 0; d < 16; d++) bglut[i][d] = out565(r * 16, g * 16, b * 16, d);
-        }
+    for(int i = 0; i < 64; i++) {
+        int v = i * GLOW_AMP;                    /* x 63 x 256 */
+        int r = RED_R * v / (63 * 256), g = RED_G * v / (63 * 256), b = RED_B * v / (63 * 256);
+        bg8[i][0] = r; bg8[i][1] = g; bg8[i][2] = b;
+        for(int d = 0; d < 16; d++) bglut[i][d] = out565(r * 16, g * 16, b * 16, d);
     }
 
-    /* each row: where the polygons are now or were; the whole glow on a
-       quarter of the rows a frame while it comes up (it moves by less than a
-       step a frame: four frames late is not to be seen) */
     int y0 = H, y1 = 0;
     for(int i = 0; i < np; i++) {
         if(P[i].py0 < y0) y0 = P[i].py0;
         if(P[i].py1 > y1) y1 = P[i].py1;
     }
-    memcpy(old_x0, was_x0, sizeof old_x0);
-    memcpy(old_x1, was_x1, sizeof old_x1);
-    int ry0 = H, ry1 = 0, rx0 = W, rx1 = 0;     /* what was drawn, for the display */
     for(int y = 0; y < H; y++) {
         uint16_t *row = gint_vram + y * W;
         uint8_t const *br = bayer[y & 3];
-        int gyv = glow_amp ? gy[y] : 0;
-        bool glow_due = gyv && glow_row[y] != glow_amp && (((y + frame_no) & 3) == 0 || first);
-        /* the polygons on this row and their extent; one that is still (a
-           letter in place) only when the glow is drawn under it */
-        bool any_still = false;
+        int gyv = gy[y];
+        /* the polygons on this row and their extent */
         int cx0 = W, cx1 = 0;
         if(y >= y0 && y < y1)
             for(int i = 0; i < np; i++)
                 if(y >= P[i].py0 && y < P[i].py1) {
-                    if(P[i].still && !glow_due && !first) { any_still = true; continue; }
                     if(P[i].px0 < cx0) cx0 = P[i].px0;
                     if(P[i].px1 > cx1) cx1 = P[i].px1;
-                }
-        /* what the next frame must clean up: what moves on this row now */
-        was_x0[y] = cx1 > cx0 ? cx0 : W; was_x1[y] = cx1 > cx0 ? cx1 : 0;
-        int dx0 = cx0 < was_x0_prev(y) ? cx0 : was_x0_prev(y), dx1 = cx1 > was_x1_prev(y) ? cx1 : was_x1_prev(y);
-        if(glow_due) {
-            int g0 = MARK_CX - glow_hw[y], g1 = MARK_CX + glow_hw[y] + 1;
-            if(g0 < dx0) dx0 = g0 < 0 ? 0 : g0;
-            if(g1 > dx1) dx1 = g1 > W ? W : g1;
-            glow_row[y] = glow_amp;
-        }
-        /* a still letter in the stretch being drawn is drawn too */
-        for(int pass = 0; any_still && pass < 2; pass++)
-            for(int i = 0; i < np; i++)
-                if(P[i].still && y >= P[i].py0 && y < P[i].py1 && P[i].px1 > dx0 && P[i].px0 < dx1) {
-                    if(P[i].px0 < cx0) cx0 = P[i].px0;
-                    if(P[i].px1 > cx1) cx1 = P[i].px1;
-                    if(cx0 < dx0) dx0 = cx0;
-                    if(cx1 > dx1) dx1 = cx1;
                 }
         if(cx0 < 0) cx0 = 0;
         if(cx1 > W) cx1 = W;
-        if(dx0 < 0) dx0 = 0;
-        if(dx1 > W) dx1 = W;
-        if(first) { dx0 = 0; dx1 = W; }
-        if(dx1 <= dx0) continue;
-        if(y < ry0) ry0 = y;
-        ry1 = y + 1;
-        if(dx0 < rx0) rx0 = dx0;
-        if(dx1 > rx1) rx1 = dx1;
-        if(cx1 <= cx0) { background(row, dx0, dx1, gyv, br); continue; }
+        if(cx1 <= cx0) { background(row, 0, W, gyv, br); continue; }
 
         for(int j = 0; j < 4; j++) fill(&sb[j][cx0 * 4], ID_BG, (cx1 - cx0) * 4);
         nfin = 0;
@@ -790,253 +610,691 @@ int boot_frame(int t, int rect[4])
             memcpy(fin, o, no * sizeof *o);
             nfin = no;
         }
-        background(row, dx0, cx0, gyv, br);
-        background(row, cx1, dx1, gyv, br);
+        background(row, 0, cx0, gyv, br);
+        background(row, cx1, W, gyv, br);
         resolve(row, cx0, cx1, y, gyv);
     }
-    if(ry1 <= ry0) return 0;
-    rect[0] = rx0; rect[1] = ry0; rect[2] = rx1 - 1; rect[3] = ry1 - 1;
-    return 1;
 }
 
-/* The cross-fade into the next screen (next(dst, y) gives its row y; NULL:
-   black), in place: called with the share of it growing to 256. VRAM holds
-   the last frame, and each step takes it the rest of the way in proportion,
-   so the steps need not be even. */
-void boot_fade(int share, int prev, boot_row_fn next)
+/* ==== BOOT3: the power-off (Sayer, 9 Dec: "our power off screen js be the
+   still image, and then a crt close, like the power off on old tvs, but red";
+   "people are gonna be seeing this every day")
+
+   The screen cuts to the mark at rest (boot_still), held; then an old TV's
+   switch-off in red:
+   - the squash: the picture closes to a line about the middle row, fast and
+     faster (the field's collapse). Each row of it is its rows of the picture
+     added up (area-weighted: no row is skipped, so the scanlines never beat),
+     so it gets brighter as it narrows, and redder (green and blue fall away,
+     red that overflows turns white-hot). Black stays black. In its last rows
+     the beam itself comes in: a hot line the width of the panel;
+   - a beat on the line;
+   - the line shrinks to the middle, faster and faster, its core thickening
+     into a dot at the very end;
+   - the dot lingers, then fades with its glow, and the panel is black, every
+     pixel.
+   The beam is a capsule: a segment (half length hl) about the panel's middle,
+   with a hot core (radius rc, red-white), a red rim, and a red glow (two
+   Gaussians, by distance squared: tables). The line is a long capsule, the
+   dot one of length 0, so one becomes the other with nothing jumping.
+   Light is added in 16 x 8-bit per channel and dithered (4x4 ordered) into
+   RGB565: the glow has no bands.
+
+   Cheap enough for every frame (62.5 a second on the calculator): outside the
+   C's and the wordmark's boxes the picture is its glow alone, a separable
+   Gaussian (boot_still's gx x gy): a row of the squash is then gx times its
+   rows' gy added up, one table look-up a pixel (glut: the glow's light to a
+   pixel, per dither step). Only inside the boxes are the picture's own
+   pixels added up (kept in markpx: the still itself is drawn over by the
+   player's second buffer). Each frame draws only the rows lit now or lit in
+   the frame before (those go black), and says which: the player sends just
+   those, in one transfer. */
+#define CX (W / 2)              /* the line and the dot: the panel's middle */
+#define CY (H / 2)
+#define T_SQUASH OFF_HOLD_MS
+#define T_BEAT   (T_SQUASH + OFF_SQUASH_MS)
+#define T_SHRINK (T_BEAT + OFF_BEAT_MS)
+#define T_DOT    (T_SHRINK + OFF_SHRINK_MS)
+#define DOT_HOLD 60             /* the dot at full, before it fades */
+
+/* the look */
+#define LINE_HH  256            /* the squash ends at this half height, Q8 px (2 rows) */
+#define BEAM_HH  (24 * 256)     /* the beam comes in from this half height down */
+#define GAIN     200            /* brighter as it narrows: 1 + (rows per row - 1) x this, Q8 */
+#define REDDEN_G 225            /* green and blue fall away (Q8, at the end of the squash) */
+#define REDDEN_B 240
+#define SPILL    110            /* red past full turns white by this (Q8) */
+#define HL0      ((W / 2 + 12) * 16)    /* the line's half length, Q4 px: its glow ends off the panel */
+#define LINE_R   16             /* the hot core's radius, Q4 px: on the line (rows 111, 112) ... */
+#define DOT_R    36             /* ... and as a dot (2.25 px) ... */
+#define END_R    18             /* ... as it goes out */
+#define RIM_W    16             /* the red rim outside the core, Q4 px */
+#define G1_LINE  170            /* the glow (sigma 4.5 px): on the line ... */
+#define G1_DOT   230            /* ... at the dot */
+#define G2_DOT   80             /* the halo (sigma 14 px), at the dot only */
+static uint8_t const HOT[3] = { 255, 232, 218 };    /* red-white */
+static uint8_t const RIM[3] = { 255, 44, 24 };
+static uint8_t const GLOW[3] = { 255, 22, 6 };
+
+/* the beam's tables: the glows by distance squared (Q2 px^2), the root (Q4
+   px) of i / 16 px^2 for the core */
+#define G1_REACH 11             /* px: past this the glows are 0 (boot_gauss: 2.45 sigma) */
+#define G2_REACH 34
+#define G1_N (G1_REACH * G1_REACH * 4 + 1)
+#define G2_N (G2_REACH * G2_REACH * 4 + 1)
+#define CORE_N (7 * 7 * 16)     /* up to 7 px */
+
+/* the squash's picture: the boxes' pixels (the C's, then the wordmark's),
+   each as R | G << 11 | B << 22 (so that two rows' worth add up in one
+   word), and on each of their rows where they are more than the glow; the
+   glow's light (8-bit red, 0..GLUT_N-1) as a pixel per dither step (its red
+   past full turning white) */
+#define MARK_PX 16384
+#define GLUT_N  512
+static int box[2][4], box_at[2];
+static int glow_x1;             /* the glow's columns: [0, glow_x1) */
+
+static uint16_t const *off_src;  /* the still (for the first frame) */
+static int lit0, lit1;           /* the rows that may be lit on the panel now [lit0, lit1) */
+static bool off_shown;           /* the first frame (the still, whole) has gone out */
+
+/* the tables and rows above, 87 KB: only while it plays (off_begin to
+   off_end), not standing in RAM */
+typedef struct {
+    uint32_t markpx[MARK_PX];
+    uint16_t glut[4][GLUT_N][4];        /* [row & 3][light][column & 3] */
+    uint16_t mspan[2][H][2];
+    int32_t lr[W], lg[W], lb[W];        /* a row's light, 16 x 8-bit per channel */
+    uint32_t acc[W], trb[W], tg[W];     /* a box's sums: packed (32 rows' shares at most), then red | blue << 16 and green */
+    uint8_t glow1[G1_N], glow2[G2_N], sq4[CORE_N];
+} crt_t;
+static crt_t *crt;
+#define markpx (crt->markpx)
+#define glut   (crt->glut)
+#define mspan  (crt->mspan)
+#define lr     (crt->lr)
+#define lg     (crt->lg)
+#define lb     (crt->lb)
+#define acc    (crt->acc)
+#define trb    (crt->trb)
+#define tg     (crt->tg)
+#define glow1  (crt->glow1)
+#define glow2  (crt->glow2)
+#define sq4    (crt->sq4)
+
+static int isqrt(uint32_t v)
 {
-    static uint16_t nrow[W];
-    if(share <= prev) return;
-    /* of what is left: (share - prev) / (256 - prev), in 32nds */
-    int a = share >= 256 ? 32 : ((share - prev) * 32 + (256 - prev) / 2) / (256 - prev);
-    if(a > 32) a = 32;
-    if(!next) memset(nrow, 0, sizeof nrow);
-    for(int y = 0; y < H; y++) {
-        uint16_t *v = gint_vram + y * W;
-        if(next) next(nrow, y);
-        for(int x = 0; x < W; x++) {
-            uint32_t c1 = v[x], c2 = nrow[x];
-            if(c1 == c2) continue;
-            if(a == 32) { v[x] = c2; continue; }
-            c1 = (c1 | c1 << 16) & 0x07e0f81fu;
-            c2 = (c2 | c2 << 16) & 0x07e0f81fu;
-            uint32_t c = (c1 + (((c2 - c1) * a) >> 5)) & 0x07e0f81fu;
-            v[x] = (uint16_t)(c | c >> 16);
+    uint32_t r = 0, b = 1u << 30;
+    while(b > v) b >>= 2;
+    while(b) {
+        if(v >= r + b) { v -= r + b; r = (r >> 1) + b; }
+        else r >>= 1;
+        b >>= 2;
+    }
+    return (int)r;
+}
+
+/* Q16 */
+static int smooth16(int u) { return (int)(((int64_t)u * u >> 16) * (3 * 65536 - 2 * u) >> 16); }
+static int sq16(int u) { return (int)(((int64_t)u * u) >> 16); }
+static int prog16(int t, int t0, int len)
+{
+    if(t <= t0) return 0;
+    if(t >= t0 + len) return 65536;
+    return (int)(((int64_t)(t - t0) << 16) / len);
+}
+
+/* light (16 x 8-bit) to a pixel: red past full turns white by spill */
+static inline uint16_t emit(int R, int G, int B, int spill, int d)
+{
+    if(R > 4080 && spill) { int s = ((R - 4080) * spill) >> 8; G += s; B += (s * 3) >> 2; }
+    return out565(R, G, B, d);
+}
+
+#if defined(M2_HOST) || defined(BOOT_NO_PLAY)
+static void *crt_alloc(void) { return malloc(sizeof(crt_t)); }
+static void crt_free(void *p) { free(p); }
+#else
+#include <gint/kmalloc.h>
+/* from the loader's free RAM (_ld1) if it has room, else the default arena */
+static void *crt_alloc(void)
+{
+    void *p = kmalloc_get_arena("_ld1") ? kmalloc(sizeof(crt_t), "_ld1") : NULL;
+    return p ? p : kmalloc(sizeof(crt_t), NULL);
+}
+static void crt_free(void *p) { kfree(p); }
+#endif
+
+void off_end(void)
+{
+    if(crt) crt_free(crt);
+    crt = NULL;
+}
+
+bool off_begin(uint16_t const *still)
+{
+    if(!crt) crt = crt_alloc();
+    if(!crt) return false;
+    off_src = still;
+    off_shown = false;
+    lit0 = 0; lit1 = H;
+    /* the boxes' pixels (boot_still drew the still: its boxes and glow are
+       this picture's) */
+    int at = 0;
+    for(int b = 0; b < 2; b++) {
+        memcpy(box[b], mark_box[b], sizeof box[b]);
+        int w = box[b][2] - box[b][0], h = box[b][3] - box[b][1];
+        if(w <= 0 || h <= 0 || at + w * h > MARK_PX) { box[b][2] = box[b][0]; box[b][3] = box[b][1]; continue; }
+        box_at[b] = at;
+        for(int y = 0; y < h; y++) {
+            int r = box[b][1] + y, m0 = w, m1 = 0;
+            for(int x = 0; x < w; x++) {
+                uint32_t c = still[r * W + box[b][0] + x];
+                markpx[at + y * w + x] = (c >> 11) | (c & 0x7e0) << 6 | (c & 31) << 22;
+                /* (the glow there is the glow's own: the rows' glow draws it) */
+                if(c != bglut[(gx[box[b][0] + x] * gy[r]) >> 10][bayer[r & 3][(box[b][0] + x) & 3]]) {
+                    if(x < m0) m0 = x;
+                    m1 = x + 1;
+                }
+            }
+            mspan[b][y][0] = box[b][0] + (m1 > m0 ? m0 : 0);
+            mspan[b][y][1] = box[b][0] + (m1 > m0 ? m1 : 0);
         }
+        at += w * h;
     }
+    glow_x1 = W;
+    while(glow_x1 > 0 && !gx[glow_x1 - 1]) glow_x1--;
+    glow_x1 = (glow_x1 + 3) & ~3;       /* (gx is one value for 4 columns) */
+    for(int p = 0; p < 4; p++)
+        for(int i = 0; i < GLUT_N; i++)
+            for(int j = 0; j < 4; j++)
+                glut[p][i][j] = emit(i * 16, i * 16 * RED_G / RED_R, i * 16 * RED_B / RED_R, SPILL, bayer[p][j]);
+    /* sigma 4.5 px and 14 px: boot_gauss's index is distance x 64 / sigma */
+    for(int j = 0; j < G1_N; j++) { int i = isqrt((uint32_t)j << 8) * 4 / 9; glow1[j] = i > 256 ? 0 : boot_gauss[i]; }
+    for(int j = 0; j < G2_N; j++) { int i = isqrt((uint32_t)j << 8) * 2 / 14; glow2[j] = i > 256 ? 0 : boot_gauss[i]; }
+    for(int i = 0; i < CORE_N; i++) sq4[i] = isqrt((uint32_t)i << 4);
+    return true;
 }
 
-/* ---- BOOT2: the power-off (boot.h) */
-static boot_row_fn off_screen;
-static int off_a;               /* the cross-fade: the mark's share, in 32nds */
-static bool off_full;           /* the first frame drawn into gint_vram goes out whole */
-static int off_prev;            /* the fade to black: its share at the last frame */
+typedef struct {
+    int hh;                     /* the picture's half height, Q8 px (0: none) */
+    int kq, g;                  /* its rows per row and its gain, Q8 */
+    int mr, mg, mb, spill;      /* its sums to light (Q8), its spill */
+    int hl, rc;                 /* the beam: half length, core radius (Q4 px) */
+    int ci, g1, g2;             /* core, glow, halo (Q8; all 0: no beam) */
+} look_t;
 
-void boot_off_start(boot_row_fn screen)
+static void look_at(int ms, look_t *k)
 {
-    int r[4];
-    off_screen = screen;
-    off_a = 0;
-    off_full = false;
-    off_prev = 0;
-    boot_reset();
-    boot_frame(T_STILL, r);     /* the first frame: the whole picture, at rest */
+    memset(k, 0, sizeof *k);
+    if(ms >= OFF_MS) return;
+    if(ms < T_BEAT) {
+        int u = prog16(ms, T_SQUASH, OFF_SQUASH_MS);
+        int hh = (int)(((int64_t)(H / 2 * 256) * (65536 - sq16(u))) >> 16);  /* faster and faster */
+        if(hh < LINE_HH) hh = LINE_HH;
+        k->hh = hh;
+        int kq = (H * 256 * 128) / hh;
+        int g = 256 + (((kq - 256) * GAIN) >> 8);
+        int m = smooth16(u) >> 8;
+        k->kq = kq; k->g = g;
+        int64_t base = (int64_t)4080 * 256 * g;
+        k->mr = (int)(base / (31 * 16 * (int64_t)kq));
+        k->mg = (int)(base / (63 * 16 * (int64_t)kq) * (256 - ((REDDEN_G * m) >> 8)) >> 8);
+        k->mb = (int)(base / (31 * 16 * (int64_t)kq) * (256 - ((REDDEN_B * m) >> 8)) >> 8);
+        k->spill = (SPILL * m) >> 8;
+        int b = prog16(BEAM_HH - hh, 0, BEAM_HH - LINE_HH);
+        k->ci = smooth16(b) >> 8;
+        k->hl = HL0;
+        k->rc = LINE_R;
+        k->g1 = (G1_LINE * k->ci) >> 8;
+        return;
+    }
+    k->ci = 256;
+    k->spill = SPILL;
+    if(ms < T_SHRINK) {
+        k->hl = HL0; k->rc = LINE_R; k->g1 = G1_LINE;
+        return;
+    }
+    if(ms < T_DOT) {
+        int u = prog16(ms, T_SHRINK, OFF_SHRINK_MS);
+        int left = 65536 - sq16(u);                         /* faster and faster */
+        k->hl = (int)(((int64_t)HL0 * left) >> 16);
+        int c = 65536 - left;                               /* how far it has closed */
+        int c2 = sq16(c), c4 = sq16(c2), c6 = (int)(((int64_t)c4 * c2) >> 16);
+        k->rc = LINE_R + (((DOT_R - LINE_R) * c6) >> 16);   /* thicker only at the very end */
+        k->g1 = G1_LINE + (((G1_DOT - G1_LINE) * c2) >> 16);
+        k->g2 = (G2_DOT * (int)(((int64_t)c2 * c) >> 16)) >> 16;      /* the halo as it closes */
+        return;
+    }
+    /* the dot: held, then out (the core first; the glow lingers) */
+    int v = prog16(ms, T_DOT + DOT_HOLD, OFF_DOT_MS - DOT_HOLD);
+    int a = 65536 - v, a2 = sq16(a);
+    k->hl = 0;
+    k->rc = DOT_R - (((DOT_R - END_R) * v) >> 16);
+    k->ci = a2 >> 8;
+    k->g1 = (G1_DOT * ((a2 + a) >> 1)) >> 16;
+    k->g2 = (G2_DOT * a) >> 16;
+    k->spill = (SPILL * a) >> 16;
 }
 
-void boot_off_row(uint16_t *dst, int y)
+static bool beam_on(look_t const *k) { return k->ci || k->g1 || k->g2; }
+
+/* how far the beam's light reaches from its segment, Q4 px */
+static int beam_reach(look_t const *k)
 {
-    uint16_t const *m = gint_vram + y * W;
-    if(!off_screen) { memcpy(dst, m, W * sizeof *dst); return; }
-    off_screen(dst, y);
-    uint32_t a = (uint32_t)off_a;
-    if(a == 0) return;
-    for(int x = 0; x < W; x++) {
-        uint32_t c1 = dst[x], c2 = m[x];
-        if(c1 == c2) continue;
-        if(a >= 32) { dst[x] = (uint16_t)c2; continue; }
-        c1 = (c1 | c1 << 16) & 0x07e0f81fu;
-        c2 = (c2 | c2 << 16) & 0x07e0f81fu;
-        uint32_t c = (c1 + (((c2 - c1) * a) >> 5)) & 0x07e0f81fu;
-        dst[x] = (uint16_t)(c | c >> 16);
-    }
+    int reach = (k->g2 ? G2_REACH : G1_REACH) * 16, cr = k->rc + RIM_W + 16;
+    return cr > reach ? cr : reach;
 }
 
-int boot_off_frame(int ms, int rect[4])
+/* the squash on output row y: false if it is black there. light: its light
+   into lr/lg/lb over [*e0, *e1) (the beam is added after); else its pixels
+   straight into o, all of the row */
+__attribute__((optimize("O2")))
+static bool squash_row(look_t const *k, int y, uint16_t *o, bool light, int *e0, int *e1)
 {
-    if(ms < 0) ms = 0;
-    if(ms > BOFF_MS) ms = BOFF_MS;
-    rect[0] = rect[1] = 0; rect[2] = W - 1; rect[3] = H - 1;
-    if(ms < BOFF_FADE_MS && off_screen) {
-        off_a = (smooth(prog(ms, 0, BOFF_FADE_MS)) * 32 + 32768) >> 16;
-        return 2;
+    int top = CY * 256 - k->hh, bot = CY * 256 + k->hh;
+    int v0 = y * 256 > top ? y * 256 : top, v1 = (y + 1) * 256 < bot ? (y + 1) * 256 : bot;
+    if(v1 <= v0) return false;
+    /* the rows of the picture under it, Q8, and their shares (Q4) */
+    int64_t span = 2 * (int64_t)k->hh;
+    int s0 = (int)(((int64_t)(v0 - top) * (H * 256)) / span), s1 = (int)(((int64_t)(v1 - top) * (H * 256)) / span);
+    if(s1 > H * 256) s1 = H * 256;
+    int r0 = s0 >> 8, r1 = (s1 - 1) >> 8;
+    if(r1 - r0 > 255) r1 = r0 + 255;
+    uint8_t w[256];
+    int gs = 0;
+    for(int r = r0; r <= r1; r++) {
+        int lo = s0 > r * 256 ? s0 : r * 256, hi = s1 < (r + 1) * 256 ? s1 : (r + 1) * 256;
+        w[r - r0] = (hi - lo + 8) >> 4;
+        gs += w[r - r0] * gy[r];
     }
-    int u = ms - BOFF_FADE_MS, f;
-    if(u < 0) u = 0;
-    if(u < BOFF_TURN_MS) {
-        /* the boot from its still picture back to 0 */
-        int t = T_STILL - (int)((int64_t)T_STILL * u / BOFF_TURN_MS);
-        f = boot_frame(t, rect);
+    /* the glow: gx times this (the light, 8-bit red, is gx x crow >> 16) */
+    int crow = gs ? (int)(((int64_t)1142400 * k->g * gs) / ((int64_t)16128 * 16 * k->kq)) : 0;
+    bool inb[2];
+    int a = crow ? 0 : W, z = crow ? glow_x1 : 0;
+    for(int b = 0; b < 2; b++) {
+        inb[b] = r1 >= box[b][1] && r0 < box[b][3] && box[b][2] > box[b][0];
+        if(inb[b]) { if(box[b][0] < a) a = box[b][0]; if(box[b][2] > z) z = box[b][2]; }
+    }
+    if(z <= a) return false;
+    uint8_t const *br = bayer[y & 3];
+    if(light) {
+        *e0 = a; *e1 = z;
+        for(int x = a; x < z; x++) {
+            int i = (gx[x] * crow) >> 16;
+            lr[x] = i << 4; lg[x] = (i * 16 * RED_G) / RED_R; lb[x] = (i * 16 * RED_B) / RED_R;
+        }
     }
     else {
-        int share = (u - BOFF_TURN_MS) * 256 / BOFF_BLACK_MS;
-        if(share > 256) share = 256;
-        if(off_prev == 0) {     /* the last of the turn first: the C edge-on */
-            int r[4];
-            boot_frame(0, r);
+        /* 4 columns at a time (one gx; the 4 pixels of a row's dither) */
+        a &= ~3;
+        z = (z + 3) & ~3;
+        memset(o, 0, a * 2);
+        memset(o + z, 0, (W - z) * 2);
+        uint16_t const (*g)[4] = glut[y & 3];
+        int gz = crow ? (z < glow_x1 ? z : glow_x1) : a;
+        for(int x = a; x < gz; x += 4) {
+            int i = (gx[x] * crow) >> 16;
+            uint32_t const *s = (uint32_t const *)g[i < GLUT_N ? i : GLUT_N - 1];
+            uint32_t *d = (uint32_t *)(o + x);
+            d[0] = s[0]; d[1] = s[1];
         }
-        if(share <= off_prev && off_prev) { rect[2] = rect[3] = -1; f = 0; }
-        else {
-            if(share == 0) share = 1;
-            boot_fade(share, off_prev, NULL);
-            off_prev = share;
-            rect[0] = rect[1] = 0; rect[2] = W - 1; rect[3] = H - 1;
-            f = 1;
-        }
+        if(gz < z) memset(o + gz, 0, (z - gz) * 2);
     }
-    if(!off_full) {             /* the panel shows the cross-fade: send all of it */
-        off_full = true;
-        rect[0] = rect[1] = 0; rect[2] = W - 1; rect[3] = H - 1;
+    /* the boxes: the picture's own pixels added up (and the glow's where a
+       row of it is outside the box), over the glow; only the columns where
+       it is more than the glow on one of the rows (the glow drew the rest) */
+    for(int b = 0; b < 2; b++) {
+        if(!inb[b]) continue;
+        int x0 = box[b][0], bw = box[b][2] - x0, m0 = W, m1 = 0;
+        for(int r = r0 > box[b][1] ? r0 : box[b][1]; r <= r1 && r < box[b][3]; r++) {
+            uint16_t const *s = mspan[b][r - box[b][1]];
+            if(!w[r - r0] || s[1] <= s[0]) continue;
+            if(s[0] < m0) m0 = s[0];
+            if(s[1] > m1) m1 = s[1];
+        }
+        if(m1 <= m0) continue;
+        /* shares of 32 at most in the packed word, then into trb/tg */
+        int cw = 0, nfl = 0;
+        for(int x = m0; x < m1; x++) acc[x] = 0;
+        for(int r = r0; r <= r1; r++) {
+            uint32_t wr = w[r - r0];
+            if(!wr) continue;
+            if(cw + (int)wr > 32) {
+                for(int x = m0; x < m1; x++) {
+                    uint32_t c = acc[x];
+                    uint32_t rb = (c & 2047) | (c >> 22) << 16, g = (c >> 11) & 2047;
+                    if(nfl) { trb[x] += rb; tg[x] += g; } else { trb[x] = rb; tg[x] = g; }
+                    acc[x] = 0;
+                }
+                nfl++; cw = 0;
+            }
+            cw += wr;
+            if(r >= box[b][1] && r < box[b][3]) {
+                uint32_t const *p = markpx + box_at[b] + (r - box[b][1]) * bw - x0;
+                for(int x = m0; x < m1; x++) acc[x] += wr * p[x];
+            }
+            else if(gy[r]) {
+                uint8_t const *d = bayer[r & 3];
+                for(int x = m0; x < m1; x++) {
+                    uint32_t c = bglut[(gx[x] * gy[r]) >> 10][d[x & 3]];
+                    acc[x] += wr * ((c >> 11) | (c & 0x7e0) << 6 | (c & 31) << 22);
+                }
+            }
+        }
+        if(nfl) {
+            for(int x = m0; x < m1; x++) {
+                uint32_t c = acc[x];
+                trb[x] += (c & 2047) | (c >> 22) << 16; tg[x] += (c >> 11) & 2047;
+            }
+        }
+        if(light) {
+            for(int x = m0; x < m1; x++) {
+                uint32_t c = acc[x];
+                int sr = c & 2047, sg = (c >> 11) & 2047, sb = c >> 22;
+                if(nfl) { sr = trb[x] & 0xffff; sb = trb[x] >> 16; sg = tg[x]; }
+                lr[x] = (sr * k->mr) >> 8; lg[x] = (sg * k->mg) >> 8; lb[x] = (sb * k->mb) >> 8;
+            }
+            continue;
+        }
+        /* out565 and emit with the sums' scaling in one step:
+           ((s x m >> 8) + d x 8) >> 7 is (s x m + d x 2048) >> 15 */
+        int const mr = k->mr, mg = k->mg, mb = k->mb, spill = k->spill;
+        int const rmax = spill ? 4080 * 256 + 255 : 0x7fffffff;     /* past it, red spills (emit) */
+        if(nfl) {               /* (sums of more than 32 shares: fewer rows) */
+            for(int x = m0; x < m1; x++)
+                o[x] = emit(((int)(trb[x] & 0xffff) * mr) >> 8, ((int)tg[x] * mg) >> 8, ((int)(trb[x] >> 16) * mb) >> 8, spill, br[x & 3]);
+            continue;
+        }
+#define SUMS_PIX(X, D) do { \
+            uint32_t c = acc[X]; \
+            int sr = c & 2047, sg = (c >> 11) & 2047, sb = c >> 22; \
+            int vr = sr * mr; \
+            if(vr > rmax) { o[X] = emit(vr >> 8, (sg * mg) >> 8, (sb * mb) >> 8, spill, (D)); break; } \
+            int r5 = (vr + (D) * 2048) >> 15, g6 = (sg * mg + (D) * 1024) >> 14, b5 = (sb * mb + (D) * 2048) >> 15; \
+            if(r5 > 31) r5 = 31; \
+            if(g6 > 63) g6 = 63; \
+            if(b5 > 31) b5 = 31; \
+            o[X] = (uint16_t)(r5 << 11 | g6 << 5 | b5); \
+        } while(0)
+        int x = m0;
+        for(; x < m1 && (x & 3); x++) SUMS_PIX(x, br[x & 3]);
+        int const d0 = br[0], d1 = br[1], d2 = br[2], d3 = br[3];
+        for(; x + 4 <= m1; x += 4) { SUMS_PIX(x, d0); SUMS_PIX(x + 1, d1); SUMS_PIX(x + 2, d2); SUMS_PIX(x + 3, d3); }
+        for(; x < m1; x++) SUMS_PIX(x, br[x & 3]);
+#undef SUMS_PIX
+    }
+    return true;
+}
+
+/* the beam's light at a pixel dx, dy (Q4 px) from its segment */
+static inline void beam_at(look_t const *k, int dx, int dy2, int c3[6], int *R, int *G, int *Bl)
+{
+    int d2 = dx * dx + dy2;                                     /* Q8 px^2 */
+    int r = 0, g = 0, b = 0;
+    int j = d2 >> 6;
+    int gl = (j < G1_N ? k->g1 * glow1[j] : 0) + (j < G2_N ? k->g2 * glow2[j] : 0);   /* Q16 */
+    if(gl) { gl >>= 8; r = GLOW[0] * gl; g = GLOW[1] * gl; b = GLOW[2] * gl; }
+    int i = d2 >> 4;
+    if(k->ci && i < CORE_N) {
+        int d = sq4[i];
+        int c = (k->rc - d + 8) * 16, cr = (k->rc + RIM_W - d + 8) * 16;
+        c = c < 0 ? 0 : c > 256 ? 256 : c;
+        cr = cr < 0 ? 0 : cr > 256 ? 256 : cr;
+        r += c3[0] * c + c3[3] * (cr - c); g += c3[1] * c + c3[4] * (cr - c); b += c3[2] * c + c3[5] * (cr - c);
+    }
+    *R = r >> 4; *G = g >> 4; *Bl = b >> 4;
+}
+
+/* the beam on row y. light: added to lr/lg/lb, widening [*e0, *e1) (the
+   new part dark first); else its pixels straight into o, all of the row.
+   Along the segment the light is the same on the whole row: worked out
+   once; only the two ends pixel by pixel */
+__attribute__((optimize("O2")))
+static void beam_row(look_t const *k, int y, uint16_t *o, bool light, int *e0, int *e1)
+{
+    int dy = y * 16 + 8 - CY * 16; if(dy < 0) dy = -dy;        /* Q4 px */
+    int reach = beam_reach(k);
+    int a = 0, b = 0;
+    if(dy < reach) {
+        int rx = isqrt((uint32_t)(reach * reach - dy * dy)) + 16;   /* Q4 px beyond the segment */
+        a = (CX * 16 - k->hl - rx) >> 4; b = ((CX * 16 + k->hl + rx) >> 4) + 1;
+        if(a < 0) a = 0;
+        if(b > W) b = W;
+    }
+    if(b <= a) { if(!light) memset(o, 0, W * 2); return; }
+    /* the segment: |x * 16 + 8 - CX * 16| <= hl */
+    int ia = (CX * 16 - k->hl - 8 + 15 + 4096) / 16 - 256, ib = (CX * 16 + k->hl - 8 + 4096) / 16 - 256 + 1;
+    if(ia < a) ia = a;
+    if(ib > b) ib = b;
+    if(ib < ia) ib = ia;
+    int c3[6] = { (HOT[0] * k->ci) >> 8, (HOT[1] * k->ci) >> 8, (HOT[2] * k->ci) >> 8,
+                  (RIM[0] * k->ci) >> 8, (RIM[1] * k->ci) >> 8, (RIM[2] * k->ci) >> 8 };
+    int dy2 = dy * dy, R, G, Bl;
+    if(light) {
+        if(*e1 <= *e0) *e0 = *e1 = a;
+        for(int x = a; x < *e0; x++) lr[x] = lg[x] = lb[x] = 0;
+        for(int x = *e1; x < b; x++) lr[x] = lg[x] = lb[x] = 0;
+        if(a < *e0) *e0 = a;
+        if(b > *e1) *e1 = b;
+        for(int x = a; x < b; x++) {
+            if(x == ia && ib > ia) {
+                beam_at(k, 0, dy2, c3, &R, &G, &Bl);
+                for(; x < ib; x++) { lr[x] += R; lg[x] += G; lb[x] += Bl; }
+                if(x >= b) break;
+            }
+            int dx = x * 16 + 8 - CX * 16; if(dx < 0) dx = -dx;
+            dx -= k->hl; if(dx < 0) dx = 0;
+            beam_at(k, dx, dy2, c3, &R, &G, &Bl);
+            lr[x] += R; lg[x] += G; lb[x] += Bl;
+        }
+        return;
+    }
+    uint8_t const *br = bayer[y & 3];
+    memset(o, 0, a * 2);
+    memset(o + b, 0, (W - b) * 2);
+    for(int x = a; x < b; x++) {
+        if(x == ia && ib > ia) {
+            beam_at(k, 0, dy2, c3, &R, &G, &Bl);
+            uint16_t v[4];
+            for(int j = 0; j < 4; j++) v[j] = emit(R, G, Bl, k->spill, br[j]);
+            for(; x < ib; x++) o[x] = v[x & 3];
+            if(x >= b) break;
+        }
+        int dx = x * 16 + 8 - CX * 16; if(dx < 0) dx = -dx;
+        dx -= k->hl; if(dx < 0) dx = 0;
+        beam_at(k, dx, dy2, c3, &R, &G, &Bl);
+        o[x] = emit(R, G, Bl, k->spill, br[x & 3]);
+    }
+}
+
+__attribute__((optimize("O2")))
+int off_frame(int ms, uint16_t *out, int rows[2])
+{
+    rows[0] = rows[1] = 0;
+    if(!off_shown) {
+        /* the cut: the still, all of the panel */
+        off_shown = true;
+        if(out != off_src) memcpy(out, off_src, W * H * 2);
+        lit0 = 0; lit1 = H;
+        rows[1] = H;
         return 1;
     }
-    return f;
+    if(ms < T_SQUASH) return 0;                 /* held */
+    look_t k;
+    look_at(ms, &k);
+    /* the rows lit now: the picture's band and the beam's */
+    int n0 = H, n1 = 0, b0 = H, b1 = 0;
+    if(k.hh) { n0 = (CY * 256 - k.hh) >> 8; n1 = (CY * 256 + k.hh + 255) >> 8; }
+    if(beam_on(&k)) {
+        int r = (beam_reach(&k) + 15) / 16;
+        b0 = CY - r; b1 = CY + r;
+        if(b0 < n0) n0 = b0;
+        if(b1 > n1) n1 = b1;
+    }
+    if(n0 < 0) n0 = 0;
+    if(n1 > H) n1 = H;
+    if(n1 <= n0) n0 = n1 = 0;
+    /* to send: those and the ones lit before (4 at a time: the transfer's unit) */
+    int s0 = H, s1 = 0;
+    if(lit1 > lit0) { s0 = lit0; s1 = lit1; }
+    if(n1 > n0) { if(n0 < s0) s0 = n0; if(n1 > s1) s1 = n1; }
+    if(s1 <= s0) { lit0 = lit1 = 0; return 0; }
+    s0 &= ~3; s1 = (s1 + 3) & ~3;
+    if(s1 > H) s1 = H;
+    for(int y = s0; y < s1; y++) {
+        uint16_t *o = out + y * W;
+        if(y < n0 || y >= n1) { memset(o, 0, W * 2); continue; }
+        bool beam = y >= b0 && y < b1;
+        if(!beam) {
+            if(!k.hh || !squash_row(&k, y, o, false, NULL, NULL)) memset(o, 0, W * 2);
+            continue;
+        }
+        int e0 = W, e1 = 0;
+        if(!k.hh || !squash_row(&k, y, o, true, &e0, &e1)) {
+            beam_row(&k, y, o, false, NULL, NULL);          /* the beam alone */
+            continue;
+        }
+        beam_row(&k, y, o, true, &e0, &e1);
+        memset(o, 0, e0 * 2);
+        memset(o + e1, 0, (W - e1) * 2);
+        uint8_t const *br = bayer[y & 3];
+        for(int x = e0; x < e1; x++) o[x] = emit(lr[x], lg[x], lb[x], k.spill, br[x & 3]);
+    }
+    lit0 = n0; lit1 = n1;
+    rows[0] = s0; rows[1] = s1;
+    return 1;
 }
 
 /* ---- playing it (BOOT_NO_PLAY: the renderer alone, for the test harnesses) */
 #if defined(BOOT_NO_PLAY)
 #elif defined(M2_HOST)
-/* the simulator (sim.c): no clock to wait on, the keys are a script. The
-   frames go every 16 ms of its own time (sim time does not move: what comes
-   after is timed as before); a key next in the script skips it, and is left
-   there for the screen after (as boot_play hands it on) */
-bool sim_boot_key_next(void);
-void sim_boot_shot(int t);
+/* the simulator (sim.c): no clock to wait on, the keys are a script. A frame
+   every OFF_FRAME_MS of its own time (sim time does not move: what comes
+   after is timed as before). cancel: a key written "!KEY" next in the script
+   (one pressed while it plays) ends it and stays there for the screen after;
+   a key without "!" comes after it (and after the off). Every frame goes to
+   SIM_FRAMELOG / SIM_FRAMEDIR; SIM_PANELCOST=1: a line per frame,
+   "OFFCOST <ms> <instructions> <rows sent>" (this PC's instructions in off_frame). */
 bool sim_off_key_next(void);
 void sim_frame(char const *what, uint16_t const *fb);
-int boot_play(boot_row_fn next)
+long long sim_instructions(void);
+int boot_off_play(bool cancel)
 {
-    bool log = getenv("SIM_BOOTLOG") != NULL;
-    int r[4], prev = 0;
-    boot_reset();
-    for(int t = 0; ; t += 16) {
-        if(sim_boot_key_next()) {
-            if(log) fprintf(stderr, "BOOT skipped at %d ms\n", t);
-            return -1;
-        }
-        if(t < BOOT_MS - BOOT_FADE_MS) boot_frame(t, r);
-        else {
-            if(prev == 0) while(boot_frame(BOOT_MS - BOOT_FADE_MS, r)) {}
-            int share = (t - (BOOT_MS - BOOT_FADE_MS)) * 256 / BOOT_FADE_MS;
-            if(share > 256) share = 256;
-            boot_fade(share, prev, next);
-            prev = share;
-        }
-        sim_frame(prev ? "boot-fade" : "boot", gint_vram);     /* BOOT2: SIM_FRAMELOG */
-        sim_boot_shot(t);
-        if(prev >= 256) break;
-    }
-    if(log) fprintf(stderr, "BOOT played\n");
-    return -1;
-}
-
-/* BOOT2: the power-off here: a frame every 16 ms (sim time does not move, as
-   for the boot). cancel: a key written "!KEY" next in the script (one pressed
-   while it plays) ends it and stays there for the screen after; a key without
-   "!" comes after it (and after the off). Every frame goes to SIM_FRAMELOG. */
-int boot_off_play(boot_row_fn screen, bool cancel)
-{
-    bool log = getenv("SIM_BOOTLOG") != NULL;
+    bool log = getenv("SIM_BOOTLOG") != NULL, cost = getenv("SIM_PANELCOST") != NULL;
     static uint16_t panel[W * H];
-    int r[4];
-    boot_off_start(screen);
-    for(int t = 0; ; t += 16) {
-        if(t > BOFF_MS) t = BOFF_MS;
+    boot_still();
+    if(!off_begin(gint_vram)) {        /* (no room: the still, then black) */
+        sim_frame("off-still", gint_vram);
+        memset(panel, 0, sizeof panel);
+        sim_frame("off-black", panel);
+        return -1;
+    }
+    for(int t = 0; ; t += OFF_FRAME_MS) {
+        if(t > OFF_MS) t = OFF_MS;
         if(cancel && sim_off_key_next()) {
             if(log) fprintf(stderr, "OFF cancelled at %d ms\n", t);
+            off_end();
             return -2;
         }
-        int f = boot_off_frame(t, r);
-        if(f == 2) {
-            for(int y = 0; y < H; y++) boot_off_row(panel + y * W, y);
-            sim_frame("off-fade", panel);
-        }
-        else {
-            /* the panel: what was there, with the box that changed */
-            if(f == 1)
-                for(int y = r[1]; y <= r[3]; y++)
-                    memcpy(panel + y * W + r[0], gint_vram + y * W + r[0], (r[2] - r[0] + 1) * 2);
-            sim_frame(t >= BOFF_FADE_MS + BOFF_TURN_MS ? "off-black" : "off", panel);
-        }
-        if(t >= BOFF_MS) break;
+        int r[2];
+        long long i0 = cost ? sim_instructions() : 0;
+        int f = off_frame(t, panel, r);
+        long long i1 = cost ? sim_instructions() : 0;
+        if(cost) fprintf(stderr, "OFFCOST %d %lld %d\n", t, i1 - i0, f ? r[1] - r[0] : 0);
+        sim_frame(t < OFF_HOLD_MS ? "off-still" : t >= OFF_MS ? "off-black" : "off-crt", panel);
+        if(t >= OFF_MS) break;
     }
+    off_end();
     if(log) fprintf(stderr, "OFF played\n");
     return -1;
 }
 #else
 #include <gint/drivers/r61524.h>
+#include <gint/dma.h>
 void __real_dupdate(void);
-void __real_cg_update_rect(int x0, int y0, int x1, int y1);
+uint16_t *theme_dma_frame(void);
+void theme_dma_frame_done(void);
 
-/* what changed, to the display, in the brand's colours (past the theme's
-   wrap): a wide box by DMA, whole rows (4 at a time), a narrow one by CPU */
-static void show(int const r[4])
+/* Two buffers, both the DMA's (physical RAM): gint_vram and theme.c's frame
+   buffer. A frame is drawn into one while the other goes to the panel: drawn
+   ahead, then sent on its tick (a frame a tick, 62.5 a second; one late is
+   sent at once, and the next is the one after the time it is then). A frame
+   is drawn through the cache (P1: the buffers are used uncached, and a write
+   there costs about 14 cycles), then its rows are written back and dropped
+   from the cache (ocbp) and go to the panel in one DMA, past the theme. The
+   still is read from gint_vram the same way, each line dropped from the
+   cache first (ocbi: the read is the memory's, as theme.c's row_p1); its
+   boxes are copied out (off_begin) before gint_vram is drawn over. */
+static inline void *p1(void const *p)
 {
-    if(r[2] - r[0] < 160) { __real_cg_update_rect(r[0], r[1], r[2], r[3]); return; }
-    int y0 = r[1] & ~3, y1 = (r[3] | 3) + 1;
-    if(y1 > H) y1 = H;
-    r61524_display(gint_vram, y0, y1 - y0, R61524_DMA_WAIT);
+    return (void *)(((uint32_t)p & 0x1fffffff) | 0x80000000);
+}
+static void cache_drop(void const *a, uint32_t n)
+{
+    for(uint32_t l = (uint32_t)a & ~31u; l < (uint32_t)a + n; l += 32)
+        __asm__ volatile("ocbi @%0" :: "r"(l) : "memory");
+}
+static void cache_flush(void const *a, uint32_t n)
+{
+    for(uint32_t l = (uint32_t)a & ~31u; l < (uint32_t)a + n; l += 32)
+        __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
 }
 
-int boot_play(boot_row_fn next)
+int boot_off_play(bool cancel)
 {
-    int r[4], prev = 0, last = -1;
-    boot_reset();
-    keys_update();                      /* what is held now (ON) is not a key */
+    boot_still();                       /* (about 21 ms: the screen still shows) */
+    /* the cut: the still to the panel at once (its tables are made while it
+       is held) */
+    r61524_display(gint_vram, 0, H, R61524_DMA);
     uint32_t t0 = cg_ms();
-    while(1) {
-        keys_update();
-        int k = key_any_pressed();
-        if(k >= 0) return k == K_ON ? -1 : k;
-        int t = (int)(cg_ms() - t0);
-        if(t == last) { cg_idle(); continue; }      /* the clock's tick: at most one frame each */
-        last = t;
-        if(t < BOOT_MS - BOOT_FADE_MS) {
-            if(boot_frame(t, r)) show(r);
-            continue;
-        }
-        if(prev == 0) while(boot_frame(BOOT_MS - BOOT_FADE_MS, r)) show(r);
-        int share = (t - (BOOT_MS - BOOT_FADE_MS)) * 256 / BOOT_FADE_MS;
-        if(share > 256) share = 256;
-        boot_fade(share, prev, next);
-        prev = share;
-        __real_dupdate();
-        if(prev >= 256) return -1;
+    uint16_t *fb = theme_dma_frame();
+    uint16_t *buf[2] = { gint_vram, fb };
+    uint16_t const *src = p1(gint_vram);
+    (void)*(uint16_t volatile *)gint_vram;      /* the still is in memory before it is read */
+    cache_drop(src, W * H * 2);
+    if(fb && !off_begin(src)) {         /* (no room for its tables: the still, then black) */
+        theme_dma_frame_done();
+        fb = NULL;
     }
-}
-
-/* BOOT2: the power-off. The mark at rest is drawn first (about 20 ms, the
-   screen still showing), then the clock starts. The cross-fade goes out row
-   by row (theme.c's strips, past the theme), the rest as the boot's frames. */
-void theme_send_rows(void (*row)(uint16_t *dst, int y));
-int boot_off_play(boot_row_fn screen, bool cancel)
-{
-    int r[4], last = -1;
-    boot_off_start(screen);
     keys_update();                      /* what is held now (AC) is not a key */
-    uint32_t t0 = cg_ms();
+    int k = 0, t = 0, nb = 1, ret = -1, r[2];
+    if(fb) off_frame(0, p1(buf[0]), r);         /* (the cut: sent) */
+    bool pending = false;
     while(1) {
-        if(cancel) {
-            keys_update();
-            int k = key_any_pressed();
-            if(k >= 0) return k == K_ON ? -2 : k;
+        /* wait for this frame's moment (keys: Auto Power Off's) */
+        while(1) {
+            if(cancel) {
+                keys_update();
+                int key = key_any_pressed();
+                if(key >= 0) { ret = key == K_ON ? -2 : key; goto out; }
+            }
+            if((int)(cg_ms() - t0) >= t) break;
+            cg_idle();
         }
-        int t = (int)(cg_ms() - t0);
-        if(t == last) { cg_idle(); continue; }
-        last = t;
-        if(t > BOFF_MS) t = BOFF_MS;
-        int f = boot_off_frame(t, r);
-        if(f == 2) theme_send_rows(boot_off_row);
-        else if(f == 1) show(r);
-        if(t >= BOFF_MS) return -1;      /* (both senders wait for their transfer) */
+        if(pending) {
+            if(fb) {
+                cache_flush(p1(buf[nb]) + r[0] * W, (r[1] - r[0]) * W * 2);
+                r61524_display(buf[nb], r[0], r[1] - r[0], R61524_DMA);    /* (it waits for the one before) */
+                nb ^= 1;
+            }
+            else {                      /* no second buffer: the still, then black */
+                if(t >= OFF_MS) memset(gint_vram, 0, W * H * 2);
+                __real_dupdate();
+            }
+        }
+        if(t >= OFF_MS) break;
+        /* the next frame, drawn now, while this one goes out */
+        int now = (int)(cg_ms() - t0);
+        k = now >= (k + 1) * OFF_FRAME_MS ? now / OFF_FRAME_MS + 1 : k + 1;
+        t = k * OFF_FRAME_MS < OFF_MS ? k * OFF_FRAME_MS : OFF_MS;
+        pending = fb ? off_frame(t, p1(buf[nb]), r) : t >= OFF_MS;
     }
+out:
+    dma_transfer_wait(0);
+    cache_drop(src, W * H * 2);
+    off_end();
+    if(fb) theme_dma_frame_done();
+    return ret;
 }
 #endif

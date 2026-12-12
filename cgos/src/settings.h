@@ -60,14 +60,19 @@ enum {
     /* EZ3: Calculate's Settings &gt; Lowercase Letters (on): ALPHA letters drawn as a, b, c (math2d.c
        m2_lower). Last, so a CG100P.CFG from before it reads as before (and gets the default) */
     SI_LOWER,
-    /* BOOT2: System > Power Properties > Boot Screen (0 Off, 1 On, the default):
-       CG100+'s boot and power-off pictures (boot.c). Off: the OS's own off,
-       no boot; still no white at ON. Appended: older CG100P.CFG files load */
-    SI_BOOTSCREEN,
+    /* BOOT3: System > Power Properties > Power-off Animation (0 Off, 1 On, the
+       default): CG100+'s power-off picture (boot.c). Off: the off at once, over
+       black. BOOT2's Boot Screen in the same place (its Off turned the
+       power-off picture off too: it reads as Power-off Animation Off). Appended
+       after SI_LOWER: older CG100P.CFG files load */
+    SI_OFFANIM,
     /* APPS1: System > CSV Format (Separator 0 Comma 1 Semi-Colon, Decimal Separator 0 Period
        1 Comma, Import Sub Name 0 Off 1 On) and System > Capture Format (0 Memory 1 Bitmap).
        System settings, as Theme: appended, so older CG100P.CFG files load */
     SI_CSVSEP, SI_CSVDEC, SI_CSVSUB, SI_CAPTURE,
+    /* SET2: System > CG100+ > Level (0 Student, the default; 1 Advanced): which tube CG100+ is
+       in (advanced.h, cg_advanced). Appended: older CG100P.CFG files load as Student */
+    SI_LEVEL,
     SI_COUNT
 };
 
@@ -133,5 +138,23 @@ void settings_status_art(bopti_image_t const *img);
 void calc_save_settings(void);
 void calc_load_settings(void);
 void settings_angle_toggle(void);     /* GT5: SHIFT SETTINGS */
+/* SET2: the values pushed to the parts that keep their own copy (ev_angle, ev_complex, m2_lower),
+   after a value is set outside settings_run (System > CG100+) */
+void settings_apply(void);
+/* SET2: settings_run with row sel lit (a setting picked in search) */
+void settings_run_at(uint8_t const *items, int n, int sel, void (*draw_behind)(void));
+
+/* SET2: every setting by its name, for the search (catalog.c): Casio's in each app's Settings list
+   and in System, and CG100+'s own (System > CG100+). The label ("Grid"), where it is
+   ("Graph&Table Settings"), words a student may type for it; open goes straight to it (the
+   app's Settings list with the row lit, or the System page with its row lit) and returns true
+   when it was left with HOME */
+enum { SP_BACKLIGHT, SP_POWER, SP_BATTERY, SP_CSV, SP_CAPTURE, SP_LANGUAGE, SP_COUNTRY, SP_USER, SP_RESET, SP_CG };
+#define CG_FULL 254          /* System > CG100+'s Full Screen row (not in set_v: os_full_screen) */
+int settings_search_count(void);
+char const *settings_search_label(int i);
+char const *settings_search_where(int i);
+char const *settings_search_keys(int i);
+bool settings_search_open(int i, void (*draw_behind)(void));
 extern uint8_t settings_default_angle;     /* GT5: the angle with no saved settings: 0 Degree */
 extern uint8_t settings_default_lower;     /* EZ3: Lowercase Letters with no saved value: 1 On (the suites' SIM_LOWER=0: Off) */

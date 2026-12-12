@@ -38,7 +38,7 @@ EXES = ('3 FRAC 4 RIGHT PLUS 5 FRAC 6 EXE SQRT 1 2 RIGHT PLUS SQRT 2 7 EXE SIN 6
         'LPAR 2 PLUS SQRT 3 RPAR SQUARE EXE 1 DOT 0 5 POW 1 2 EXE')
 STAT100 = ' '.join(' '.join(str(10 + (i * 37) % 61)) + ' EXE' for i in range(100))
 SC = 'SIN XTT RPAR EXE COS XTT RPAR EXE'
-THEME = 'TAN DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK DOWN DOWN'
+THEME = 'TAN UP OK DOWN'      # SET2: System (TAN), CG100+ (its last row: UP), OK, Theme (under Level)
 
 # (name, what it is, keys from HOME, keys measured (the rest only lead there), extra env)
 SEQ = [
@@ -70,7 +70,7 @@ SEQ = [
     ('stat-100',        'Statistics: 100 values typed into List 1', '4', STAT100, {}),
     ('stat-100-calc',   '... 1-Variable on them, then back to the list', '4 ' + STAT100, 'NEXTTAB NEXTTAB PREVTAB PREVTAB UP UP UP DOWN DOWN', {}),
     ('stat-100-graph',  '... a histogram of them', '4 ' + STAT100, 'NEXTTAB OK 2', {}),
-    ('theme',           'System > Display Settings > Theme: Dark picked, HOME, Calculate', '', THEME + ' OK RIGHT OK HOME 1 1 PLUS 2 EXE', {}),
+    ('theme',           'System > CG100+ > Theme: Dark picked, HOME, Calculate', '', THEME + ' OK RIGHT OK HOME 1 1 PLUS 2 EXE', {}),
     ('save-resume',     'off (SHIFT AC) with work in two apps, then on again where it was', '1 ' + EXES + ' HOME 5 ' + G + ' NEXTTAB OK HOME 1', 'SHIFT AC ON', {'store': 1}),
     ('idle-save',       'the 1.5 s idle save after typing', '1 ' + EXES, 'PAUSE=2000 1', {'store': 1}),
 ]

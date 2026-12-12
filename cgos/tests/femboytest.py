@@ -80,7 +80,7 @@ HEART, CURSOR, G0, G1 = c8(0xFFC8E6), c8(0xD81B67), c8(0xC03A7C), c8(0x8456C0)
 
 #--- 2. The route from HOME -------------------------------------------------------------------------
 
-ROUTE = 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK DOWN DOWN'
+ROUTE = 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK UP OK DOWN'     # SET2: System > CG100+ (the last row: UP), Theme
 # THEME2: the picker, three cards a row: Femboy is the last card (the others in the list's order before it)
 ORDER = [n for n, p in PAL if not p.get('ex')] + [n for n, p in PAL if p.get('ex')]
 DOWNS = ' DOWN' * ((N + 2) // 3)
@@ -92,7 +92,8 @@ check('the Theme picker: Femboy is the last card, after every other theme', rows
 with tempfile.TemporaryDirectory() as st:
     rc, ppm, log = run(ROUTE + ' OK' + DOWNS + ' OK', SIM_STORE=st)
     w, h, f = frame(ppm)
-    check('OK on Femboy: the page is Femboy at once', rc == 0 and f[w * 150 + 200] == P['bg'], '%04x' % f[w * 150 + 200])
+    top = max(set(f), key=f.count)     # COMBO9: the page has more rows (Power-off Animation): its most common colour, not one pixel
+    check('OK on Femboy: the page is Femboy at once', rc == 0 and top == P['bg'], '%04x' % top)
     check('...and the row says Femboy', re.search(r'TEXT \d+ \d+ Femboy\n', log.split('KEY OK')[-1]) is not None)
     cfg = open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
     m = re.search(r'SI_THEME (\d+)', out)
@@ -122,7 +123,7 @@ SCREENS = [     # name, keys from HOME, the extras it must show
     ('Calculate Catalog', 'OK CATALOG', {'norowheart'}),
     ('Search', 'SHIFT CATALOG', {'rowheart'}),
     ('System Manager', 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK', {'rowheart'}),
-    ('Display Settings', 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK', {'rowheart'}),
+    ('CG100+ settings', 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK UP OK', {'norowheart'}),   # SET2: where Theme is now (Level's row has a value: no heart, as Settings)
     ('Theme list', ROUTE + ' OK', {'norowheart'}),               # (the picker: a name too short for one)
     ('Equation', 'RIGHT OK', {'sparkle'}),
     ('Trig Solve', 'RIGHT OK DOWN DOWN DOWN EXE', set()),
@@ -148,7 +149,7 @@ shots = []
 for name, keys, want, ok, shown, plain, raw, light, bad, log in res:
     check(name + ': runs', ok)
     if not ok: continue
-    same = raw == light or name in ('Display Settings', 'Theme list')    # (Femboy named and checked: not Light's)
+    same = raw == light or name in ('CG100+ settings', 'Theme list')    # (Femboy named and checked: not Light's)
     check(name + ': nothing moves (Casio colours = Light), readable', same and not bad, bad[:200])
     w, h, s = frame(shown)
     _, _, p = frame(plain)

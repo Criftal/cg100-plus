@@ -92,12 +92,11 @@ int os_idle_next(void);
 void os_idle_step(void);
 void os_power_off(void);
 int os_resume_app(void);
-/* BOOT1: the boot screen, fading into keep (NULL: from black); a key pressed
-   during it is the next key the app gets (keywait.c) */
-void os_boot(uint16_t const *keep);
-/* BOOT2: CG100+'s boot and power-off pictures are on (the extras and System >
-   Power Properties > Boot Screen) */
-bool os_boot_screen(void);
+/* BOOT3: started by the loader at power-on: the panel black at once (keywait.c) */
+void os_power_on_black(void);
+/* BOOT3: CG100+'s power-off picture is on (the extras and System > Power
+   Properties > Power-off Animation) */
+bool os_off_anim(void);
 void home_select(int app);
 
 /* A new screen: black panel, white frame. Every screen starts with it. */

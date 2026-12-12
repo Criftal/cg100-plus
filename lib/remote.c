@@ -17,6 +17,10 @@
                   file as "CGBUILD:<build>", so the rig can tell what runs)
      type "cfg": text payload, passed to the add-in's cg_remote_cfg() (CG100+:
                   rigcfg.c, the settings a replayed test needs); answers its text
+     BATLOG1:
+     type "batlog": answers with a message of application "cg", type "batlog":
+                  the add-in's battery log (cg_remote_batlog(); CG100+:
+                  cgos/src/batlog.c has the layout), or the text "batlog none"
      type "sandbox": from now on files are not written (cg_files_sandbox), so
                   replayed keys can't change the student's files. Only a
                   restart ends it (everything is read again from storage);
@@ -50,6 +54,12 @@ __attribute__((weak)) int cg_remote_cfg(char const *in, char *out, int max)
 {
     (void)in;
     return snprintf(out, max, "cfg none");
+}
+/* BATLOG1: the battery log's bytes for "batlog" (CG100+: batlog.c); 0: none */
+__attribute__((weak)) int cg_remote_batlog(uint8_t const **data)
+{
+    *data = NULL;
+    return 0;
 }
 static uint32_t g_sandbox_heard;    /* cg_ms() of the last message while in the sandbox */
 #define SANDBOX_QUIET_MS 120000
@@ -333,6 +343,22 @@ void cg_remote_poll(void)
             cg_files_sandbox = true;
             g_sandbox_heard = cg_ms();
             usb_fxlink_text("sandbox 1", 0);
+        }
+        else if(ours && !strncmp(h.type, "batlog", 16)) {
+            if(h.size > 0)
+                usb_fxlink_drop_transaction();
+            uint8_t const *d;
+            int n = cg_remote_batlog(&d);
+            if(n <= 0 || !d)
+                usb_fxlink_text("batlog none", 0);
+            else {
+                usb_fxlink_header_t r;
+                usb_fxlink_fill_header(&r, "cg", "batlog", n);
+                int pipe = usb_ff_bulk_output();
+                usb_write_sync(pipe, &r, sizeof r, false);
+                usb_write_sync(pipe, d, n, false);
+                usb_commit_sync(pipe);
+            }
         }
         else if(ours && !strncmp(h.type, "osshot", 16)) {
             if(h.size > 0)

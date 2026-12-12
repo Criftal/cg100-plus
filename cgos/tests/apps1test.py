@@ -238,7 +238,7 @@ m = after_last_key(err)
 case('sys reset: Main Memory, Cancel: A still 7', 'MATH 353 92 7' in m, m)
 
 # --- sys: CG100+ on (extras) keeps the same pages --------------------------------------------------------
-out, _ = sim('UP UP UP OK', vanilla=False)
+out, _ = sim('UP UP UP UP OK', vanilla=False)      # SET2: CG100+'s own row is the last (11 rows): a fourth UP
 case('sys: with CG100+ on, CSV Format is the same page', far(out, 'sys_csv') == 0)
 
 # --- stat: Results > Tools > Save Function, every regression as OS 02.20 writes it ----------------------

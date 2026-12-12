@@ -257,6 +257,7 @@ void dimage(int x, int y, bopti_image_t const *img)
    and DIM / UNDIM / POWER OFF / POWER ON at <ms> lines. SIM_DIM_S, SIM_OFF_S: the
    Backlight and Auto Power Off times (the OS's defaults: 30, 600). */
 static uint32_t sim_now;
+static uint32_t sim_slept;      /* BATLOG1: ms asleep (PAUSE=, the warning's hold) */
 static long pause_left, pause_ms, pause_tok;
 static long pz_wakes, pz_frames, pz_rects, pz_rectpx;
 static long long pz_ins0;
@@ -644,10 +645,12 @@ static void sim_pass(long ms)
         int n = os_idle_next ? os_idle_next() : -1;
         if(n < 0 || n > ms) break;
         sim_now += n; ms -= n;
+        sim_slept += n;     /* BATLOG1: the key wait sleeps */
         cg_clock_wait();    /* CLK1: the key wait's cg_idle, as the time passes */
         os_idle_step();
     }
     sim_now += ms;
+    sim_slept += ms;
     cg_clock_wait();
 }
 /* EZ2: a key held down, written "NAME:ms" (RIGHT:1500 is RIGHT held 1.5 s): the press,
@@ -710,7 +713,7 @@ extern int os_key_filter(int k) __attribute__((weak));
 extern int os_cur_app __attribute__((weak));
 extern int os_resume_app(void) __attribute__((weak));
 extern void home_select(int app) __attribute__((weak));
-extern void os_boot(uint16_t const *keep) __attribute__((weak));
+extern void os_power_on_black(void) __attribute__((weak));
 static int sim_key(void);
 extern void os_wait_begin(void) __attribute__((weak));
 int key_wait(void)
@@ -765,6 +768,52 @@ bool os_batt_set_type(int t)
     return true;
 }
 bool os_batt_external(void) { return getenv("SIM_BATT_EXT") && atoi(getenv("SIM_BATT_EXT")) == 1; }
+/* BATLOG1: the battery log (batlog.c). SIM_BATT_ADC=470,468,...: the raw reading at
+   each log entry, one per entry, the last one kept (unset: not read). SIM_RTC: the
+   calculator's clock at start, seconds since 1 Jan 2000 (default 9 Dec 2026 08:00);
+   it moves with the simulator's clock, through PAUSE= while off too. SIM_USB=1: the
+   cable link is open. SIM_LIGHT: the backlight level (default CG100+'s setting, or 29:
+   the OS's level 3). The time slept is the PAUSE= time (and the warning's hold).
+   SIM_BATLOGLOG=1: a line per entry on stderr; SIM_BATLOGOUT=<file>: at the end, the
+   packed log, as the cable's "batlog" message sends it. */
+static char const *adc_next;
+int os_batlog_adc(void)
+{
+    static int last = -1;
+    if(!adc_next) adc_next = getenv("SIM_BATT_ADC");
+    if(adc_next && *adc_next) {
+        last = atoi(adc_next);
+        char const *c = strchr(adc_next, ',');
+        adc_next = c ? c + 1 : "";
+    }
+    return last;
+}
+uint32_t os_rtc_s(void)
+{
+    uint32_t base = getenv("SIM_RTC") ? (uint32_t)strtoul(getenv("SIM_RTC"), NULL, 10) : 850118400u;
+    return base + sim_now / 1000;
+}
+bool os_usb_on(void) { return getenv("SIM_USB") && atoi(getenv("SIM_USB")) == 1; }
+uint32_t os_slept_ms(void) { return sim_slept; }
+int os_light(void) { return getenv("SIM_LIGHT") ? atoi(getenv("SIM_LIGHT")) : os_backlight > 0 ? os_backlight : 29; }
+#include "batlog.h"
+void sim_batlog(batlog_t const *e)
+{
+    static int on = -1;
+    if(on < 0) on = getenv("SIM_BATLOGLOG") != NULL;
+    if(on) fprintf(stderr, "BATLOG %d t %u adc %u awake %u asleep %u x %u light %u flags %u level %u at %u\n",
+        e->kind, e->t, e->adc, e->awake_s, e->asleep_s, e->x, e->light, e->flags, e->level, sim_now);
+}
+static void batlog_out(void)
+{
+    extern int batlog_pack(uint8_t *out, int max) __attribute__((weak));
+    char const *p = getenv("SIM_BATLOGOUT");
+    if(!p || !batlog_pack) return;
+    static uint8_t b[BATLOG_MAX];
+    int n = batlog_pack(b, sizeof b);
+    FILE *f = fopen(p, "wb");
+    if(f) { if(n > 0) fwrite(b, 1, n, f); fclose(f); }
+}
 /* the warning's 3 s: the clock moves, no key is taken */
 void os_batt_hold(int ms)
 {
@@ -772,6 +821,7 @@ void os_batt_hold(int ms)
     if(pauselog) fprintf(stderr, "HOLD %d at %u\n", ms, sim_now);
     if(getenv("SIM_HOLDSHOT")) { dump(); exit(0); }     /* the picture held (the warning) */
     sim_now += ms;
+    sim_slept += ms;            /* BATLOG1: (cg_sleep_ms on the calculator) */
 }
 
 /* Off (keywait.c's os_power_off has saved and kept the picture). PWR1: on the
@@ -782,12 +832,13 @@ extern bool os_off_quiet(void) __attribute__((weak));
 extern bool os_power_off_message(void) __attribute__((weak));
 extern void (*os_hw_wake)(void) __attribute__((weak));
 
-/* BOOT2: what the panel shows, frame by frame, from the off to the boot.
-   SIM_FRAMELOG=1: a line per frame on stderr,
+/* BOOT2: what the panel shows, frame by frame, from the off to the screen
+   after ON. SIM_FRAMELOG=1: a line per frame on stderr,
      FRAME <n> <what> black <px> white <px> other <px>
-   (what: off-fade, off, off-black: boot.c's power-off; os-message, os-off,
-   os-wake, os-putdisp: the OS's PowerOff as modelled below; cg-wake: CG100+
-   the moment it returns; boot, boot-fade: the boot screen), and
+   (what: off-still, off-crt, off-black: boot.c's power-off, BOOT3; off-black
+   also the black at once with it off; os-message, os-off, os-wake,
+   os-putdisp: the OS's PowerOff as modelled below; cg-wake: CG100+ the moment
+   it returns; cg-start: the black at a power-on start), and
    SIM_FRAMEDIR=<dir>: each frame as <dir>/<n>-<what>.ppm (396 x 224). */
 void sim_frame(char const *what, uint16_t const *fb)
 {
@@ -897,11 +948,9 @@ void os_hw_off(void)
     if(textlog) fprintf(stderr, "POWER ON\n");
     if(pauselog) fprintf(stderr, "POWER ON at %u\n", sim_now);
 }
-/* BOOT1 (boot.c's boot_play): the boot screen here. A key next in the script
-   (not a pause) skips it and stays there for the screen after, as the
-   calculator hands it on. SIM_BOOTSHOT=t: the picture at t ms into it (16 ms
-   steps), as the panel shows it (the brand's colours in every theme), then
-   the end. SIM_POWERON=1: the loader started CG100+ at power-on. */
+/* KEYS1 (keywait.c's os_capture_hold): a key next in the script (not a
+   pause) ends the capture's box and stays there for the screen after.
+   SIM_POWERON=1: the loader started CG100+ at power-on. */
 bool sim_boot_key_next(void)
 {
     for(int i = ki; i < nkeys; i++) {
@@ -910,10 +959,20 @@ bool sim_boot_key_next(void)
     }
     return false;
 }
-void sim_boot_shot(int t)
+/* BOOT3: instructions so far (this PC's, user mode), for boot.c's SIM_PANELCOST */
+long long sim_instructions(void)
 {
-    char const *e = getenv("SIM_BOOTSHOT");
-    if(e && atoi(e) == t) { theme_cur = 0; dump(); }
+    static int fd = -2;
+    if(fd == -2) {
+        struct perf_event_attr a;
+        memset(&a, 0, sizeof a);
+        a.type = PERF_TYPE_HARDWARE; a.size = sizeof a; a.config = PERF_COUNT_HW_INSTRUCTIONS;
+        a.exclude_kernel = 1; a.exclude_hv = 1;
+        fd = syscall(SYS_perf_event_open, &a, 0, -1, -1, 0);
+    }
+    long long v = 0;
+    if(fd < 0 || read(fd, &v, sizeof v) != sizeof v) v = 0;
+    return v;
 }
 bool cg_power_on_start(void) { return getenv("SIM_POWERON") && atoi(getenv("SIM_POWERON")) == 1; }
 
@@ -1188,6 +1247,7 @@ int main(int argc, char **argv)
     keys = argv + 1; nkeys = argc - 1;
     sim_argc = argc; sim_argv = argv;
 
+    atexit(batlog_out);         /* BATLOG1 */
     { extern void batt_start(void) __attribute__((weak)); if(batt_start) batt_start(); }   /* BAT2: as main.c */
     char const *want = getenv("SIM_APP") ? getenv("SIM_APP") : "calc";
     int app = -1;
@@ -1202,7 +1262,7 @@ int main(int argc, char **argv)
         setjmp(restart);
         vars_save_if_dirty();
         int resume = os_resume_app ? os_resume_app() : -1;      /* INP1: as main.c */
-        if(cg_power_on_start() && os_boot) os_boot(NULL);       /* BOOT1: as main.c */
+        if(os_power_on_black) os_power_on_black();           /* BOOT3: as main.c */
         if(resume < 0) {            /* FEMBOY: as main.c (its line is drawn and kept, not a screen's text) */
             int tl = textlog;
             textlog = 0;

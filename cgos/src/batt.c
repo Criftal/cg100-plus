@@ -30,6 +30,7 @@
 #include "batt.h"
 #include "theme.h"
 #include "osfont.h"
+#include "batlog.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -186,6 +187,7 @@ void batt_start(void)
 {
     started = true;
     take(os_batt_known() ? os_batt_read() : 0);
+    batlog_start();             /* BATLOG1: the battery log's first entry (batlog.c) */
 }
 
 int batt_next(void)

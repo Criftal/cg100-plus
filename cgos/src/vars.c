@@ -14,11 +14,13 @@
    T_EXACT, the exact form of a stored list, matrix or vector. */
 #include "os.h"
 #include "vars.h"
+#include "batlog.h"
 #include <stdlib.h>
 #include <string.h>
 
 enum { T_ALPHA = 1, T_LIST, T_VCT, T_MAT, T_FN, T_META, T_HIST,     /* T_HIST (HIST1): Calculate's history, as calc.c packs it */
-       T_APP, T_EXACT, T_SYMANS };                                  /* SAVE1 */
+       T_APP, T_EXACT, T_SYMANS,
+       T_BATLOG };      /* BATLOG1: the battery diary (batlog.c); never makes the file count as changed */                                  /* SAVE1 */
 int cas_ans_export(uint8_t *out, int size);         /* cas.c: the symbolic Ans (SAVE1) */
 void cas_ans_import(uint8_t const *d, int n);
 #define VERSION 2
@@ -673,16 +675,30 @@ void vars_init(void)
     free(b.p);
 }
 
-void vars_save_if_dirty(void)
+/* BATLOG1: the battery log rides with every write, last, and is left out of
+   the sums that say whether anything changed: it never causes a write of its
+   own (force: it does, when it has entries the file has not: vars_save_log) */
+static void save(bool force)
 {
-    if(!loaded) { vars_init(); return; }
+    if(!loaded) { vars_init(); if(!force) return; }
     buf_t b = { 0 };
     uint8_t h[HEAD] = { 'C', 'G', 'V', 'R' };
     put(&b, h, HEAD);
     image(&b);
     if(b.fail) { free(b.p); return; }
     uint32_t size = b.n - HEAD, sum = adler(b.p + HEAD, size);
-    if(sum == saved_sum && size == saved_size) { free(b.p); return; }
+    if(sum == saved_sum && size == saved_size && !(force && batlog_unsaved())) { free(b.p); return; }
+    uint32_t state_sum = sum, state_size = size;
+    int logged = batlog_unsaved();
+    if(batlog_count()) {
+        uint8_t *lg = malloc(BATLOG_MAX);
+        int n = lg ? batlog_pack(lg, BATLOG_MAX) : -1;
+        if(n > 0) record(&b, T_BATLOG, 0, lg, n, NULL, 0);
+        free(lg);
+        if(b.fail) { free(b.p); return; }
+        size = b.n - HEAD;
+        sum = adler(b.p + HEAD, size);
+    }
     w16(b.p + 4, VERSION); w16(b.p + 6, HEAD);
     w32(b.p + 8, size); w32(b.p + 12, sum);
     bool usb = usb_hold();
@@ -694,9 +710,15 @@ void vars_save_if_dirty(void)
             rc = file_write_part(VARS_FILE, at, b.p + at, k, b.n);
         }
     if(usb) cg_remote_start();
-    if(rc >= 0) { saved_sum = sum; saved_size = size; }
+    if(rc >= 0) {
+        saved_sum = state_sum; saved_size = state_size;
+        if(logged == batlog_unsaved()) batlog_saved();
+    }
     free(b.p);
 }
+
+void vars_save_if_dirty(void) { save(false); }
+void vars_save_log(void) { save(true); }
 
 //--- SAVE1: app state, exact forms, saving on a pause -------------------------------
 
@@ -840,6 +862,10 @@ static void image_extra(buf_t *b)
 
 static bool take_extra(int tag, int idx, uint8_t const *d, uint32_t len)
 {
+    if(tag == T_BATLOG) {
+        if(!idx) batlog_unpack(d, len);
+        return true;
+    }
     if(tag == T_APP) {
         if(idx < VA_APPS) vars_set_app(idx, d, len);
         return true;

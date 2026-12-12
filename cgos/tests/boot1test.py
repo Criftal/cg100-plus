@@ -1,21 +1,29 @@
 #!/usr/bin/env python3
-"""BOOT1: CG100+'s boot screen (src/boot.c) and "Start in CG100+".
+"""BOOT1/BOOT3: CG100+'s screens at ON, "Start in CG100+", the mark at rest.
 
-  render  the renderer alone (boot1check.c, on the host): drawn by changes =
-          drawn whole, it stands still before the fade, the fade lands exactly
-  when    it plays when the calculator is switched on after an off from CG100+
-          (SHIFT AC, Auto Power Off) and when the loader started CG100+ at
-          power-on (its info tag 0x20); never on a normal start, never with
-          CG100+'s extras off (Casio's own screens: Casio has no boot screen)
-  keys    a key pressed during it ends it and is not lost: the screen after
-          gets it; after it, the screen is the one that was there
-  look    frames from the simulator: black at the start, the red C and the
-          white wordmark with a red + at rest, the brand's colours in every
-          theme, the fade going into the screen that comes back
+BOOT3 (Sayer, 9 Dec: "we need to remove our power on screen and only have a
+power off one") took the boot screen out. Its cases now check the new route:
+ON goes straight to CG100+'s screen; a power-on start shows black until
+HOME's first frame; the mark at rest is kept as the power-off's still
+(boot2test has the power-off itself).
+
+  render  the mark at rest alone (boot1check.c, on the host): boot2's picture
+          exactly, every pixel drawn, its boxes hold all of the mark
+  when    no boot screen anywhere: after SHIFT AC or Auto Power Off, ON shows
+          the screen as it was, the moment PowerOff returns; started by the
+          loader at power-on ("Start in CG100+"): black at once, then HOME;
+          with CG100+'s extras off, Casio's own screens only
+  keys    the first key after ON acts at once and is not lost; the screen
+          after ON is the one that was there (themes too)
+  look    the mark at rest in the simulator (the power-off's first frame): the
+          red C, the white wordmark, the red +, the glow, the brand's colours
+          in every theme; the frames at ON: the OS's own wake, its black
+          screen, then CG100+'s screen, nothing else
   setting System > Power Properties > Start in CG100+: Off for a fresh
           CG100+, hidden with the extras off, kept in CG100P.CFG; On writes the
           loader's start flag CUSTART.BIN ("CUSTART1" + "CGOS.g3a"), Off deletes it
   lib     cg_power_on_start() reads the loader's info list safely
+  src     the boot screen's code is gone; what ON and a power-on start do
 """
 import os
 import re
@@ -32,21 +40,41 @@ def case(name, ok, detail=''):
     global passed, total
     total += 1
     passed += bool(ok)
-    print('%s %s%s' % ('ok  ' if ok else 'FAIL', name, '' if ok else ': ' + str(detail)))
+    print('%s %s%s' % ('ok  ' if ok else 'FAIL', name, '' if ok else ': ' + str(detail)[:400]))
 
 
 def sim(keys, app='os', extra=None, vanilla=False):
     env = dict(os.environ, SIM_APP=app, SIM_RAD='1')
     for k in ('SIM_VANILLA', 'SIM_STORE', 'SIM_TEXTLOG', 'SIM_THEME', 'SIM_FULL', 'SIM_PANEL', 'SIM_POWERON',
-              'SIM_BOOTSHOT', 'SIM_BOOTLOG', 'SIM_COST', 'SIM_HASHLOG'):
+              'SIM_BOOTLOG', 'SIM_COST', 'SIM_HASHLOG', 'SIM_FRAMELOG', 'SIM_FRAMEDIR', 'SIM_PANELCOST',
+              'SIM_CLOCKLOG', 'SIM_PAUSELOG', 'SIM_BATT'):
         env.pop(k, None)
     env['SIM_BOOTLOG'] = '1'
+    env['SIM_FRAMELOG'] = '1'
     if vanilla:
         env['SIM_VANILLA'] = '1'
     if extra:
         env.update(extra)
     r = subprocess.run([SIM] + keys.split(), env=env, capture_output=True, timeout=120)
     return r.stdout, r.stderr.decode('latin-1')
+
+
+def frames(err):
+    """[(n, what, black, white, other)]"""
+    return [(int(m[0]), m[1], int(m[2]), int(m[3]), int(m[4]))
+            for m in re.findall(r'^FRAME (\d+) (\S+) black (\d+) white (\d+) other (\d+)$', err, re.M)]
+
+
+def framedir(keys, extra=None, vanilla=False, app='os'):
+    """the run's frames as {n: (what, ppm bytes)}, its stdout and stderr"""
+    with tempfile.TemporaryDirectory() as d:
+        e = dict(extra or {}, SIM_FRAMEDIR=d)
+        out, err = sim(keys, app, e, vanilla)
+        fr = {}
+        for f in sorted(os.listdir(d)):
+            n, what = f[:-4].split('-', 1)
+            fr[int(n)] = (what, open(os.path.join(d, f), 'rb').read())
+    return fr, out, err
 
 
 def pixels(ppm):
@@ -62,77 +90,93 @@ def at(ppm, x, y):
     return d[i], d[i + 1], d[i + 2]
 
 
-def shot(t, keys='1 SHIFT AC ON', extra=None):
-    e = {'SIM_BOOTSHOT': str(t), 'SIM_PANEL': '1'}
-    if extra:
-        e.update(extra)
-    return sim(keys, extra=e)[0]
+def after_off(err):
+    """the frames' names from the OS's off on"""
+    names = [f[1] for f in frames(err)]
+    return names[names.index('os-off') + 1:] if 'os-off' in names else None
 
 
 # render -------------------------------------------------------------------------------------
 exe = os.path.join(tempfile.gettempdir(), 'boot1check-%d' % os.getpid())
-r = subprocess.run(['cc', '-O2', '-DBOOT_NO_PLAY', '-o', exe, os.path.join(HERE, 'boot1check.c')],
+r = subprocess.run(['cc', '-O2', '-Wall', '-DBOOT_NO_PLAY', '-o', exe, os.path.join(HERE, 'boot1check.c')],
                    capture_output=True, text=True)
 case('render: boot1check.c builds', r.returncode == 0, r.stderr[-400:])
 if r.returncode == 0:
     out = subprocess.run([exe], capture_output=True, text=True, timeout=300).stdout
     os.remove(exe)
     lines = [l for l in out.splitlines() if l.strip()]
-    case('render: four checks ran', len(lines) == 4, out)
+    case('render: five checks ran', len(lines) == 5, out)
     for l in lines:
         case('render: ' + l[l.index(' ') + 1:], l.startswith('ok '), l)
 
 # when ---------------------------------------------------------------------------------------
+WAKE = ['os-wake', 'os-putdisp', 'cg-wake']
 _, err = sim('1 SHIFT AC ON')
-case('when: SHIFT AC, then ON: it plays', 'BOOT played' in err, err[-300:])
-_, err = sim('1 PAUSE=700000 ON', extra={'SIM_OFF_S': '600'})
-case('when: Auto Power Off, then ON: it plays', 'POWER OFF' not in err or 'BOOT played' in err, err[-300:])
+case('when: SHIFT AC, then ON: no boot screen: the OS\'s wake, its black screen, then CG100+\'s screen',
+     'BOOT' not in err and after_off(err) == WAKE, after_off(err))
+shifted, _ = sim('1 SHIFT', extra={'SIM_PANEL': '1'})
+fr, _, err = framedir('1 SHIFT AC ON', {'SIM_PANEL': '1'})
+cw = [b for n, (w, b) in fr.items() if w == 'cg-wake']
+case('when: ... and that screen is the one left (SHIFT\'s indicator still on), the moment PowerOff returns',
+     cw and cw[0] == shifted)
+_, err = sim('1 PAUSE=600000 PAUSE=1000 ON', extra={'SIM_PAUSELOG': '1'})
+case('when: Auto Power Off, then ON: no boot screen either', 'POWER OFF' in err and 'BOOT' not in err
+     and after_off(err) == WAKE, after_off(err))
 _, err = sim('1 SHIFT AC ON', app='calc')
-case('when: off and on inside an app started alone (SIM_APP=calc) plays too', 'BOOT played' in err, err[-300:])
+case('when: off and on inside an app started alone (SIM_APP=calc): the same', 'BOOT' not in err
+     and after_off(err) == WAKE, after_off(err))
 _, err = sim('1')
-case('when: a normal start (from the Add-ins menu): none', 'BOOT' not in err, err[-300:])
-_, err = sim('1 SHIFT AC', extra={})
-case('when: off, not yet on: none', 'BOOT' not in err, err[-300:])
+case('when: a normal start (from the Add-ins menu): nothing first (no black frame, no boot)',
+     'BOOT' not in err and not any(f[1] == 'cg-start' for f in frames(err)), [f[1] for f in frames(err)][:3])
+_, err = sim('1 SHIFT AC')
+case('when: off, not yet on: nothing after the off', 'BOOT' not in err and after_off(err) == [], after_off(err))
 _, err = sim('PAUSE=100', extra={'SIM_POWERON': '1'})
-case('when: started by the loader at power-on: it plays', 'BOOT played' in err, err[-300:])
+fl = frames(err)
+case('when: started by the loader at power-on: first of all a black frame (cg-start), every pixel',
+     fl and fl[0][1] == 'cg-start' and fl[0][2] == 396 * 224, fl[:2])
+a, _ = sim('PAUSE=100', extra={'SIM_POWERON': '1'})
+b, _ = sim('PAUSE=100')
+case('when: ... then HOME, as at a normal start (no boot screen in between)', a == b and a and 'BOOT' not in err)
 _, err = sim('1', extra={'SIM_POWERON': '2'})
-case('when: any other value of the tag: none', 'BOOT' not in err, err[-300:])
+case('when: any other value of the tag: no black frame', not any(f[1] == 'cg-start' for f in frames(err)))
 _, err = sim('1 SHIFT AC ON', vanilla=True)
-case('when: CG100+\'s extras off (Casio\'s screens only): none after ON', 'BOOT' not in err, err[-300:])
+case('when: CG100+\'s extras off (Casio\'s screens only): the OS\'s off and wake only',
+     'BOOT' not in err and [f[1] for f in frames(err)] == ['os-message', 'os-off', 'os-wake'], [f[1] for f in frames(err)])
 _, err = sim('1', extra={'SIM_POWERON': '1'}, vanilla=True)
-case('when: ... nor at power-on', 'BOOT' not in err, err[-300:])
+case('when: ... nor anything at power-on', 'BOOT' not in err and not frames(err), [f[1] for f in frames(err)])
 _, err = sim('1 SHIFT AC ON PAUSE=100 SHIFT AC ON')
-case('when: every time it is switched on', err.count('BOOT played') == 2, err[-300:])
+names = [f[1] for f in frames(err)]
+case('when: every time it is switched on: the screen straight away', 'BOOT' not in err and names.count('cg-wake') == 2
+     and names.count('os-off') == 2, names.count('cg-wake'))
 
 # keys ---------------------------------------------------------------------------------------
-_, err = sim('1 SHIFT AC ON 2')
-case('keys: a key during it ends it', 'BOOT skipped at 0 ms' in err, err[-300:])
+a, err = sim('1 SHIFT AC ON 2')
+b, _ = sim('1 2')
+case('keys: a key straight after ON acts (nothing to end first: 1, off, on, 2 is 12)', 'BOOT' not in err and a == b and a)
 a, _ = sim('1 SHIFT AC ON 2 PLUS 3 EXE')
 b, _ = sim('1 2 PLUS 3 EXE')
 case('keys: ... and is not lost (1, off, on, 2+3 EXE is 12+3 EXE)', a == b and a)
 a, _ = sim('1 SHIFT AC ON')
 b, _ = sim('1')
-case('keys: after it, the same screen as before the off', a == b and a)
+case('keys: after ON, the same screen as before the off', a == b and a)
 a, _ = sim('TAN DOWN SHIFT AC ON')
 b, _ = sim('TAN DOWN')
 case('keys: ... in System too (the selection kept)', a == b and a)
 a, _ = sim('1 SHIFT AC ON PAUSE=5000 2')
 b, _ = sim('1 2')
-case('keys: a pause after ON lets it play out; keys work after', a == b and a)
-for th in ('1', '2'):
+case('keys: a pause after ON; keys work after', a == b and a)
+for th in ('1', '2', '3'):
     a, _ = sim('1 SHIFT AC ON', extra={'SIM_THEME': th})
     b, _ = sim('1', extra={'SIM_THEME': th})
     case('keys: theme %s: the same screen comes back' % th, a == b and a)
 
 # look ---------------------------------------------------------------------------------------
-s0 = shot(0)
-w, h, d = pixels(s0)
+fr, _, err = framedir('1 SHIFT AC')
+s = fr.get(0, ('', None))[1]
+case('look: the mark at rest is the power-off\'s first frame (off-still)', fr.get(0, ('',))[0] == 'off-still' and s)
+w, h, d = pixels(s)
 case('look: the whole panel (396 x 224)', (w, h) == (396, 224), (w, h))
-lit0 = sum(1 for i in range(0, len(d), 3) if d[i] + d[i + 1] + d[i + 2] > 60)
-case('look: at 0 ms all but black (the C edge-on, small)', lit0 < 2500, lit0)
-s = shot(1200)
-_, _, d = pixels(s)
-case('look: at rest the C is red (#ff1a08 lit) in the middle of its left bar', at(s, 62, 112)[0] > 200 and at(s, 62, 112)[1] < 90, at(s, 62, 112))
+case('look: the C is red (#ff1a08 lit) in the middle of its left bar', at(s, 62, 112)[0] > 200 and at(s, 62, 112)[1] < 90, at(s, 62, 112))
 white = [(x, y) for y in range(95, 130) for x in range(162, 330) if min(at(s, x, y)) > 230]
 case('look: the wordmark is white', len(white) > 400, len(white))
 plus = [(x, y) for y in range(95, 130) for x in range(332, 360) if at(s, x, y)[0] > 200 and at(s, x, y)[1] < 80]
@@ -142,54 +186,64 @@ case('look: the corners are black', all(c == (0, 0, 0) for c in corner), corner)
 glow = at(s, 150, 112)
 case('look: a red glow next to the C, faint', 6 < glow[0] < 120 and glow[1] < glow[0], glow)
 for th in ('1', '2', '3'):
-    t = shot(1200, extra={'SIM_THEME': th})
-    case('look: theme %s: the brand\'s colours (the same picture)' % th, t == s)
-m = shot(800)
-case('look: at 800 ms it is moving (not the rest picture)', m != s)
-end = shot(1504)
-ref = sim('1 SHIFT', extra={'SIM_PANEL': '1'})[0]
-case('look: the fade ends on the screen that comes back (as it was left: SHIFT on; the app takes it off next)', end == ref)
-mid = shot(1424)
-mr = at(mid, 30, 60)
-rr = at(ref, 30, 60)
-case('look: mid-fade, between the two', mid != end and mid != s, (mr, rr))
-p = shot(1200, keys='PAUSE=100', extra={'SIM_POWERON': '1'})
-case('look: at power-on, the same boot screen', p == s)
-pe = shot(1504, keys='PAUSE=100', extra={'SIM_POWERON': '1'})
-_, _, d = pixels(pe)
-case('look: at power-on it fades to black (HOME is drawn after it)', max(d) == 0)
+    ft, _, _ = framedir('1 SHIFT AC', {'SIM_THEME': th})
+    case('look: theme %s: the brand\'s colours (the same picture)' % th, ft.get(0, ('', b''))[1] == s)
+case('look: it cuts to it: the frame after is the same picture (held, no fade)', fr.get(1, ('', b''))[1] == s)
+fr, _, err = framedir('1 SHIFT AC ON')
+names = [w for n, (w, b) in sorted(fr.items())]
+case('look: no frame of a boot screen anywhere', not any(n.startswith('boot') for n in names), names[-6:])
+i = names.index('os-off') if 'os-off' in names else -1
+wk = fr[i + 1][1] if i >= 0 else None
+case('look: at ON the OS\'s own wake (white over its area, modelled), then its screen, black',
+     i >= 0 and names[i + 1:i + 3] == ['os-wake', 'os-putdisp'] and max(pixels(fr[i + 2][1])[2]) == 0, names[i:i + 4])
+case('look: then CG100+\'s screen, the last frame', names[-1] == 'cg-wake', names[-1:])
+themed, _ = sim('1 SHIFT', extra={'SIM_PANEL': '1', 'SIM_THEME': '1'})
+ft, _, _ = framedir('1 SHIFT AC ON', {'SIM_THEME': '1', 'SIM_PANEL': '1'})
+cw = [b for n, (w, b) in ft.items() if w == 'cg-wake']
+case('look: in a theme (Dark) the screen at ON is as the theme shows it (not a Light frame first)', cw and cw[0] == themed)
+fp, _, _ = framedir('PAUSE=100', {'SIM_POWERON': '1', 'SIM_THEME': '1'})
+case('look: at power-on in a theme: black first too (black is black in every theme)',
+     fp.get(0, ('', b''))[0] == 'cg-start' and max(pixels(fp[0][1])[2]) == 0)
+fp, _, _ = framedir('PAUSE=100', {'SIM_POWERON': '1'})
+case('look: at power-on nothing of the mark (no red C)', not any(at(b, 62, 112)[0] > 200 for w, b in fp.values()),
+     [w for w, b in fp.values()])
 
 # setting ------------------------------------------------------------------------------------
-P = 'DOWN DOWN DOWN DOWN DOWN OK'
-_, log = sim(P + ' DOWN DOWN', app='sys', extra={'SIM_TEXTLOG': '1'})
-case('setting: Power Properties has Start in CG100+ ...', 'Start in CG100+:' in log, log[-500:])
-case('setting: ... Off for a fresh CG100+', re.search(r'TEXT \d+ \d+ Off\n', log) is not None, log[-300:])
-_, log = sim(P + ' DOWN DOWN', app='sys', extra={'SIM_TEXTLOG': '1'}, vanilla=True)
-case('setting: hidden with the extras off (Casio\'s two rows only)', 'Start in CG100+' not in log and 'Backlight:' in log)
-a, _ = sim(P + ' DOWN DOWN', app='sys', vanilla=True)
-b, _ = sim(P + ' DOWN', app='sys', vanilla=True)
+# SET2: Start in CG100+ is in System > CG100+ now (the System Manager's last row, UP from the top), a
+# switch as Casio's toggles (OK flips it); it was Power Properties' third row with an Off/On popup
+P = 'UP OK'
+S = P + ' DOWN DOWN DOWN DOWN DOWN'     # Level, Theme, Full Screen, Boot Screen, Power Mode, Start in CG100+
+PP = 'DOWN DOWN DOWN DOWN DOWN OK'      # Power Properties
+_, log = sim(S, app='sys', extra={'SIM_TEXTLOG': '1'})
+case('setting: System > CG100+ has Start in CG100+ ...', re.search(r'TEXT \d+ \d+ Start in CG100\+\n', log) is not None, log[-500:])
+_, log = sim(PP + ' DOWN DOWN', app='sys', extra={'SIM_TEXTLOG': '1'}, vanilla=True)
+case('setting: Power Properties is Casio\'s two rows (no Start in CG100+ there)', 'Start in CG100+' not in log and 'Backlight:' in log)
+_, log = sim(P, app='sys', extra={'SIM_TEXTLOG': '1'}, vanilla=True)
+case('setting: hidden with the extras off (no CG100+ row: UP is User Name)', 'CG100+' not in log and 'User Name' in log, log[-300:])
+a, _ = sim(PP + ' DOWN DOWN', app='sys', vanilla=True)
+b, _ = sim(PP + ' DOWN', app='sys', vanilla=True)
 case('setting: ... and DOWN wraps on two rows there', a != b)
 with tempfile.TemporaryDirectory() as dd:
     st = {'SIM_STORE': dd}
-    sim(P + ' DOWN DOWN OK', app='sys', extra=st)
-    case('setting: opening the popup writes nothing', not os.path.exists(os.path.join(dd, 'CUSTART.BIN')))
-    sim(P + ' DOWN DOWN OK 2', app='sys', extra=st)
+    off_px, _ = sim(S, app='sys', extra=st)
     f = os.path.join(dd, 'CUSTART.BIN')
+    case('setting: ... Off for a fresh CG100+ (lit, nothing written)', not os.path.exists(f) and not os.path.exists(os.path.join(dd, 'CG100P.CFG')))
+    sim(S + ' OK', app='sys', extra=st)
     data = open(f, 'rb').read() if os.path.exists(f) else b''
-    case('setting: On writes the start flag CUSTART.BIN', data == b'CUSTART1CGOS.g3a' + bytes(16), data)
-    _, log = sim(P + ' DOWN DOWN', app='sys', extra=dict(st, SIM_TEXTLOG='1'))
-    case('setting: kept after a restart (shows On)', re.search(r'TEXT \d+ \d+ On\n', log) is not None, log[-300:])
-    sim(P + ' DOWN DOWN OK 1', app='sys', extra=st)
-    case('setting: Off deletes the flag', not os.path.exists(f))
-    _, log = sim(P + ' DOWN DOWN', app='sys', extra=dict(st, SIM_TEXTLOG='1'))
-    case('setting: ... and shows Off again', re.search(r'TEXT \d+ \d+ Off\n', log) is not None, log[-300:])
-    sim(P + ' DOWN DOWN OK DOWN OK', app='sys', extra=st)
-    case('setting: DOWN OK in the popup is On too', os.path.exists(f))
-    sim(P + ' DOWN DOWN OK BACK', app='sys', extra=st)
-    case('setting: BACK in the popup changes nothing', os.path.exists(f))
-a, _ = sim('TAN ' + P + ' DOWN DOWN', app='os')
-b, _ = sim(P + ' DOWN DOWN', app='sys')
-case('setting: the novice\'s route from HOME: TAN (System), 5 DOWN, OK, then 2 DOWN', a == b and a)
+    case('setting: On (OK) writes the start flag CUSTART.BIN', data == b'CUSTART1CGOS.g3a' + bytes(16), data)
+    on_px, _ = sim(S, app='sys', extra=st)
+    case('setting: kept after a restart (shows On: the switch is not the fresh one)', on_px and off_px and on_px != off_px)
+    sim(S + ' OK', app='sys', extra=st)
+    case('setting: Off (OK again) deletes the flag', not os.path.exists(f))
+    again, _ = sim(S, app='sys', extra=st)
+    case('setting: ... and shows Off again', again == off_px)
+    sim(S + ' EXE', app='sys', extra=st)
+    case('setting: EXE flips it as OK does (On)', os.path.exists(f))
+    sim(S + ' RIGHT BACK', app='sys', extra=st)
+    case('setting: RIGHT does not flip a switch, BACK leaves it: still On', os.path.exists(f))
+a, _ = sim('TAN ' + S, app='os')
+b, _ = sim(S, app='sys')
+case('setting: the novice\'s route from HOME: TAN (System), UP, OK, then 5 DOWN', a == b and a)
 
 # lib ----------------------------------------------------------------------------------------
 src = open(os.path.join(HERE, '..', '..', 'lib', 'sys.c')).read()
@@ -239,17 +293,22 @@ int main(void) {
     case('lib: yes only for tag 0x20 = 1 before the end; no list, odd values, no end, unaligned, not RAM: no',
          got == '100000000', got)
 
-main = open(os.path.join(HERE, '..', 'src', 'main.c')).read()
-case('src: main.c plays it only when the loader says power-on',
-     re.search(r'if\(cg_power_on_start\(\)\) os_boot\(NULL\);', main) is not None)
-kw = open(os.path.join(HERE, '..', 'src', 'keywait.c')).read()
-case('src: keywait.c plays it after the OS\'s power-off, into the kept screen',
-     re.search(r'os_hw_off\(\);.*?os_boot\(keep\);', kw, re.S) is not None)
-case('src: the key that ended it is the next key both key waits return',
+src = os.path.join(HERE, '..', 'src')
+main = open(os.path.join(src, 'main.c')).read()
+kw = open(os.path.join(src, 'keywait.c')).read()
+boot = open(os.path.join(src, 'boot.c')).read() + open(os.path.join(src, 'boot.h')).read()
+allsrc = ''.join(open(os.path.join(src, f)).read() for f in os.listdir(src) if f.endswith(('.c', '.h')))
+case('src: main.c puts black up at a power-on start right after the settings are read, and plays nothing',
+     re.search(r'calc_load_settings\(\);\s*os_power_on_black\(\);', main) is not None and 'os_boot' not in main)
+case('src: black only with the extras and the loader\'s power-on tag',
+     'if(os_extras && cg_power_on_start()) show_black("cg-start");' in kw)
+case('src: nothing plays after the OS\'s off: the screen is put back as PowerOff returns',
+     'os_boot' not in kw and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw)
+case('src: the key that stopped Auto Power Off\'s picture is the next key both key waits return',
      kw.count('if(boot_key >= 0) { int b = boot_key; boot_key = -1; return wait_done(b); }') == 2)
-# BOOT2: os_boot_screen() is the extras and System > Power Properties > Boot Screen (boot2test)
-case('src: nothing when the extras are off', 'if(!os_boot_screen()) return;' in kw
-     and 'bool os_boot_screen(void) { return os_extras && set_v[SI_BOOTSCREEN] == 1; }' in kw)
+case('src: the boot screen\'s code is gone (boot_frame, boot_play, boot_reset, BOOT_MS, os_boot, SIM_BOOTSHOT)',
+     not any(re.search(r'\b%s\b' % n, allsrc) for n in ('boot_frame', 'boot_play', 'boot_reset', 'BOOT_MS', 'os_boot', 'os_boot_screen'))
+     and 'SIM_BOOTSHOT' not in open(os.path.join(HERE, '..', 'sim', 'sim.c')).read())
 
 print('boot1test: passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

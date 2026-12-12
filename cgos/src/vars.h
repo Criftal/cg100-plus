@@ -38,6 +38,9 @@ void vars_init(void);
    restarted around the OS call, as for settings). main.c calls it at the top
    of its loop: before the first app, and each time an app has been left. */
 void vars_save_if_dirty(void);
+/* BATLOG1: the same, and also when the battery log has entries the file has
+   not (leaving CG100+, the off for dead batteries: the RAM copy would be lost) */
+void vars_save_log(void);
 /* An app that changed values through a pointer from here (vars_list_data)
    says so; the setters below do it themselves. */
 void vars_touch(void);

@@ -388,7 +388,8 @@ for top in (LIB, os.path.join(HERE, '..', 'src')):
 case('src: only lib/clock.c touches the CPG', not cpg, cpg)
 
 # --- sim: a student's keys --------------------------------------------------------------------
-BS = 'TAN DOWN DOWN DOWN DOWN DOWN DOWN OK'
+BS = 'TAN DOWN DOWN DOWN DOWN DOWN DOWN OK'      # Battery Settings (Casio's one row)
+PM = 'TAN UP OK DOWN DOWN DOWN DOWN'          # SET2: System > CG100+ (the last row: UP), Power Mode (4 DOWN from Level)
 
 
 def sim(keys, store=None, vanilla=False, app='os'):
@@ -429,10 +430,10 @@ def file_at_os(err):
     return bad
 
 
-_, err = sim(BS)
-case('sim: from HOME: TAN (System), 6 DOWN, OK: Battery Settings with a second row "Power Mode: Normal"',
-     'TEXT 18 48 Alkaline batteries' in last_screen(err) and 'TEXT 18 72 Power Mode: Normal' in last_screen(err), last_screen(err)[-300:])
-_, err = sim(BS + ' DOWN OK')
+_, err = sim(PM)
+case('sim: from HOME: TAN (System), UP, OK (CG100+), 4 DOWN: the row "Power Mode", Normal',
+     re.search(r'TEXT 8 (\d+) Power Mode\n(TEXT \d+ \1 Normal)', last_screen(err)) is not None, last_screen(err)[-300:])
+_, err = sim(PM + ' OK')
 ls = last_screen(err)
 case('sim: DOWN, OK: Casio\'s popup "Power Mode:" with Battery Saver, Normal, Fast',
      all(t in ls for t in ('Power Mode:', 'Battery Saver', 'Normal', 'Fast')), ls[-300:])
@@ -441,6 +442,9 @@ case('sim: ... and nothing has touched the clock (the default is Normal)', not c
 out_v, err = sim(BS, vanilla=True)
 ls = last_screen(err)
 case('sim: CG100+\'s extras off: Battery Settings is Casio\'s one row only', 'Power Mode' not in ls and 'Alkaline batteries' in ls, ls[-200:])
+_, err = sim(BS)
+ls = last_screen(err)
+case('sim: SET2: with the extras too, Battery Settings is Casio\'s one row (Power Mode is in System > CG100+)', 'Power Mode' not in ls and 'Alkaline batteries' in ls, ls[-200:])
 
 
 def ppm(out):
@@ -468,9 +472,9 @@ case('sim: Normal (fresh calculator): a session with a save and SHIFT+AC writes 
 # Fast, chosen by the student and saved
 st = tempfile.mkdtemp(prefix='clk1f')
 keep_cfg(st)
-_, err = sim(BS + ' DOWN OK DOWN DOWN OK', store=st)
-case('sim: picking Fast saves it (CG100P.CFG written) and shows "Power Mode: Fast"',
-     'FILE WRITE CG100P.CFG' in err and 'Power Mode: Fast' in last_screen(err), last_screen(err)[-200:])
+_, err = sim(PM + ' OK DOWN DOWN OK', store=st)
+case('sim: picking Fast saves it (CG100P.CFG written) and the row shows "Power Mode ... Fast"',
+     'FILE WRITE CG100P.CFG' in err and re.search(r'TEXT 8 (\d+) Power Mode\nTEXT \d+ \1 Fast\n', last_screen(err)) is not None, last_screen(err)[-200:])
 case('sim: ... at the OS\'s clock', not file_at_os(err), file_at_os(err))
 keep_cfg(st)
 _, err = sim('OK 1 PLUS 2 EXE PAUSE=1000 3 MUL 4 EXE PAUSE=100 5 EXE PAUSE=6000 SHIFT AC PAUSE=100 ON 6 EXE', store=st)
@@ -486,7 +490,7 @@ case('sim: ... and up again for the key after ON', c and c[-1][0] == 'high', c[-
 case('sim: Fast: only the two values, never the low one', all(x[1] in ('%08x' % HIGH, '%08x' % OS_FRQCR) for x in c), c)
 # drop before a write that comes within 250 ms of a key: the student changes the mode again at once
 keep_cfg(st)
-_, err = sim(BS + ' DOWN OK OK', store=st)
+_, err = sim(PM + ' OK OK', store=st)
 case('sim: Fast -> Battery Saver straight after a key: the OS\'s clock before the save, low after',
      not file_at_os(err) and [x[0] for x in clock(err)][-3:] == ['high', 'os', 'low'], clock(err))
 keep_cfg(st)
@@ -496,12 +500,12 @@ case('sim: next session in Battery Saver: low from the start (before any key)', 
 case('sim: Saver: never above the OS\'s clock; every write and the off at the OS\'s clock',
      all(x[0] != 'high' for x in c) and not file_at_os(err), (c, file_at_os(err)))
 keep_cfg(st)
-_, err = sim(BS + ' DOWN OK DOWN DOWN OK', store=st)
+_, err = sim(PM + ' OK DOWN DOWN OK', store=st)
 keep_cfg(st)
 _, err = sim('OK 1 PLUS 2 EXE PAUSE=1000 3 EXE', store=st, vanilla=True)
 case('sim: Fast saved but CG100+\'s extras off: the plain OS, the clock never touched', not clock(err), clock(err))
 keep_cfg(st)
-_, err = sim(BS + ' DOWN OK DOWN OK', store=st)
+_, err = sim(PM + ' OK DOWN OK', store=st)
 keep_cfg(st)
 _, err = sim('OK 1 PLUS 2 EXE PAUSE=1000 3 EXE', store=st)
 case('sim: back to Normal: no clock write in the next session', not clock(err), clock(err))

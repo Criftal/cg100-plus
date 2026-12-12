@@ -9,8 +9,10 @@
 #include "theme.h"
 #include "settings.h"
 #include "batt.h"
+#include "batlog.h"
 #include "badges.h"
 #include "vars.h"
+#include "advanced.h"
 #include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
@@ -21,12 +23,15 @@ void calc_save_settings(void);
 /* APPS1: OS 02.20 has ten rows (Capture Format between CSV Format and User
    Name; emulator, tests/apps1_ref/sys_manager_*.png); the list keeps its place
    when the app is left and opened again (measured), until CG100+ restarts. */
-#define ROWS 10
+/* SET2: with CG100+'s extras an eleventh row, CG100+ (its own settings, grouped: cg_page), after
+   Casio's ten, so theirs keep their places */
+#define ROWS_ALL 11
+#define ROWS (os_extras ? 11 : 10)
 #define VIS  7
-static char const *const names[ROWS] = { "Reset", "Version", "Language", "Country",
-    "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "Capture Format", "User Name" };
+static char const *const names[ROWS_ALL] = { "Reset", "Version", "Language", "Country",
+    "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "Capture Format", "User Name", "CG100+" };
 /* which icon each row uses (sys_icons: 0-6 the OS's first seven, 7 CG100+'s, 8-10 cut in APPS1) */
-static int const icon_of[ROWS] = { 0, 1, 2, 3, 4, 5, 6, 8, 9, 10 };
+static int const icon_of[ROWS_ALL] = { 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 7 };
 static int sel, top;
 
 static void px(int x, int y, uint16_t c) { gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c; }
@@ -120,13 +125,11 @@ static void draw_manager(void)
     mgr_scrollbar(ROWS, VIS, top);
 }
 
-/* System Manager > Display Settings: the OS has one item, Backlight Level;
-   CG100+ adds Full Screen under it, and Theme (THEME1: shown with CG100+'s
-   additions, so the vanilla page is as before) */
-#define PROWS_ALL 3
-#define PROWS (os_extras ? 3 : 2)
+/* System Manager > Display Settings: the OS has one item, Backlight Level. SET2: CG100+'s
+   Full Screen and Theme, which followed it, are in System > CG100+ (cg_page): the page is Casio's */
+#define PROWS 1
 static int psel;
-static char const *const pnames[PROWS_ALL] = { "Backlight Level", "Full Screen", "Theme" };
+static char const *const pnames[PROWS] = { "Backlight Level" };
 
 void popup_toggle(int x, int y, bool on, uint16_t c);
 
@@ -191,18 +194,7 @@ static void draw_display(void)
             theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(382), FR_Y + y + 23);
         }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, pnames[i]);
-        if(i == 0) chevron(y, fg);
-        else if(i == 1) popup_toggle(at_right(344), y + 4, os_full_screen, fg);
-        else {
-            /* the theme's name before the chevron, as Power Properties' values end;
-               THEME2: a long name ("Casio Unlocked") would run into "Theme": the menu font */
-            char const *v = palettes[theme_cur].name;
-            int vw = os_text_width(OSF_MATH, v);
-            if(FR_X + at_right(352) - vw < FR_X + 8 + os_text_width(OSF_MATH, pnames[i]) + 18)
-                os_text(FR_X + at_right(352) - os_text_width(OSF_MENU, v), FR_Y + y + 3, OSF_MENU, fg, v);
-            else os_text(FR_X + at_right(352) - vw, FR_Y + y, OSF_MATH, fg, v);
-            chevron(y, fg);
-        }
+        chevron(y, fg);
     }
 }
 
@@ -385,16 +377,8 @@ static os_next_t display_page(void)
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
-        if(k == K_UP) psel = (psel + PROWS - 1) % PROWS;
-        if(k == K_DOWN) psel = (psel + 1) % PROWS;
-        if((k == K_OK || k == K_EXE || k == K_RIGHT) && psel == 0)
+        if(k == K_OK || k == K_EXE || k == K_RIGHT)
             if(backlight_page() == GO_HOME) return GO_HOME;
-        if((k == K_OK || k == K_EXE) && psel == 1) {
-            os_full_screen = !os_full_screen;
-            calc_save_settings();
-        }
-        if((k == K_OK || k == K_EXE || k == K_RIGHT) && psel == 2)
-            if(!theme_page()) return GO_HOME;
     }
 }
 
@@ -411,13 +395,10 @@ static os_next_t display_page(void)
    boot and power-off pictures (keywait.c). Four rows of 48 px do not fit, so
    with the extras the page shows three and scrolls a row at a time, with the
    scrollbar of the System Manager's list. */
-#define WROWS 4
 #define WVIS 3
 static int wsel, wtop;
-static char const *const wnames[WROWS] = { "Auto Power Off:", "Backlight:", "Start in CG100+:", "Boot Screen:" };
-static uint8_t const wset[WROWS] = { 0, 0, SI_BOOTSTART, SI_BOOTSCREEN };     /* CG100+'s rows: their setting */
-static char const *const start_names[2] = { "Off", "On" };
-static int wrows(void) { return os_extras ? WROWS : 2; }
+static char const *const wnames[2] = { "Auto Power Off:", "Backlight:" };
+static int wrows(void) { return 2; }       /* SET2: Start in CG100+ and Boot Screen are in System > CG100+ */
 static char const *const off_names[2] = { "10 Min.", "60 Min." };
 static int const off_ms[2] = { 600000, 3600000 };
 static char const *const dim_names[3] = { "30 Sec.", "1 Min.", "3 Min." };
@@ -436,8 +417,7 @@ static void draw_power(void)
         int y = 48 + 48 * (i - wtop);
         bool hl = i == wsel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        char const *v = i == 0 ? off_names[choice(os_off_ms(), off_ms, 2)]
-                      : i == 1 ? dim_names[choice(os_dim_ms(), dim_ms, 3)] : start_names[set_v[wset[i]] == 1];
+        char const *v = i == 0 ? off_names[choice(os_off_ms(), off_ms, 2)] : dim_names[choice(os_dim_ms(), dim_ms, 3)];
         if(hl) {
             drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47);
@@ -449,9 +429,9 @@ static void draw_power(void)
     scrollbar(wrows(), WVIS, wtop);
 }
 
-static os_next_t power_page(void)
+static os_next_t power_page(int row)
 {
-    wsel = wtop = 0;
+    wsel = row; wtop = 0;
     while(1) {
         draw_power();
         dupdate();
@@ -462,16 +442,7 @@ static os_next_t power_page(void)
         if(k == K_DOWN) wsel = (wsel + 1) % wrows();
         if(wsel < wtop) wtop = wsel;
         if(wsel >= wtop + WVIS) wtop = wsel - WVIS + 1;
-        if((k == K_OK || k == K_EXE || k == K_RIGHT) && wsel >= 2) {
-            int s = wset[wsel];
-            int p = popup_choose(wnames[wsel], start_names, 2, set_v[s] == 1, draw_power);
-            if(p >= 0 && p != set_v[s]) {
-                set_v[s] = (uint8_t)p;
-                calc_save_settings();
-                if(s == SI_BOOTSTART) settings_start_sync();
-            }
-        }
-        else if(k == K_OK || k == K_EXE || k == K_RIGHT) {
+        if(k == K_OK || k == K_EXE || k == K_RIGHT) {
             int n = wsel == 0 ? 2 : 3, cur = wsel == 0 ? choice(os_off_ms(), off_ms, 2) : choice(os_dim_ms(), dim_ms, 3);
             int p = popup_choose(wnames[wsel], wsel == 0 ? off_names : dim_names, n, cur, draw_power);
             if(p >= 0 && wsel == 0) os_set_off_ms(off_ms[p]);
@@ -495,7 +466,7 @@ static char const *const batt_names[2] = { "Alkaline batteries", "Ni-MH" };
    touched; Fast: a faster CPU while CG100+ works, the OS's clock while it waits. */
 static char const *const pm_names[3] = { "Battery Saver", "Normal", "Fast" };
 static int bsel;
-static int brows(void) { return os_extras ? 2 : 1; }
+static int brows(void) { return os_extras ? 2 : 1; }   /* SET2: Power Mode is in System > CG100+; BATLOG1: Battery Log with the extras */
 
 static void draw_battery(void)
 {
@@ -504,8 +475,7 @@ static void draw_battery(void)
         int y = 48 + 24 * i;
         bool hl = i == bsel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        char pm[40];
-        if(i == 1) { strcpy(pm, "Power Mode: "); strcat(pm, pm_names[set_v[SI_POWERMODE] % 3]); }
+        char const *pm = "Battery Log";       /* BATLOG1: row 1 with the extras */
         if(hl) {
             drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
@@ -572,13 +542,7 @@ static os_next_t battery_page(void)
         if(k == K_UP) bsel = (bsel + brows() - 1) % brows();
         if(k == K_DOWN) bsel = (bsel + 1) % brows();
         if((k == K_OK || k == K_EXE || k == K_RIGHT) && bsel == 1) {
-            int cur = set_v[SI_POWERMODE] % 3;
-            int p = popup_choose("Power Mode:", pm_names, 3, cur, draw_battery);
-            if(p >= 0 && p != cur) {
-                set_v[SI_POWERMODE] = (uint8_t)p;
-                calc_save_settings();
-                settings_power_apply();
-            }
+            if(batlog_page(title)) return GO_HOME;
         }
         else if(k == K_OK || k == K_EXE || k == K_RIGHT) {
             int p = popup_choose("Battery Settings:", batt_names, 2, os_batt_type() == 2, draw_battery);
@@ -714,9 +678,9 @@ static void draw_csv(void)
         if(hl) chevron(y + 24, fg);
     }
 }
-static os_next_t csv_page(void)
+static os_next_t csv_page(int row)
 {
-    csel = 0;
+    csel = row;
     while(1) {
         draw_csv();
         dupdate();
@@ -914,6 +878,157 @@ static os_next_t reset_page(void)
     }
 }
 
+/* SET2: System Manager > CG100+: CG100+'s own settings in one list, grouped plainly under
+   blue headings (as Casio's User Name page heads "Organization"): Level first (the tube:
+   advanced.h), then Look, Power, Input and Maths. Rows of 24 px as the System Manager's,
+   seven in view, the list scrolling with its scrollbar; a heading is never lit (UP and DOWN
+   step over it, and it scrolls into view with the row under it). A switch is Casio's toggle
+   (OK flips it, as Full Screen's was in Display Settings); a choice shows its value before the
+   chevron and OK opens Casio's list popup (Theme: the picker). These were in Display Settings
+   (Full Screen, Theme), Power Properties (Start in CG100+, Power-off Animation), Battery Settings
+   (Power Mode) and Calculate's Settings (Lowercase Letters, Unlimited Integers, Error Reasons,
+   Exact ln and e): the same values (set_v, os_full_screen), so a CG100P.CFG keeps them. */
+enum { CK_HEAD, CK_LINE, CK_TOG, CK_LIST, CK_THEME, CK_FULL };
+typedef struct { char const *name; uint8_t kind, item; } cgrow_t;
+static cgrow_t const cg_all[] = {
+    { "Level", CK_LIST, SI_LEVEL },
+    { NULL, CK_LINE, 0 },               /* what Advanced adds (advanced.c): only when it adds something */
+    { "Look", CK_HEAD, 0 },
+    { "Theme", CK_THEME, SI_THEME },
+    { "Full Screen", CK_FULL, CG_FULL },
+    { "Power-off Animation", CK_TOG, SI_OFFANIM },
+    { "Power", CK_HEAD, 0 },
+    { "Power Mode", CK_LIST, SI_POWERMODE },
+    { "Start in CG100+", CK_TOG, SI_BOOTSTART },
+    { "Input", CK_HEAD, 0 },
+    { "Lowercase Letters", CK_TOG, SI_LOWER },
+    { "Maths", CK_HEAD, 0 },
+    { "Unlimited Integers", CK_TOG, SI_BIGINT },
+    { "Error Reasons", CK_TOG, SI_REASONS },
+    { "Exact ln and e", CK_TOG, SI_EXACTLOG },
+};
+#define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
+static char const *const level_names[2] = { "Student", "Advanced" };
+static cgrow_t const *cg_rows[CG_ALL];
+static int cg_n, cg_sel, cg_top;
+
+static bool cg_lit(int i) { return cg_rows[i]->kind != CK_HEAD && cg_rows[i]->kind != CK_LINE; }
+
+static char const *cg_value(cgrow_t const *r)
+{
+    if(r->kind == CK_THEME) return palettes[theme_cur].name;
+    if(r->item == SI_LEVEL) return level_names[set_v[SI_LEVEL] & 1];
+    if(r->item == SI_POWERMODE) return pm_names[set_v[SI_POWERMODE] % 3];
+    return NULL;
+}
+
+static void draw_cg(void)
+{
+    title("CG100+");
+    for(int i = cg_top; i < cg_top + VIS && i < cg_n; i++) {
+        cgrow_t const *r = cg_rows[i];
+        int y = 48 + 24 * (i - cg_top);
+        bool hl = i == cg_sel;
+        uint16_t fg = hl ? OS_WHITE : OS_BLACK;
+        if(r->kind == CK_HEAD) { os_text(FR_X, FR_Y + y, OSF_MATH, 0x001f, r->name); continue; }
+        if(r->kind == CK_LINE) { os_text(FR_X + 8, FR_Y + y + 3, OSF_MENU, OS_BLACK, adv_summary()); continue; }
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+        }
+        os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, r->name);     /* (x 8: Display Settings' rows) */
+        if(r->kind == CK_TOG || r->kind == CK_FULL) {
+            popup_toggle(at_right(344), y + 4, r->kind == CK_FULL ? os_full_screen : set_v[r->item] == 1, fg);
+            continue;
+        }
+        /* the value before the chevron (a long theme name in the menu font, as it was in Display Settings) */
+        char const *v = cg_value(r);
+        int vw = os_text_width(OSF_MATH, v);
+        if(FR_X + at_right(352) - vw < FR_X + 8 + os_text_width(OSF_MATH, r->name) + 18)
+            os_text(FR_X + at_right(352) - os_text_width(OSF_MENU, v), FR_Y + y + 3, OSF_MENU, fg, v);
+        else os_text(FR_X + at_right(352) - vw, FR_Y + y, OSF_MATH, fg, v);
+        chevron(y, fg);
+    }
+    mgr_scrollbar(cg_n, VIS, cg_top);
+}
+
+/* the lit row in view, with the headings (and Level's line) just above it */
+static void cg_scroll(void)
+{
+    int want = cg_sel;
+    while(want > 0 && !cg_lit(want - 1)) want--;
+    if(want < cg_top) cg_top = want;
+    if(cg_sel >= cg_top + VIS) cg_top = cg_sel - VIS + 1;
+    if(cg_top > cg_n - VIS) cg_top = cg_n > VIS ? cg_n - VIS : 0;
+    if(cg_top < 0) cg_top = 0;
+    if(cg_sel < cg_top) cg_top = cg_sel;
+}
+
+/* item: the setting to light first (SI_*, CG_FULL; anything else: Level) */
+static os_next_t cg_page(int item)
+{
+    cg_n = 0;
+    for(int i = 0; i < CG_ALL; i++)
+        if(cg_all[i].kind != CK_LINE || adv_summary()) cg_rows[cg_n++] = &cg_all[i];
+    cg_sel = 0;
+    for(int i = 0; i < cg_n; i++) if(cg_lit(i) && cg_rows[i]->item == item) cg_sel = i;
+    cg_top = 0;
+    cg_scroll();
+    key_wait_release();
+    while(1) {
+        draw_cg();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
+        if(k == K_UP || k == K_DOWN) {
+            do cg_sel = (cg_sel + (k == K_UP ? cg_n - 1 : 1)) % cg_n; while(!cg_lit(cg_sel));
+            cg_scroll();
+            continue;
+        }
+        if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
+        cgrow_t const *r = cg_rows[cg_sel];
+        if(r->kind == CK_THEME) { if(!theme_page()) return GO_HOME; continue; }
+        if(r->kind == CK_FULL || r->kind == CK_TOG) {
+            if(k == K_RIGHT) continue;                       /* (a switch: OK, as Full Screen's was) */
+            if(r->kind == CK_FULL) os_full_screen = !os_full_screen;
+            else set_v[r->item] = set_v[r->item] != 1;
+            calc_save_settings();
+            if(r->item == SI_BOOTSTART) settings_start_sync();
+            if(r->item == SI_LOWER) settings_apply();
+            continue;
+        }
+        bool level = r->item == SI_LEVEL;
+        int cur = level ? set_v[SI_LEVEL] & 1 : set_v[SI_POWERMODE] % 3;
+        int p = popup_choose(level ? "Level:" : "Power Mode:", level ? level_names : pm_names, level ? 2 : 3, cur, draw_cg);
+        if(p >= 0 && p != cur) {
+            set_v[r->item] = (uint8_t)p;
+            calc_save_settings();
+            if(!level) settings_power_apply();
+        }
+    }
+}
+
+/* SET2: a page opened straight from search (settings.c, settings_search_open); BACK goes back
+   to where the search was */
+os_next_t sys_open(int page, int row)
+{
+    key_wait_release();
+    switch(page) {
+    case SP_BACKLIGHT: return backlight_page();
+    case SP_POWER:     return power_page(row);
+    case SP_BATTERY:   return battery_page();
+    case SP_CSV:       return csv_page(row);
+    case SP_CAPTURE:   return one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture);
+    case SP_LANGUAGE:  return one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language);
+    case SP_COUNTRY:   return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
+    case SP_USER:      return user_page();
+    case SP_RESET:     return reset_page();
+    case SP_CG:        return cg_page(row);
+    }
+    return GO_QUIT;
+}
+
 os_next_t sys_run(void)
 {
     key_wait_release();
@@ -935,11 +1050,12 @@ os_next_t sys_run(void)
         case 2: r = one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language); break;
         case 3: r = one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country); break;
         case 4: r = display_page(); break;
-        case 5: r = power_page(); break;
+        case 5: r = power_page(0); break;
         case 6: r = battery_page(); break;
-        case 7: r = csv_page(); break;
+        case 7: r = csv_page(0); break;
         case 8: r = one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture); break;
         case 9: r = user_page(); break;
+        case 10: r = cg_page(-1); break;
         }
         if(r == GO_HOME) return GO_HOME;
     }

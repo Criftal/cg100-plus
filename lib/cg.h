@@ -37,6 +37,10 @@ void cg_quit(void);
    and the OS's power-off included. */
 uint32_t cg_ms(void);
 void cg_sleep_ms(int ms);
+/* BATLOG1: ms the CPU has slept since cg_init(): in the key waits (cg_idle,
+   cg_idle_for) and cg_sleep_ms. cg_ms() minus this is the time it was awake
+   (the OS's power-off is neither: count it apart). */
+uint32_t cg_slept_ms(void);
 /* BAT1: the clock's tick, in ms (4 by default: 250 wake-ups a second). Every
    tick wakes the CPU, so an add-in that waits for keys most of the time can
    slow it: CG100+ uses 16. 0 = back to 4. */

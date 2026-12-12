@@ -151,15 +151,15 @@ w, h, s = frame(run('DOWN RIGHT OK', SIM_THEME='dark')[1])
 n = sum(1 for i in range(w * 23, w * (h - 24)) if s[i] == dk['sel'])
 check('Dark / Num Ineq: its lit row is Dark\'s lit colour', n > 1000, '%d px' % n)
 
-#--- 5. Display Settings: a long name ------------------------------------------------------------------
+#--- 5. System > CG100+ (SET2; it was Display Settings): a long name ---------------------------------------
 
-ROUTE = 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK DOWN DOWN'
+ROUTE = 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK UP OK DOWN'     # SET2: System > CG100+ (the last row: UP), Theme
 with tempfile.TemporaryDirectory() as st:
     run(ROUTE + ' OK RIGHT RIGHT OK', SIM_STORE=st)
     rc, ppm, log = run(ROUTE, SIM_STORE=st)
     m = re.search(r'TEXT (\d+) (\d+) Casio Unlocked\n', log)
     lab_ = re.search(r'TEXT (\d+) (\d+) Theme\n', log)
-    check('Display Settings: "Casio Unlocked" clear of "Theme"', rc == 0 and m and lab_ and int(m.group(1)) >= int(lab_.group(1)) + 90
+    check('System > CG100+: "Casio Unlocked" clear of "Theme"', rc == 0 and m and lab_ and int(m.group(1)) >= int(lab_.group(1)) + 90
           and int(m.group(1)) + 150 <= 384, m and m.group(0).strip())
 
 #--- 6. The picker ----------------------------------------------------------------------------------

@@ -76,7 +76,16 @@ for s in seqs:
 def search(keys):
     p = subprocess.run([SIM] + keys.split(), env=env({'SIM_SEARCHLOG': '1'}), capture_output=True, timeout=600)
     s = [x for x in p.stderr.decode('latin1').split('\n') if x.startswith('SEARCH ')]
-    return '%d %s' % (len(s), hashlib.md5('\n'.join(s).encode('latin1')).hexdigest())
+    # SET2: settings by name (ids 0xE000-0xEFFF, settings_search_*) are listed after everything else: with them
+    # taken out each list must be main's exactly; one that is not at the end makes the run fail
+    tail_ok = True
+    for i, line in enumerate(s):
+        head, ids = line.rsplit(':', 1)
+        ids = ids.split()
+        keep = [x for x in ids if not 0xE000 <= int(x) < 0xF000]
+        tail_ok &= ids[:len(keep)] == keep
+        s[i] = head + ':' + ''.join(' ' + x for x in keep)
+    return '%d %s' % (len(s), hashlib.md5('\n'.join(s).encode('latin1')).hexdigest()) + ('' if tail_ok else ' (a setting not last)')
 runs = [l.strip() for l in open('opt1_search_keys.txt') if l.strip()]
 with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2)) as ex:
     res = list(ex.map(search, runs))

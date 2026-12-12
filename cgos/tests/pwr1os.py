@@ -31,7 +31,11 @@ class Image:
             out = subprocess.run([TC, '-D', '-b', 'binary', '-m', 'sh4a', '-EB',
                                   '--adjust-vma=0x80000000', '--stop-address=0x%x' % end, self.path],
                                  check=True, capture_output=True, text=True).stdout
-            open(cache, 'w').write(out)
+            # (written whole, then renamed: several suites start at once (run.sh) and one read another's
+            #  half-written cache: bat2test's 02.00 cases failed in a full run, passed alone)
+            part = '%s.%d' % (cache, os.getpid())
+            open(part, 'w').write(out)
+            os.replace(part, cache)
         self.ins = {}
         for l in open(cache):
             m = LINE.match(l.rstrip('\n'))

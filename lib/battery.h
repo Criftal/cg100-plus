@@ -12,6 +12,8 @@
    runs them on the images. */
 uint32_t cg_battery_addr(char const *version, int api, uint8_t const *rom);
 uint32_t cg_battery_type_addr(char const *version, int api, uint8_t const *rom);
+/* BATLOG1: the ADC reader's (0x8029381A on 02.20, 0x8022FB9E on 02.00), likewise */
+uint32_t cg_battery_adc_addr(char const *version, int api, uint8_t const *rom);
 
 /* true on an OS listed above */
 bool cg_battery_known(void);
@@ -22,6 +24,12 @@ bool cg_battery_known(void);
    call then freezes the calculator; files.c). One world switch and two ADC
    readings: call it now and then, not on every key. */
 int cg_battery_level(void);
+
+/* BATLOG1: the raw battery reading behind that state: the OS's ADC reader
+   (channel 1 read twice, >> 6, averaged: 0..1023), the value the thresholds
+   above are compared with. -1 when it cannot be read now (as above). One
+   world switch. */
+int cg_battery_raw(void);
 
 /* System > Battery Settings: 1 Alkaline batteries, 2 Ni-MH, 0 never set (the
    OS then uses the Alkaline thresholds and shows Alkaline); -1 another OS.

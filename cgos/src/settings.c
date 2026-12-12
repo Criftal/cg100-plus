@@ -15,6 +15,7 @@
 #include <string.h>
 #ifdef M2_HOST
 #include <stdlib.h>
+#include <stdio.h>
 #endif
 
 /* The factory settings: every value not named here is 0 */
@@ -23,7 +24,7 @@
     [SI_SHOWEQ] = 1, [SI_PLOTCOL] = 4, [SI_SUBNAME] = 1, [SI_AUTOCALC] = 1, [SI_PAYMENT] = 1, \
     [SI_ANIM] = 1, [SI_SPEED] = 1, [SI_3DAXES] = 1, [SI_BOX] = 1, [SI_3DLABEL] = 1, \
     [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1, [SI_POWERMODE] = 1, [SI_LOWER] = 1, \
-    [SI_BOOTSCREEN] = 1 }
+    [SI_OFFANIM] = 1 }
 uint8_t set_v[SI_COUNT] = FACTORY;
 static uint8_t const factory[SI_COUNT] = FACTORY;
 int32_t set_gridspace = 100;
@@ -93,17 +94,20 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_BOOTSTART]  = { "Start in CG100+", NULL, T_TOG },
     [SI_POWERMODE]  = { "Power Mode", "Battery Saver\nNormal\nFast", T_LIST },
     [SI_LOWER]      = { "Lowercase Letters", NULL, T_TOG },
-    [SI_BOOTSCREEN] = { "Boot Screen", NULL, T_TOG },
+    [SI_OFFANIM]    = { "Power-off Animation", NULL, T_TOG },
     [SI_CSVSEP]     = { "Separator", "Comma\nSemi-Colon", T_LIST },
     [SI_CSVDEC]     = { "Decimal Separator", "Period\nComma", T_LIST },
     [SI_CSVSUB]     = { "Import Sub Name", NULL, T_TOG },
     [SI_CAPTURE]    = { "Capture Format", "Memory\nBitmap", T_LIST },
+    [SI_LEVEL]      = { "Level", "Student\nAdvanced", T_LIST },
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
 #define G_TAIL SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY
+/* SET2: Calculate's list is Casio's own; CG100+'s rows that followed it (Lowercase Letters, Unlimited
+   Integers, Error Reasons, Exact ln and e) are in System > CG100+ with the rest of CG100+'s settings */
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
-    SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LOWER, SI_BIGINT, SI_REASONS, SI_EXACTLOG };    /* EZ3: Lowercase Letters first of CG100+'s own */
+    SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_dist[] = { SI_ANGLE, SI_GRID, SI_AXES, SI_LABEL, SI_DISPLAY, SI_FRAC, SI_BACKGROUND,
     SI_X10, SI_OPTNUM, SI_FMTKEY };
@@ -283,6 +287,10 @@ void settings_reset_setup(void)
         }
     set_v[SI_ANGLE] = settings_default_angle;
     set_v[SI_LOWER] = settings_default_lower;
+    /* SET2: these were Calculate's rows, so Reset > Settings resets them as before */
+    set_v[SI_BIGINT] = factory[SI_BIGINT];
+    set_v[SI_REASONS] = factory[SI_REASONS];
+    set_v[SI_EXACTLOG] = factory[SI_EXACTLOG];
     set_v[SI_FMTKEY] = factory[SI_FMTKEY];
     set_v[SI_ENG] = factory[SI_ENG];
     set_v[SI_CSVSEP] = set_v[SI_CSVDEC] = set_v[SI_CSVSUB] = 0;
@@ -510,7 +518,14 @@ static void display_menu(void (*behind)(void))
     }
 }
 
+void settings_apply(void) { push(); }
+
 void settings_run(uint8_t const *items, int n, void (*behind)(void))
+{
+    settings_run_at(items, n, 0, behind);
+}
+
+void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void))
 {
     pull();
     uint8_t before[SI_COUNT];
@@ -519,14 +534,13 @@ void settings_run(uint8_t const *items, int n, void (*behind)(void))
     char vals[24][12];
     popitem_t row[24];
     uint8_t shown[24];
-    int m = 0;                    /* CG100+'s own rows: hidden for the screen tests */
-    for(int i = 0; i < n && m < 24; i++)
-        if(os_extras || ((items[i] < SI_BIGINT || items[i] > SI_EXACTLOG) && items[i] != SI_LOWER)) shown[m++] = items[i];
+    /* (SET2: no app's list has CG100+'s rows now: they are in System > CG100+) */
+    if(n > 24) n = 24;
+    memcpy(shown, items, n);
     items = shown;
-    n = m;
     bool whole = popup_whole_frame;
     popup_whole_frame = true;     /* measured: every Settings popup has the whole frame */
-    int sel = 0, top = 0;         /* EZ1: the rows stay where they are while values change */
+    int sel = sel0 >= 0 && sel0 < n ? sel0 : 0, top = 0;   /* EZ1: the rows stay where they are while values change */
     while(1) {
         for(int i = 0; i < n; i++) {
             int it = items[i], v = set_v[it];
@@ -587,6 +601,140 @@ void settings_menu(void (*draw_behind)(void))
     }
 #endif
     settings_run(l_calc, sizeof l_calc, draw_behind);
+}
+
+//--- SET2: every setting by name, for the search ------------------------------------
+
+os_next_t sys_open(int page, int row);       /* sysapp.c */
+
+/* the app whose list a setting is opened in: Calculate first (the values are shared), then
+   the graph apps, then the rest; and what search says it is in. Only the apps CG100+ has built:
+   a setting of Spreadsheet, Financial, Geometry ... would change nothing, so search leaves it out */
+static uint8_t const app_order[] = { SA_CALC, SA_GT, SA_STAT, SA_RECUR, SA_DIST, SA_EQUATION, SA_NUMINEQ };
+static char const *const app_where[SA_APPS] = { "Calculate Settings", "Equation Settings", "Distribution Settings",
+    "Statistics Settings", "Graph&Table Settings", "Num Ineq Settings", "Recursion Settings", "Conic Graphs Settings",
+    "3D Graph Settings", "Dyna Graph Settings", "Spreadsheet Settings", "Financial Settings", "Geometry Settings",
+    "Prob Sim Settings" };
+/* the words a student may type for a setting besides its name */
+static struct { uint8_t item; char const *keys; } const app_keys[] = {
+    { SI_ANGLE, "degree degrees radian radians gradian gradians deg rad unit units" },
+    { SI_GEO_ANGLE, "degree degrees radian radians deg rad" },
+    { SI_COMPLEX, "complex imaginary polar" },
+    { SI_DISPLAY, "fix sci norm decimal places significant figures sf dp digits rounding round" },
+    { SI_FRAC, "mixed improper fraction fractions" },
+    { SI_SIMPLIFY, "cancel fraction fractions" },
+    { SI_PIRT, "pi root roots surd surds" },
+    { SI_X10, "ten times exponent standard form" },
+    { SI_OPTNUM, "option numbers badges" },
+    { SI_FMTKEY, "format" },
+    { SI_COORD, "coordinates" },
+    { SI_DERIV, "gradient dydx" },
+    { SI_SHOWEQ, "equation" },
+    { SI_PLOTCOL, "colour color colours colors" },
+    { SI_SKETCH, "line thickness thick thin" },
+    { SI_VWIN, "view window" },
+    { SI_DRAWTYPE, "connect plot dots" },
+    { SI_SIGMA, "sigma sum" },
+    { SI_LENUNIT, "units length" },
+};
+
+/* System's rows (Casio's) and CG100+'s */
+enum { W_APP, W_SYS, W_CG };
+typedef struct { char const *label, *where, *keys; uint8_t kind, a, b; } srow_t;
+static srow_t const sys_rows[] = {
+    { "Backlight Level", "Display Settings", "brightness bright brighter dim dimmer screen", W_SYS, SP_BACKLIGHT, 0 },
+    { "Auto Power Off", "Power Properties", "sleep turn switch off minutes timeout", W_SYS, SP_POWER, 0 },
+    { "Backlight", "Power Properties", "dims dim dimming timeout seconds", W_SYS, SP_POWER, 1 },
+    { "Battery Settings", "System", "battery batteries alkaline nimh rechargeable type", W_SYS, SP_BATTERY, 0 },
+    { "Separator", "CSV Format", "csv comma semicolon", W_SYS, SP_CSV, 0 },
+    { "Decimal Separator", "CSV Format", "csv comma period point", W_SYS, SP_CSV, 1 },
+    { "Import Sub Name", "CSV Format", "csv", W_SYS, SP_CSV, 2 },
+    { "Capture Format", "System", "screenshot screen capture bitmap bmp", W_SYS, SP_CAPTURE, 0 },
+    { "Language", "System", "english", W_SYS, SP_LANGUAGE, 0 },
+    { "Country", "System", "uk region", W_SYS, SP_COUNTRY, 0 },
+    { "User Name", "System", "name owner organization", W_SYS, SP_USER, 0 },
+    { "Reset", "System", "factory default defaults clear restore", W_SYS, SP_RESET, 0 },
+    /* CG100+'s own: System > CG100+ (sysapp.c) */
+    { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
+    { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
+    { "Theme", "System > CG100+", "themes colour colours color colors dark light look appearance", W_CG, SP_CG, SI_THEME },
+    { "Full Screen", "System > CG100+", "fullscreen border bigger frame", W_CG, SP_CG, CG_FULL },
+    { "Power-off Animation", "System > CG100+", "power off poweroff animation crt screen shutdown boot", W_CG, SP_CG, SI_OFFANIM },
+    { "Power Mode", "System > CG100+", "speed fast faster slow slower battery saver clock performance", W_CG, SP_CG, SI_POWERMODE },
+    { "Start in CG100+", "System > CG100+", "startup autostart launch boot", W_CG, SP_CG, SI_BOOTSTART },
+    { "Lowercase Letters", "System > CG100+", "small capital capitals uppercase case alpha", W_CG, SP_CG, SI_LOWER },
+    { "Exact ln and e", "System > CG100+", "log logs logarithm logarithms", W_CG, SP_CG, SI_EXACTLOG },
+    { "Unlimited Integers", "System > CG100+", "big large integer digits long whole numbers", W_CG, SP_CG, SI_BIGINT },
+    { "Error Reasons", "System > CG100+", "error errors reason why math", W_CG, SP_CG, SI_REASONS },
+};
+#define NSYS (int)(sizeof sys_rows / sizeof *sys_rows)
+#define NAPP_MAX 72
+static struct { uint8_t item, app, row; } app_rows[NAPP_MAX];
+static int napp = -1;
+
+static void search_rows(void)
+{
+    if(napp >= 0) return;
+    napp = 0;
+    bool seen[SI_COUNT] = { false };
+    for(unsigned o = 0; o < sizeof app_order; o++) {
+        int a = app_order[o];
+        for(int i = 0; i < lists[a].n && napp < NAPP_MAX; i++) {
+            int it = lists[a].items[i];
+            if(seen[it]) continue;
+            seen[it] = true;
+            app_rows[napp].item = (uint8_t)it;
+            app_rows[napp].app = (uint8_t)a;
+            app_rows[napp].row = (uint8_t)i;
+            napp++;
+        }
+    }
+}
+
+int settings_search_count(void)
+{
+    search_rows();
+#ifdef M2_HOST
+    {   /* tests/set2test.py: SIM_SETLIST=1: every setting search can list, once (its index, name, where) */
+        static bool listed;
+        if(getenv("SIM_SETLIST") && !listed) {
+            listed = true;
+            for(int i = 0; i < napp + NSYS; i++)
+                fprintf(stderr, "SETROW %d|%s|%s|%d\n", i, i < napp ? defs[app_rows[i].item].label : sys_rows[i - napp].label,
+                    i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where, i < napp ? app_rows[i].row : -1);
+        }
+    }
+#endif
+    return os_extras ? napp + NSYS : 0;     /* (the plain OS has no search) */
+}
+char const *settings_search_label(int i)
+{
+    search_rows();
+    return i < napp ? defs[app_rows[i].item].label : sys_rows[i - napp].label;
+}
+char const *settings_search_where(int i)
+{
+    search_rows();
+    return i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where;
+}
+char const *settings_search_keys(int i)
+{
+    search_rows();
+    if(i >= napp) return sys_rows[i - napp].keys;
+    for(unsigned k = 0; k < sizeof app_keys / sizeof *app_keys; k++)
+        if(app_keys[k].item == app_rows[i].item) return app_keys[k].keys;
+    return "";
+}
+bool settings_search_open(int i, void (*behind)(void))
+{
+    search_rows();
+    if(i < napp) {
+        int a = app_rows[i].app;
+        settings_run_at(lists[a].items, lists[a].n, app_rows[i].row, behind);
+        return false;
+    }
+    srow_t const *r = &sys_rows[i - napp];
+    return sys_open(r->a, r->b) == GO_HOME;
 }
 
 //--- The status bar ---------------------------------------------------------------

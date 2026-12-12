@@ -96,9 +96,9 @@ def frame(name, app, keys, store=None):
         os.makedirs('ux6_frames', exist_ok=True); im.save(path)
     check('frame ' + name, os.path.exists(path) and Image.open(path).convert('RGB').tobytes() == im.tobytes(), '(%s)' % keys)
 
-# Error Reasons on (Calculate's Settings, kept in CG100P.CFG), in a folder copied for each run
+# Error Reasons on (SET2: System > CG100+, two UPs from Level; kept in CG100P.CFG), in a folder copied for each run
 REASONS = tempfile.mkdtemp(prefix='ux6r')
-run('calc', 'SETTINGS UP UP OK BACK', store=REASONS)
+run('os', 'TAN UP OK UP UP OK BACK', store=REASONS)
 COPIES = []
 def reasons():
     d = tempfile.mkdtemp(prefix='ux6s')

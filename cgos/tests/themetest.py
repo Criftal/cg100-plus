@@ -122,7 +122,7 @@ check('tags are distinct', len(set(TAGS)) == len(TAGS))
 #--- 3. Light is Casio's colours ------------------------------------------------------------
 
 GKEYS = 'RIGHT RIGHT RIGHT RIGHT OK XTT SQUARE MINUS 2 EXE SIN XTT EXE NEXTTAB EXE'
-ROUTE = 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK DOWN DOWN'
+ROUTE = 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK UP OK DOWN'     # SET2: System > CG100+ (the last row: UP), Theme
 SCREENS = [         # (name, keys from HOME)
     ('HOME', ''),
     ('HOME page 2', 'PGDOWN PGDOWN'),
@@ -153,10 +153,11 @@ for n, v, ok in res:
 #--- 4. The route from HOME, saved, restarted --------------------------------------------------
 
 rc, ppm, log = run(ROUTE)
-check('Display Settings has a Theme row showing Light', rc == 0 and re.search(r'TEXT \d+ \d+ Theme\n', log)
+check('System > CG100+ has a Theme row showing Light', rc == 0 and re.search(r'TEXT \d+ \d+ Theme\n', log)
       and re.search(r'TEXT \d+ \d+ Light\n', log))
-rc, ppm, log = run(ROUTE, vanilla=True)
-check('vanilla Display Settings: no Theme row', rc == 0 and 'Theme' not in log and 'Full Screen' in log)
+rc, ppm, log = run('DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK', vanilla=True)
+check('vanilla Display Settings: Casio\'s one row (no Theme, no Full Screen: SET2, they are in System > CG100+)',
+      rc == 0 and 'Theme' not in log and 'Full Screen' not in log and 'Backlight Level' in log)
 rc, ppm, log = run(ROUTE + ' OK')
 # THEME2: a full-screen picker, three cards a row, two rows: the names under them (Femboy's extras last)
 ORDER = [n for n, p in PAL if not p.get('ex')] + [n for n, p in PAL if p.get('ex')]
@@ -171,10 +172,15 @@ def px(ppm, x, y):
     im = Image.open(io.BytesIO(ppm)).convert('RGB')
     r, g, b = im.getpixel((x, y))
     return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+def page_bg(ppm):
+    """COMBO9: the page's most common colour (its rows moved: Power-off Animation is where one pixel was read)"""
+    im = Image.open(io.BytesIO(ppm)).convert('RGB')
+    r, g, b = max(set(im.getdata()), key=list(im.getdata()).count)
+    return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
 with tempfile.TemporaryDirectory() as st:
     rc, ppm, log = run(ROUTE + ' OK RIGHT OK', SIM_STORE=st)
     dark = PAL[1][1]
-    check('OK on Dark: the page is Dark at once', rc == 0 and px(ppm, 200, 150) == dark['bg'], '%04x' % px(ppm, 200, 150))
+    check('OK on Dark: the page is Dark at once', rc == 0 and page_bg(ppm) == dark['bg'], '%04x' % page_bg(ppm))
     check('...and the row says Dark', re.search(r'TEXT \d+ \d+ Dark\n', log.split('KEY OK')[-1]) is not None)
     cfg = open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
     check('saved in CG100P.CFG', len(cfg) > 12 + SI_THEME and cfg[12 + SI_THEME] == 1, 'value %d' % cfg[12 + SI_THEME])
@@ -187,7 +193,7 @@ with tempfile.TemporaryDirectory() as st:
     rc, ppm, log = run('', SIM_STORE=st)
     check('back to Light: Casio\'s HOME again', rc == 0 and ppm == run('')[1])
     rc, ppm, log = run(ROUTE + ' OK RIGHT BACK', SIM_STORE=st)
-    check('BACK leaves the theme as it was', px(ppm, 200, 150) == 0xffff)
+    check('BACK leaves the theme as it was', page_bg(ppm) == 0xffff, '%04x' % page_bg(ppm))
 
 #--- 5. Old settings files ----------------------------------------------------------------------
 

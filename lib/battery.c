@@ -35,6 +35,7 @@ typedef struct {
     uint32_t update;        /* UpdateBatteryState */
     uint32_t type;          /* the battery type byte (RAM) */
     uint32_t copy;          /* the setter's copy of it (RAM) */
+    uint32_t adc;           /* BATLOG1: the ADC reader (r4 = 1: the battery's channel) */
     struct { uint32_t a, n; } part[5];
     uint32_t fnv;           /* FNV-1a 32 of the parts, in order, in the stock image */
 } os_battery_t;
@@ -44,10 +45,10 @@ typedef struct {
    the getter's and setter's literal pool words (the type byte, the copy's
    setter); the copy's setter; its literal (0xFD8017C8) */
 static os_battery_t const known[] = {
-    { "02.20.0000", 3, 0x8029CC2Cu, 0x8C0B11BAu, 0xFD8017C8u,
+    { "02.20.0000", 3, 0x8029CC2Cu, 0x8C0B11BAu, 0xFD8017C8u, 0x8029381Au,
       { { 0x8029CC2Cu, 0x114 }, { 0x802937EEu, 0x17A }, { 0x8029CEF4u, 8 },
         { 0x80293F9Au, 8 }, { 0x80293FDCu, 4 } }, 0xB21A1FE2u },
-    { "02.00.0000", 2, 0x80238F68u, 0x8C0AFCDAu, 0xFD8017C8u,
+    { "02.00.0000", 2, 0x80238F68u, 0x8C0AFCDAu, 0xFD8017C8u, 0x8022FB9Eu,
       { { 0x80238F68u, 0x114 }, { 0x8022FB72u, 0x17A }, { 0x80239230u, 8 },
         { 0x802302DEu, 8 }, { 0x80230320u, 4 } }, 0x82515D40u },
 };
@@ -78,6 +79,12 @@ uint32_t cg_battery_type_addr(char const *version, int api, uint8_t const *rom)
 {
     os_battery_t const *k = find(version, api, rom);
     return k ? k->type : 0;
+}
+
+uint32_t cg_battery_adc_addr(char const *version, int api, uint8_t const *rom)
+{
+    os_battery_t const *k = find(version, api, rom);
+    return k ? k->adc : 0;
 }
 
 #ifndef CG_BATTERY_HOST
@@ -117,6 +124,21 @@ int cg_battery_level(void)
     gtlb_repair();
     s &= 0xFF;
     return (s >= 1 && s <= 3) || s == 17 || s == 18 ? s : 0;
+}
+
+/* BATLOG1: the raw reading UpdateBatteryState compares with its thresholds:
+   the ADC reader it calls (inside the checked bytes, part 2), r4 = 1 as it
+   passes it. The same rules as above: not with the link open, not in the
+   rig's sandbox. No state is kept or changed by the reader. */
+int cg_battery_raw(void)
+{
+    os_battery_t const *k = os();
+    if(!k) return -1;
+    if(cg_files_sandbox || usb_is_open()) return -1;
+    cg_clock_os();
+    int v = gint_world_switch(GINT_CALL((void *)k->adc, 1));
+    gtlb_repair();
+    return v >= 0 && v <= 1023 ? v : -1;
 }
 
 int cg_battery_type(void)

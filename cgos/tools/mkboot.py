@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """BOOT1: the boot screen's shapes (src/boot_geom.h), made once and committed.
+(BOOT3: the boot screen is gone; these are the mark at rest's, the power-off's still.)
 
 - The mark: the C of CASIO's logo (the Casio Unlocked mark is this C), from the
   logo's SVG path (copied below from ~/dev/casio-unlocked/icon/dl/casio.svg),
@@ -187,11 +188,8 @@ tw = max(p[0] for p in allp); ttop = min(p[1] for p in allp); tbot = max(p[1] fo
 
 o = sys.stdout
 o.write("/* BOOT1: made by tools/mkboot.py (the C of CASIO's logo; Michroma, SIL OFL 1.1). Do not edit. */\n")
-o.write("/* sin over a quarter turn, 256 steps, Q15 */\nstatic int16_t const boot_sin[257] = {\n")
-sv = [min(32767, round(math.sin(i / 256 * math.pi / 2) * 32768)) for i in range(257)]
-for j in range(0, 257, 16):
-    o.write("    " + " ".join("%d," % v for v in sv[j:j+16]) + "\n")
-o.write("};\n/* (exp(-x*x/2) - 0.05) / 0.95 for x = 0..4 in 256 steps, Q8, 0 past 2.45 (the glow) */\nstatic uint8_t const boot_gauss[257] = {\n")
+# (BOOT3: no sine table now: the boot screen's turn is gone; the mark at rest is drawn face on)
+o.write("/* (exp(-x*x/2) - 0.05) / 0.95 for x = 0..4 in 256 steps, Q8, 0 past 2.45 (the glow) */\nstatic uint8_t const boot_gauss[257] = {\n")
 # with a floor taken off, so the glow ends (at 2.45 sigma) and is drawn only there
 gv = [max(0, min(255, round((math.exp(-(i / 64) ** 2 / 2) - 0.05) / 0.95 * 256))) for i in range(257)]
 for j in range(0, 257, 16):

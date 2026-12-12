@@ -1018,6 +1018,7 @@ static bool get_strips(void)
    rows that changed are mapped again (theme_present). From the loader's free
    RAM (_ld1) or the default arena, physical (the DMA reads it), uncached P2. */
 static uint16_t *fbuf;
+static void *fbuf_block;            /* (as kmalloc gave it) */
 static int fbufs;                   /* 0 not tried, 1 there, -1 none */
 
 static bool get_fbuf(void)
@@ -1029,6 +1030,7 @@ static bool get_fbuf(void)
     if(!r && arena) r = (uint32_t)kmalloc(DWIDTH * DHEIGHT * 2 + 32, NULL);
     if(!r) return false;
     if(r < 0x80000000u || r >= 0xc0000000u) { kfree((void *)r); return false; }
+    fbuf_block = (void *)r;
     r = (((r + 31) & ~31u) & 0x1fffffff) | 0xa0000000;
     fbuf = (uint16_t *)r;
     fbufs = 1;
@@ -1068,28 +1070,25 @@ void __wrap_dupdate(void)
     }
 }
 
-/* BOOT2: a whole frame made row by row (row(dst, y)), to the display as it
-   is, past the palette (boot.c's power-off cross-fade: the screen as shown and
-   the mark mixed) */
-__attribute__((optimize("O2")))
-void theme_send_rows(void (*row)(uint16_t *dst, int y))
+/* BOOT3: the frame buffer, for boot.c's power-off: it draws its frames there
+   (past the palette) and sends them itself. NULL if there is none. Every row
+   is mapped again at the next frame; done: freed again with no theme on (Light
+   never needs it; the loader's RAM is the files' too). */
+uint16_t *theme_dma_frame(void)
 {
-    if(get_strips()) {
-        for(int y = 0, k = 0; y < DHEIGHT; y += STRIP, k ^= 1) {
-            uint16_t *s = strip[k];
-            for(int r = 0; r < STRIP; r++) row(s + DWIDTH * r, y + r);
-            r61524_display(s - DWIDTH * y, y, STRIP, R61524_DMA);
-        }
-        dma_transfer_wait(0);
-        return;
-    }
-    dma_transfer_wait(0);
-    r61524_start_frame(0, DWIDTH - 1, 0, DHEIGHT - 1);
-    volatile uint16_t *lcd = (void *)0xb4000000;
-    for(int y = 0; y < DHEIGHT; y++) {
-        row(rowbuf, y);
-        for(int x = 0; x < DWIDTH; x++) *lcd = rowbuf[x];
-    }
+    if(!get_fbuf()) return NULL;
+    theme_dirty(0, DHEIGHT - 1);
+    return fbuf;
+}
+
+void theme_dma_frame_done(void)
+{
+    theme_dirty(0, DHEIGHT - 1);
+    if(theme_cur || fbufs <= 0) return;
+    kfree(fbuf_block);
+    fbuf = NULL;
+    fbuf_block = NULL;
+    fbufs = 0;
 }
 
 __attribute__((optimize("O2")))
